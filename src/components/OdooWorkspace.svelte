@@ -166,7 +166,7 @@
     <div class="erp-nav-right">
       <span class="erp-company">Atlas Seating</span>
       <label class="erp-role"><span class="sr-only">Acting as</span><span class="erp-avatar" aria-hidden="true"><Icon name="user" size={17}/></span><select data-testid="role-select" aria-label="Acting as" value={business.role} disabled={!lesson.actions.includes('role')} onchange={switchRole}>{#each roles as role}<option value={role.id}>{role.name}</option>{/each}</select></label>
-      <button class="erp-nav-coach" data-testid="coach-toggle" aria-expanded={coachOpen} onclick={toggleCoach}><Icon name="book" size={17}/><span>Coach</span></button>
+      <button class="erp-nav-coach" data-testid="coach-toggle" aria-label="Coach" aria-expanded={coachOpen} onclick={toggleCoach}><Icon name="book" size={17}/><span>Coach</span></button>
     </div>
   </header>
   <div class="erp-training-bar">
