@@ -18,3 +18,13 @@ No external font, tracking, CDN, API, account, real vendor data or live producti
 A–B: product/contract decisions and evidence sources. C–D: complete functional/technical learning loop. E: local and CI hardening, Pages deployment and manual learner feedback. Phase F is deferred until feedback. Domain specialist review and an independent learner study remain separate from software validation; do not claim them as completed without evidence.
 
 Version 0.1.0 denotes an initial public learning preview, not a verified vendor course.
+
+## Browser policy
+
+The static document declares a restrictive CSP for app assets, local network
+requests, styles, and workers. A meta policy is not a substitute for server-set
+headers, a sandboxed origin, or arbitrary-code isolation; static Pages does
+not let this app set a separate policy on worker responses. The optional
+Python exercise is deliberately a constrained language, with fresh workers,
+strict AST validation, primitive-only inputs and termination on timeout.
+External documentation links are voluntary navigations, not runtime requests.
