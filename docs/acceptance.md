@@ -48,3 +48,12 @@ Playwright exercises the production bundle served under a project-site subpath, 
 - At the initial branch creation the test plan is **not** evidence of a successful execution. Record actual test date, command/result, browser and SHA once integration is available.
 - Passing simulation and UI tests demonstrate the educational implementation only. They do **not** independently validate real vendor workflow fidelity, security of arbitrary executable code, learner outcomes, or full WCAG compliance.
 - Review target: one independent learner can complete the chair-sale process without a prescribed click script, then explain and transfer the workflow to an altered scenario. This human study needs actual learners, completion and comprehension measures, and honest results; it is not replaced by automation.
+
+### Executed acceptance checkpoint — 28 December 2026
+
+- Tested integrated source revision `f807484` with Node 24, actual Chromium 158.0.8127.0 and static production assets served under `/erp-learning-platform/`.
+- `npm run check`: **0 errors, 0 warnings**.
+- `npm test`: **105/105 tests passed** in 5 files, including domain state invariants, all seven reference pathways, local storage validation, actual Pyodide evaluation and worker lifecycle.
+- `CHROMIUM_PATH=/tmp/erp-chromium/chromium npm run test:e2e`: **7/7 browser scenarios passed** (21.7 s); the earlier `c5fec82` run also passed all 7 before the final domain and UI fixes. Covered keyboard lesson launch, state-based quotation criteria, manager-only approval, exact-threshold and two-shipment transfer with rejected overdelivery/overpayment, actual local Python failure/syntax/unsupported and successful six-case rule, stepped hints/assistance, reload/export/scoped reset/validated imports, and 390 px mobile actions. Browser requests to third-party origins were disallowed; no attempted third-party requests or uncaught page errors occurred.
+- Inspected actual screenshots of catalog, quotation workbench, Python lab with 6/6 results and mobile workbench; layout is usable in tested desktop and mobile dimensions. 
+- GitHub Pages public deployment, independent vendor specialist review, human learning-transfer study, real Odoo ORM execution, and cross-browser/accessibility-assistive-technology certification must be measured separately, not inferred from this test result.
