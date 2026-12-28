@@ -1,0 +1,367 @@
+import type { BusinessState, Mode, ProgressData, ProgressRecord } from './contracts'
+
+/**
+ * Browser-local practice state, never an authority for credentials or scores.
+ * The format is deliberately bounded and versioned to keep imports recoverable.
+ */
+export const PROGRESS_VERSION = 1 as const
+export const MAX_PROGRESS_BYTES = 4 * 1024 * 1024
+const MAX_RECORDS = 300
+const MAX_EVENTS = 500
+const MAX_AMOUNT = 1e12
+const DB_NAME = 'erp-learning-platform-progress'
+const DB_VERSION = 1
+const STORE = 'progress'
+const CURRENT_KEY = 'current'
+
+const roles = ['salesperson', 'manager', 'warehouse', 'accountant'] as const
+const modes = ['guided', 'challenge', 'technical'] as const
+const quoteStatuses = ['draft', 'sent', 'approval', 'approved', 'confirmed'] as const
+const invoiceStatuses = ['none', 'draft', 'posted', 'paid'] as const
+
+function invalid(path: string, message: string): never {
+  throw new Error(`Invalid progress (${path}): ${message}.`)
+}
+
+function object(value: unknown, keys: readonly string[], path: string): Record<string, unknown> {
+  if (value === null || typeof value !== 'object' || Array.isArray(value)) invalid(path, 'expected an object')
+  const proto = Object.getPrototypeOf(value)
+  if (proto !== Object.prototype && proto !== null) invalid(path, 'expected a plain object')
+  const obj = value as Record<string, unknown>
+  for (const key of Object.keys(obj)) {
+    if (!keys.includes(key)) invalid(path, `unexpected field "${key.slice(0, 75)}"`)
+  }
+  for (const key of keys) {
+    if (!Object.hasOwn(obj, key)) invalid(path, `missing field "${key}"`)
+  }
+  return obj
+}
+
+function string(value: unknown, path: string, max: number, nonEmpty = false): string {
+  if (typeof value !== 'string' || value.length > max || (nonEmpty && value.trim().length === 0)) {
+    invalid(path, `expected a string of ${nonEmpty ? '1' : '0'}–${max} characters`)
+  }
+  // Text is always rendered as text. Control characters can corrupt a file or UI.
+  if (/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/.test(value)) invalid(path, 'control characters are not allowed')
+  return value
+}
+
+function number(value: unknown, path: string, max = MAX_AMOUNT, integer = false, min = 0): number {
+  if (typeof value !== 'number' || !Number.isFinite(value) || value < min || value > max || (integer && !Number.isSafeInteger(value))) {
+    invalid(path, `expected a ${integer ? 'whole ' : ''}number from ${min} to ${max}`)
+  }
+  return value
+}
+
+function bool(value: unknown, path: string): boolean {
+  if (typeof value !== 'boolean') invalid(path, 'expected true or false')
+  return value
+}
+
+function enumValue<T extends string>(value: unknown, allowed: readonly T[], path: string): T {
+  if (typeof value !== 'string' || !(allowed as readonly string[]).includes(value)) invalid(path, 'unrecognized option')
+  return value as T
+}
+
+function array(value: unknown, path: string, max: number): unknown[] {
+  if (!Array.isArray(value) || value.length > max) invalid(path, `expected an array of at most ${max} items`)
+  // Sparse arrays cannot be represented by valid JSON and are rejected explicitly.
+  for (let i = 0; i < value.length; i++) {
+    if (!Object.hasOwn(value, i)) invalid(path, 'array contains an empty item')
+  }
+  return value
+}
+
+const stateKeys = [
+  'role', 'customer', 'product', 'quantity', 'unitPrice', 'discount', 'threshold', 'stock', 'reserved',
+  'delivered', 'replenished', 'quoteStatus', 'invoiceStatus', 'invoiceQuantity', 'invoiceTotal',
+  'payment', 'currency', 'notes', 'history',
+] as const
+
+function validateState(value: unknown, path: string): BusinessState {
+  const s = object(value, stateKeys, path)
+  const n = (key: string, max = MAX_AMOUNT, integer = false) => number(s[key], `${path}.${key}`, max, integer)
+  const state: BusinessState = {
+    role: enumValue(s.role, roles, `${path}.role`),
+    customer: string(s.customer, `${path}.customer`, 256),
+    product: string(s.product, `${path}.product`, 256, true),
+    quantity: n('quantity', MAX_AMOUNT, true),
+    unitPrice: n('unitPrice'),
+    discount: n('discount', 100),
+    threshold: n('threshold', 100),
+    stock: n('stock', MAX_AMOUNT, true),
+    reserved: n('reserved', MAX_AMOUNT, true),
+    delivered: n('delivered', MAX_AMOUNT, true),
+    replenished: n('replenished', MAX_AMOUNT, true),
+    quoteStatus: enumValue(s.quoteStatus, quoteStatuses, `${path}.quoteStatus`),
+    invoiceStatus: enumValue(s.invoiceStatus, invoiceStatuses, `${path}.invoiceStatus`),
+    invoiceQuantity: n('invoiceQuantity', MAX_AMOUNT, true),
+    invoiceTotal: n('invoiceTotal'),
+    payment: n('payment'),
+    currency: string(s.currency, `${path}.currency`, 12, true),
+    notes: array(s.notes, `${path}.notes`, MAX_EVENTS).map((note, i) => string(note, `${path}.notes[${i}]`, 1000)),
+    history: array(s.history, `${path}.history`, MAX_EVENTS).map((entry, i) => {
+      const p = `${path}.history[${i}]`
+      const event = object(entry, ['action', 'role', 'message'], p)
+      return {
+        action: string(event.action, `${p}.action`, 128, true),
+        role: enumValue(event.role, roles, `${p}.role`),
+        message: string(event.message, `${p}.message`, 1000),
+      }
+    }),
+  }
+  // Reject impossible quantities that could leave a lesson in an unrecoverable state.
+  if (state.reserved > state.stock) invalid(`${path}.reserved`, 'reservation exceeds available stock')
+  if (state.delivered + state.reserved > state.quantity) invalid(`${path}.delivered`, 'delivered and reserved units exceed the order')
+  if (state.invoiceQuantity > state.delivered) invalid(`${path}.invoiceQuantity`, 'invoice exceeds delivered units')
+  if (state.payment > state.invoiceTotal + 0.0000001) invalid(`${path}.payment`, 'payment exceeds the invoice')
+  return state
+}
+
+const recordFields = [
+  'lessonId', 'revision', 'mode', 'state', 'completed', 'hintsUsed', 'solutionRevealed', 'updatedAt',
+] as const
+
+function validateRecord(value: unknown, path: string): ProgressRecord {
+  const record = object(value, recordFields, path)
+  const lessonId = string(record.lessonId, `${path}.lessonId`, 128, true)
+  if (!/^[A-Za-z0-9][A-Za-z0-9._/-]*$/.test(lessonId)) invalid(`${path}.lessonId`, 'invalid lesson identifier')
+  return {
+    lessonId,
+    revision: number(record.revision, `${path}.revision`, Number.MAX_SAFE_INTEGER, true, 1),
+    mode: enumValue(record.mode, modes, `${path}.mode`),
+    state: validateState(record.state, `${path}.state`),
+    completed: bool(record.completed, `${path}.completed`),
+    hintsUsed: number(record.hintsUsed, `${path}.hintsUsed`, 10000, true),
+    solutionRevealed: bool(record.solutionRevealed, `${path}.solutionRevealed`),
+    updatedAt: number(record.updatedAt, `${path}.updatedAt`, Number.MAX_SAFE_INTEGER, true),
+  }
+}
+
+export function recordKey(lessonId: string, mode: Mode): string {
+  return `${lessonId}:${mode}`
+}
+
+export function emptyProgress(): ProgressData {
+  return { version: PROGRESS_VERSION, records: [] }
+}
+
+/** Returns a fresh validated copy: unknown or malformed fields never propagate. */
+export function validateProgress(value: unknown): ProgressData {
+  const data = object(value, ['version', 'records'], 'root')
+  if (data.version !== PROGRESS_VERSION) invalid('version', 'unsupported format version; update the app or use a compatible export')
+  const seen = new Set<string>()
+  const records = array(data.records, 'records', MAX_RECORDS).map((entry, i) => {
+    const record = validateRecord(entry, `records[${i}]`)
+    const key = recordKey(record.lessonId, record.mode)
+    if (seen.has(key)) invalid(`records[${i}]`, 'duplicate lesson and learning mode')
+    seen.add(key)
+    return record
+  })
+  return { version: PROGRESS_VERSION, records }
+}
+
+function checkSize(text: string): void {
+  // Fast character check also prevents unnecessarily encoding huge inputs.
+  if (typeof text !== 'string' || text.length > MAX_PROGRESS_BYTES || new TextEncoder().encode(text).byteLength > MAX_PROGRESS_BYTES) {
+    throw new Error('Progress file is too large. Maximum file size is 4 MiB.')
+  }
+}
+
+export function exportProgress(data: ProgressData): string {
+  const text = JSON.stringify(validateProgress(data), null, 2)
+  checkSize(text)
+  return text
+}
+
+/** Parses and validates only. Import never mutates local storage until the UI confirms. */
+export function importProgress(text: string): ProgressData {
+  checkSize(text)
+  let value: unknown
+  try {
+    value = JSON.parse(text)
+  } catch {
+    throw new Error('Progress file is not valid JSON. Existing progress has not been changed.')
+  }
+  return validateProgress(value)
+}
+
+export function findProgress(data: ProgressData, lessonId: string, mode: Mode, revision?: number): ProgressRecord | undefined {
+  return data.records.find(r => r.lessonId === lessonId && r.mode === mode && (revision === undefined || r.revision === revision))
+}
+
+export function upsertProgress(data: ProgressData, record: ProgressRecord): ProgressData {
+  const current = validateProgress(data)
+  const next = validateRecord(record, 'record')
+  const key = recordKey(next.lessonId, next.mode)
+  return validateProgress({ version: PROGRESS_VERSION, records: [...current.records.filter(r => recordKey(r.lessonId, r.mode) !== key), next] })
+}
+
+/** When a mode is specified, other modes and lessons remain untouched. */
+export function resetProgress(data: ProgressData, lessonId: string, mode?: Mode): ProgressData {
+  const current = validateProgress(data)
+  return { version: PROGRESS_VERSION, records: current.records.filter(r => r.lessonId !== lessonId || (mode !== undefined && r.mode !== mode)) }
+}
+
+export type ConflictStrategy = 'newest' | 'local' | 'imported' | 'replace'
+
+/**
+ * Keep modes independent. For automatic conflict resolution prefer the newer
+ * revision; when revisions match, prefer the later timestamp (ties favor local).
+ */
+export function mergeProgress(local: ProgressData, imported: ProgressData, strategy: ConflictStrategy = 'newest'): ProgressData {
+  const incoming = validateProgress(imported)
+  const existing = validateProgress(local)
+  if (strategy === 'replace') return incoming
+  const records = new Map(existing.records.map(record => [recordKey(record.lessonId, record.mode), record]))
+  for (const record of incoming.records) {
+    const key = recordKey(record.lessonId, record.mode)
+    const prior = records.get(key)
+    if (!prior || strategy === 'imported' || (strategy === 'newest' &&
+      (record.revision > prior.revision || (record.revision === prior.revision && record.updatedAt > prior.updatedAt)))) {
+      records.set(key, record)
+    }
+  }
+  return validateProgress({ version: PROGRESS_VERSION, records: [...records.values()] })
+}
+
+/** Unknown lessons and revisions remain exportable as stale records. */
+export function partitionByRevision(data: ProgressData, lessons: ReadonlyArray<{ id: string; revision: number }>): { compatible: ProgressData; stale: ProgressData } {
+  const clean = validateProgress(data)
+  const revisions = new Map(lessons.map(lesson => [lesson.id, lesson.revision]))
+  const compatible = emptyProgress()
+  const stale = emptyProgress()
+  for (const record of clean.records) {
+    (record.revision === revisions.get(record.lessonId) ? compatible : stale).records.push(record)
+  }
+  return { compatible, stale }
+}
+
+function storageFailure(message: string, cause?: unknown): Error {
+  const detail = cause instanceof Error ? ` (${cause.message})` : ''
+  return new Error(`${message}${detail}. Export your progress to keep a backup.`)
+}
+
+/** Adapter interface additionally permits a small in-memory test backend. */
+export interface ProgressBackend {
+  read(): Promise<unknown>
+  write(data: ProgressData): Promise<void>
+}
+
+function browserBackend(): ProgressBackend {
+  function open(): Promise<IDBDatabase> {
+    return new Promise((resolve, reject) => {
+      if (typeof indexedDB === 'undefined') {
+        reject(storageFailure('Browser-local storage is unavailable'))
+        return
+      }
+      let request: IDBOpenDBRequest
+      try {
+        request = indexedDB.open(DB_NAME, DB_VERSION)
+      } catch (error) {
+        reject(storageFailure('Could not open browser-local storage', error))
+        return
+      }
+      let settled = false
+      request.onupgradeneeded = () => {
+        if (!request.result.objectStoreNames.contains(STORE)) request.result.createObjectStore(STORE)
+      }
+      request.onblocked = () => {
+        settled = true
+        reject(storageFailure('Storage is blocked by another open tab'))
+      }
+      request.onerror = () => {
+        settled = true
+        reject(storageFailure('Could not open browser-local storage', request.error))
+      }
+      request.onsuccess = () => {
+        const db = request.result
+        if (settled) {
+          db.close()
+          return
+        }
+        db.onversionchange = () => db.close()
+        resolve(db)
+      }
+    })
+  }
+
+  async function transaction<T>(mode: IDBTransactionMode, run: (store: IDBObjectStore) => IDBRequest<T>): Promise<T> {
+    const db = await open()
+    try {
+      return await new Promise<T>((resolve, reject) => {
+        const tx = db.transaction(STORE, mode)
+        let result: T
+        tx.onabort = () => reject(storageFailure('Progress storage transaction was aborted', tx.error))
+        tx.onerror = () => reject(storageFailure('Progress storage transaction failed', tx.error))
+        tx.oncomplete = () => resolve(result)
+        let request: IDBRequest<T>
+        try {
+          request = run(tx.objectStore(STORE))
+        } catch (error) {
+          tx.abort()
+          reject(storageFailure('Progress storage request failed', error))
+          return
+        }
+        request.onsuccess = () => { result = request.result }
+        request.onerror = () => reject(storageFailure('Progress storage request failed', request.error))
+      })
+    } finally {
+      db.close()
+    }
+  }
+
+  return {
+    read: () => transaction('readonly', store => store.get(CURRENT_KEY)),
+    write: async data => {
+      // Await the transaction (not only put.onsuccess) to confirm a durable commit.
+      await transaction('readwrite', store => store.put(data, CURRENT_KEY))
+    },
+  }
+}
+
+/** Serializes writes in invocation order and snapshots before the caller can mutate. */
+export function createProgressStore(backend: ProgressBackend = browserBackend()): {
+  loadProgress(): Promise<ProgressData>
+  saveProgress(data: ProgressData): Promise<void>
+} {
+  let queue: Promise<void> = Promise.resolve()
+  return {
+    async loadProgress() {
+      await queue
+      let stored: unknown
+      try {
+        stored = await backend.read()
+      } catch (error) {
+        throw storageFailure('Could not load saved progress', error)
+      }
+      if (stored === undefined) return emptyProgress()
+      try {
+        const clean = validateProgress(stored)
+        // The stored data obeys the same export boundary; malformed data remains intact.
+        checkSize(JSON.stringify(clean, null, 2))
+        return clean
+      } catch (error) {
+        throw storageFailure('Stored progress is incompatible or damaged; it has not been overwritten', error)
+      }
+    },
+    async saveProgress(data) {
+      const snapshot = validateProgress(data)
+      checkSize(JSON.stringify(snapshot, null, 2))
+      const write = queue.then(async () => {
+        try {
+          await backend.write(snapshot)
+        } catch (error) {
+          throw storageFailure('Progress was not saved on this device', error)
+        }
+      })
+      // A failing write is visible to this caller, but never permanently blocks later writes.
+      queue = write.catch(() => {})
+      await write
+    },
+  }
+}
+
+const browserStore = createProgressStore()
+export const loadProgress = browserStore.loadProgress
+export const saveProgress = browserStore.saveProgress
