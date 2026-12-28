@@ -157,6 +157,47 @@ describe('inventory and delivery', () => {
     state = apply(state,{type:'deliverStock',quantity:50})
     expect(state).toMatchObject({stock:50,reserved:0,delivered:50})
   })
+  it('captures all shipped units before the first receipt, not a prescribed shipment action', () => {
+    let state = role(confirm(base({stock:14, quantity:24, discount:10})), 'warehouse')
+    state = apply(state, {type:'reserveStock'})
+    state = apply(state, {type:'deliverStock', quantity:4})
+    state = apply(state, {type:'deliverStock', quantity:10})
+    expect(state.deliveredBeforeReceipt).toBeUndefined()
+    state = apply(state, {type:'replenish', quantity:3})
+    expect(state.deliveredBeforeReceipt).toBe(14)
+    state = apply(state, {type:'reserveStock'})
+    state = apply(state, {type:'deliverStock', quantity:3})
+    state = apply(state, {type:'replenish', quantity:7})
+    state = apply(state, {type:'reserveStock'})
+    state = apply(state, {type:'deliverStock', quantity:7})
+    expect(state).toMatchObject({deliveredBeforeReceipt:14, replenished:10, delivered:24})
+  })
+  it('cannot rewrite the first receipt checkpoint by performing later deliveries and receipts', () => {
+    let state = role(confirm(base({stock:14, quantity:24, discount:10})), 'warehouse')
+    state = apply(state, {type:'replenish', quantity:1})
+    expect(state.deliveredBeforeReceipt).toBe(0)
+    state = apply(state, {type:'reserveStock'})
+    state = apply(state, {type:'deliverStock', quantity:14})
+    state = apply(state, {type:'replenish', quantity:9})
+    state = apply(state, {type:'reserveStock'})
+    state = apply(state, {type:'deliverStock', quantity:10})
+    expect(state).toMatchObject({deliveredBeforeReceipt:0, replenished:10, delivered:24})
+    const criterion:Criterion = {id:'first',label:'14 shipped before receipt',field:'deliveredBeforeReceipt',op:'eq',value:14}
+    expect(evaluate(state,[criterion])[0]).toMatchObject({passed:false,actual:'0'})
+  })
+  it('retains the receipt checkpoint when old history entries are rolled off, and permits legacy receipts without a checkpoint', () => {
+    let state = role(confirm(base({stock:14, quantity:24, discount:10})), 'warehouse')
+    state = apply(state, {type:'reserveStock'})
+    state = apply(state, {type:'deliverStock',quantity:14})
+    state = apply(state, {type:'replenish',quantity:10})
+    const checkpoint = state.deliveredBeforeReceipt
+    for (let i=0;i<501;i++) state=role(state,i%2 ? 'warehouse':'manager')
+    expect(state.history).toHaveLength(500)
+    expect(state.history.some(event=>event.action==='replenish')).toBe(false)
+    expect(state.deliveredBeforeReceipt).toBe(checkpoint)
+    const old=base({role:'warehouse', stock:10, replenished:5})
+    expect(apply(old,{type:'replenish',quantity:5}).deliveredBeforeReceipt).toBeUndefined()
+  })
   it('prevents fulfillment before confirmation or by wrong role', () => {
     const state = base({role:'warehouse'})
     rejected(state,{type:'reserveStock'},/Confirm/)
@@ -308,6 +349,7 @@ describe('end-to-end acceptance checks and immutability', () => {
     {stock:-1}, {stock:10,reserved:11,quoteStatus:'confirmed'},
     {reserved:1,quoteStatus:'draft'}, {discount:101}, {delivered:51,quoteStatus:'confirmed'},
     {invoiceTotal:2}, {quoteStatus:'confirmed',delivered:10,invoiceStatus:'draft',invoiceQuantity:11},
+    {deliveredBeforeReceipt:0}, {deliveredBeforeReceipt:1,replenished:1}, {deliveredBeforeReceipt:0.5,replenished:1},
   ] satisfies Partial<BusinessState>[])('rejects an inconsistent saved state %j', overrides => {
     rejected(base(overrides),{type:'role',role:'manager'},/Restart/)
   })

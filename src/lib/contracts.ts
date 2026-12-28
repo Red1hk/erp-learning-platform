@@ -5,7 +5,9 @@ export type QuoteStatus = 'draft' | 'sent' | 'approval' | 'approved' | 'confirme
 export interface BusinessState {
   role: Role; customer: string; product: string; quantity: number; unitPrice: number;
   discount: number; threshold: number; stock: number; reserved: number; delivered: number;
-  replenished: number; quoteStatus: QuoteStatus; invoiceStatus: 'none' | 'draft' | 'posted' | 'paid';
+  replenished: number;
+  /** Delivered quantity at the first receipt; absent until first receipt (or in legacy snapshots). */
+  deliveredBeforeReceipt?: number; quoteStatus: QuoteStatus; invoiceStatus: 'none' | 'draft' | 'posted' | 'paid';
   invoiceQuantity: number; invoiceTotal: number; payment: number; currency: string;
   notes: string[]; history: HistoryEvent[];
 }

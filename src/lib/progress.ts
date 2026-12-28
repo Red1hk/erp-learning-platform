@@ -23,13 +23,13 @@ function invalid(path: string, message: string): never {
   throw new Error(`Invalid progress (${path}): ${message}.`)
 }
 
-function object(value: unknown, keys: readonly string[], path: string): Record<string, unknown> {
+function object(value: unknown, keys: readonly string[], path: string, optionalKeys: readonly string[] = []): Record<string, unknown> {
   if (value === null || typeof value !== 'object' || Array.isArray(value)) invalid(path, 'expected an object')
   const proto = Object.getPrototypeOf(value)
   if (proto !== Object.prototype && proto !== null) invalid(path, 'expected a plain object')
   const obj = value as Record<string, unknown>
   for (const key of Object.keys(obj)) {
-    if (!keys.includes(key)) invalid(path, `unexpected field "${key.slice(0, 75)}"`)
+    if (!keys.includes(key) && !optionalKeys.includes(key)) invalid(path, `unexpected field "${key.slice(0, 75)}"`)
   }
   for (const key of keys) {
     if (!Object.hasOwn(obj, key)) invalid(path, `missing field "${key}"`)
@@ -79,7 +79,7 @@ const stateKeys = [
 ] as const
 
 function validateState(value: unknown, path: string): BusinessState {
-  const s = object(value, stateKeys, path)
+  const s = object(value, stateKeys, path, ['deliveredBeforeReceipt'])
   const n = (key: string, max = MAX_AMOUNT, integer = false) => number(s[key], `${path}.${key}`, max, integer)
   const state: BusinessState = {
     role: enumValue(s.role, roles, `${path}.role`),
@@ -109,6 +109,12 @@ function validateState(value: unknown, path: string): BusinessState {
         message: string(event.message, `${p}.message`, 1000),
       }
     }),
+  }
+  if (Object.hasOwn(s, 'deliveredBeforeReceipt')) {
+    state.deliveredBeforeReceipt = number(s.deliveredBeforeReceipt, `${path}.deliveredBeforeReceipt`, MAX_AMOUNT, true)
+    if (state.replenished === 0 || state.deliveredBeforeReceipt > state.delivered) {
+      invalid(`${path}.deliveredBeforeReceipt`, 'delivery checkpoint is inconsistent with receipts or delivered units')
+    }
   }
   // Reject impossible quantities that could leave a lesson in an unrecoverable state.
   if (state.reserved > state.stock) invalid(`${path}.reserved`, 'reservation exceeds available stock')

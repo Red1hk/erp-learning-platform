@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { lessons, referenceActions, tracks } from '../src/content/lessons';
 import { dispatch, evaluate, seedState } from '../src/lib/simulation';
-import type { BusinessState } from '../src/lib/contracts';
+import type { Action, BusinessState } from '../src/lib/contracts';
 
 describe('Odoo initial curriculum release gate', () => {
   it('has a coherent versioned curriculum with explicit scope and actionable lesson content', () => {
@@ -42,6 +42,31 @@ describe('Odoo initial curriculum release gate', () => {
       expect(track?.lessonIds).toEqual([]);
       expect(new URL(track!.officialResource.url).protocol).toBe('https:');
     }
+  });
+
+  it('challenge rejects early receipt despite an otherwise correct final invoice, and accepts split initial shipment', () => {
+    const challenge = lessons.find(lesson => lesson.id === 'independent-challenge')!;
+    const path = referenceActions[challenge.id]!;
+    const receiptIndex = path.findIndex(action => action.type === 'replenish');
+    const firstDelivery = path.findIndex(action => action.type === 'deliverStock');
+    const reserve = path.findIndex(action => action.type === 'reserveStock');
+    const run = (actions: Action[]) => {
+      let state = seedState(challenge);
+      for (const action of actions) {
+        const result = dispatch(state, action, challenge);
+        expect(result.ok, result.message).toBe(true);
+        state = result.state;
+      }
+      return evaluate(state, challenge.criteria).filter(result=>!result.passed);
+    };
+    // Receive all stock early, reserve/ship all 24, then correctly invoice and pay.
+    const early:Action[] = [...path.slice(0,reserve),path[receiptIndex]!,{type:'reserveStock'},
+      {type:'deliverStock',quantity:24},...path.slice(receiptIndex+3)];
+    expect(run(early).map(result=>result.id)).toEqual(['first-shipment']);
+    const split:Action[] = [...path.slice(0,firstDelivery),{type:'deliverStock',quantity:4},
+      {type:'deliverStock',quantity:10},...path.slice(firstDelivery+1)];
+    expect(run(split)).toEqual([]);
+    expect(run(path)).toEqual([]);
   });
 
   for (const lesson of lessons) {
