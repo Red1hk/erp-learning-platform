@@ -10,9 +10,13 @@ const lesson = (id: string) => {
 };
 
 const external = new WeakMap<Page,string[]>();
+const uncaught = new WeakMap<Page,string[]>();
 test.beforeEach(async ({page,context})=>{
   const blocked: string[] = [];
   external.set(page,blocked);
+  const errors:string[]=[];
+  uncaught.set(page,errors);
+  page.on('pageerror',error=>errors.push(error.message));
   await context.route('**/*', async route => {
     const url = new URL(route.request().url());
     if (url.protocol === 'http:' && url.origin === 'http://127.0.0.1:4173') return route.continue();
@@ -25,6 +29,7 @@ test.beforeEach(async ({page,context})=>{
 });
 test.afterEach(async ({page})=>{
   expect(external.get(page) ?? [],'the lab must not use a third-party service or CDN at runtime').toEqual([]);
+  expect(uncaught.get(page) ?? [],'uncaught UI error').toEqual([]);
 });
 
 async function openLesson(page:Page,id:string){
@@ -120,7 +125,22 @@ test('integrated challenge performs sales, partial shipment, backorder and invoi
   await page.getByRole('button',{name:'Independent challenge',exact:true}).click();
   let checkedPartial=false;
   for(const step of referenceActions['independent-challenge']){
+    if(step.type==='deliverStock'&&!checkedPartial) {
+      // Attempt an excessive shipment before the valid one; state must be unchanged.
+      await fill(page,'delivery',step.quantity+1);
+      await action(page,'deliverStock');
+      await expect(feedback(page)).toContainText(/reserved/i);
+      await expect(state(page,'delivered')).toContainText(/^0/);
+      await expect(state(page,'stock')).toHaveText('14');
+    }
+    if(step.type==='registerPayment') {
+      await fill(page,'payment',step.amount+1);
+      await action(page,'registerPayment');
+      await expect(feedback(page)).toContainText(/balance/i);
+      await expect(state(page,'invoiceStatus')).toContainText(/posted/i);
+    }
     await runAction(page,step);
+    if(step.type==='confirmQuote') await expect(state(page,'quoteStatus')).toContainText(/confirmed/i);
     if(step.type==='deliverStock'&&!checkedPartial){
       checkedPartial=true;
       await expect(state(page,'delivered')).toContainText('14');
@@ -147,6 +167,9 @@ test('technical lab reports incorrect rule, syntax failure, valid thresholds and
   await editor.fill('def requires_approval(discount, role, threshold)\n    return False\n');
   await page.getByRole('button',{name:'Run tests',exact:true}).click();
   await expect(page.getByText(/syntax error/i).first()).toBeVisible({timeout:30000});
+  await editor.fill('import sys\ndef requires_approval(discount, role, threshold):\n    return False\n');
+  await page.getByRole('button',{name:'Run tests',exact:true}).click();
+  await expect(page.getByText(/unsupported code/i).first()).toBeVisible({timeout:30000});
   await editor.fill('def requires_approval(discount, role, threshold):\n    return discount > threshold and role != "manager"\n');
   await page.getByRole('button',{name:'Run tests',exact:true}).click();
   await expect(page.getByText('All 6 tests passed.',{exact:true})).toBeVisible({timeout:30000});
