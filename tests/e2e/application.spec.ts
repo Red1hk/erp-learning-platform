@@ -134,7 +134,7 @@ async function actionCheck(page:Page){
   await expect(page.getByText('Mission complete!',{exact:true})).toBeVisible();
 }
 async function navigateProgress(page:Page){
-  await page.getByRole('navigation').getByRole('button',{name:'My progress',exact:true}).click();
+  await page.getByRole('button',{name:'My progress',exact:true}).first().click();
   await expect(page.getByRole('heading',{name:'My progress',exact:true})).toBeVisible();
 }
 async function navigateCatalog(page:Page){
@@ -183,6 +183,8 @@ test('discount approval is not possible by salesperson and manager advances the 
   await switchRole(page,'manager');
   await action(page,'approveDiscount');
   await expect(state(page,'quoteStatus')).toContainText(/approved/i);
+  await switchRole(page,'salesperson');
+  await actionCheck(page);
 });
 
 test('integrated challenge performs sales, partial shipment, backorder and invoicing with actual checks',async ({page})=>{
@@ -394,6 +396,12 @@ test('Odoo app launcher, menu list and Kanban views, status transitions and smar
   await openApp(page,'sales');
   await openMenu(page,'orders','quotations');
   await page.getByTestId('view-list').click();
+  await expect(page.getByTestId('record-quotation')).toBeVisible();
+  const search=page.getByRole('textbox',{name:'Search records'});
+  await search.fill('Nonexistent training customer');
+  await expect(page.getByTestId('record-quotation')).toHaveCount(0);
+  await expect(page.getByText('No matching records',{exact:true})).toBeVisible();
+  await search.fill('');
   await expect(page.getByTestId('record-quotation')).toBeVisible();
   await page.getByTestId('view-kanban').click();
   await expect(page.getByTestId('record-quotation')).toBeVisible();
