@@ -423,3 +423,27 @@ test('Odoo app launcher, menu list and Kanban views, status transitions and smar
   await page.getByTestId('smart-delivery').click();
   await expect(state(page,'reserved')).toContainText('14');
 });
+
+for(const id of ['reservation','backorder','invoice-payment']){
+  test('remaining guided mission '+id+' is achievable entirely in Odoo documents',async ({page})=>{
+    await openLesson(page,id);
+    for(const step of referenceActions[id]){
+      await runAction(page,step);
+      if(step.type==='createInvoice'){
+        // A customer invoice is reached from the sale's smart button as
+        // well as Accounting > Customers > Invoices.
+        await salesRecord(page);
+        await expect(page.getByTestId('smart-invoice')).toBeVisible();
+        await page.getByTestId('smart-invoice').click();
+        await expect(state(page,'invoiceStatus')).toContainText(/draft/i);
+      }
+      if(id==='invoice-payment' && step.type==='registerPayment' && step.amount===3000){
+        await expect(state(page,'payment')).toContainText(/3[,.\s]?000/);
+        await expect(state(page,'invoiceStatus')).toContainText(/posted/i);
+      }
+    }
+    // Completion evaluates the unchanged rubric, not the chosen UI path.
+    await actionCheck(page);
+    await expect(page.getByText('Completed without revealed hints or solution.',{exact:true})).toBeVisible();
+  });
+}
