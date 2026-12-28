@@ -49,15 +49,15 @@
   let writeChain = Promise.resolve()
   let lesson = $derived(lessons.find(x=>x.id===lessonId))
   let record = $derived(progress.records.find(r=>r.lessonId===lessonId && r.mode===mode && r.revision===lesson?.revision))
-  let state = $derived(record?.state)
-  let checks = $derived(lesson && state ? evaluate(state,lesson.criteria) : [])
+  let business = $derived(record?.state)
+  let checks = $derived(lesson && business ? evaluate(business,lesson.criteria) : [])
   let passed = $derived(checks.filter(c=>c.passed).length)
   let completeCount = $derived(lessons.filter(l=>isComplete(l)).length)
   let nextLesson = $derived(lessons.find(l=>!isComplete(l)))
   let filtered = $derived(lessons.filter(l=>(track==='all'||l.platform===track) && (l.title+' '+l.module+' '+l.objective).toLowerCase().includes(search.toLowerCase())))
   let latest = $derived([...progress.records].filter(r=>lessons.some(l=>l.id===r.lessonId&&l.revision===r.revision)).sort((a,b)=>b.updatedAt-a.updatedAt)[0])
-  let roleInfo = $derived(roles.find(r=>r.id===state?.role))
-  let stageIndex = $derived(state ? state.invoiceStatus==='paid'?4:state.invoiceStatus==='posted'||state.invoiceStatus==='draft'?3:state.delivered>0||state.reserved>0?2:state.quoteStatus==='confirmed'?1:0 : 0)
+  let roleInfo = $derived(roles.find(r=>r.id===business?.role))
+  let stageIndex = $derived(business ? business.invoiceStatus==='paid'?4:business.invoiceStatus==='posted'||business.invoiceStatus==='draft'?3:business.delivered>0||business.reserved>0?2:business.quoteStatus==='confirmed'?1:0 : 0)
 
   function isComplete(l:Lesson){ return progress.records.some(r=>r.lessonId===l.id&&r.revision===l.revision&&r.mode!=='technical'&&r.completed) }
   function displayTitle(l:Lesson){return l.title.replace(/^\d+\s*·\s*/, '')}
@@ -118,8 +118,8 @@
     return ()=>{active=false;window.removeEventListener('hashchange',applyHash)}
   })
   function run(action:Action){
-    if(!record||!state||!lesson)return
-    const result=dispatch($state.snapshot(state) as BusinessState,action,lesson)
+    if(!record||!business||!lesson)return
+    const result=dispatch($state.snapshot(business) as BusinessState,action,lesson)
     feedback={ok:result.ok,message:result.message,section:action.type==='role'?'role':['reserveStock','deliverStock','replenish'].includes(action.type)?'inventory':['createInvoice','postInvoice','registerPayment'].includes(action.type)?'finance':'quote'}
     if(result.ok){
       const stillComplete=record.completed&&evaluate(result.state,lesson.criteria).every(c=>c.passed)
@@ -139,7 +139,7 @@
   function registerPayment(){if(paymentAmount===undefined){feedback={ok:false,message:'Enter an amount first.',section:'finance'};return}run({type:'registerPayment',amount:paymentAmount})}
   function checkWork(){
     checked=true
-    if(!record||!lesson||!state)return
+    if(!record||!lesson||!business)return
     const all=checks.length>0&&checks.every(c=>c.passed)
     upsert({...$state.snapshot(record),completed:all,updatedAt:Date.now()})
     feedback={ok:all,section:'check',message:all?'All required business outcomes are met. This mission is complete.':passed+' of '+checks.length+' outcomes met. Review the unmet criteria and try again.'}
@@ -277,7 +277,7 @@
           {/if}
           <footer class="page-footer">Independent educational project. Simulated workflows are not vendor environments or certification.</footer>
         </div>
-      {:else if page==='lesson'&&lesson&&record&&state}
+      {:else if page==='lesson'&&lesson&&record&&business}
         <div class="page-wrap lesson-page">
           <div class="breadcrumbs"><button onclick={()=>navigate('catalog')}><Icon name="back" size={16}/> Learning paths</button><Icon name="chevron" size={14}/><span>Odoo · Order to cash</span><Icon name="chevron" size={14}/><span>Mission {lessons.indexOf(lesson)+1}</span></div>
           <div class="lesson-heading">
@@ -298,27 +298,27 @@
             <div class="record-column">
               <section class="record-card">
                 <div class="record-banner"><div class="company"><span class="company-logo"><Icon name="box" size={20}/></span><span><strong>Atlas Seating</strong><small>SIMULATED COMPANY</small></span></div><span class="tag">Training data</span></div>
-                <div class="record-header"><div><p class="record-kicker">SALES / ORDER RECORD</p><h2>{state.customer||'New quotation'}</h2><span class="record-id">SO-{String(lessons.indexOf(lesson)+1).padStart(3,'0')}</span></div><span class={['tag record-status', {'success': state.quoteStatus==='confirmed', 'working': state.quoteStatus==='approval'}]} data-testid="state-quoteStatus">{statuses[state.quoteStatus]}</span></div>
+                <div class="record-header"><div><p class="record-kicker">SALES / ORDER RECORD</p><h2>{business.customer||'New quotation'}</h2><span class="record-id">SO-{String(lessons.indexOf(lesson)+1).padStart(3,'0')}</span></div><span class={['tag record-status', {'success': business.quoteStatus==='confirmed', 'working': business.quoteStatus==='approval'}]} data-testid="state-quoteStatus">{statuses[business.quoteStatus]}</span></div>
                 <div class="process-strip" aria-label="Business process status">
                   {#each stageNames as label,i}<div class={['stage', {'current': stageIndex===i, 'past': i<stageIndex}]}><span class="stage-dot">{#if i<stageIndex}<Icon name="check" size={13}/>{:else}{i+1}{/if}</span><span>{label}</span></div>{/each}
                 </div>
-                <div class="role-bar"><Icon name="user" size={19}/><div><label for="role-select">Acting as</label><select id="role-select" data-testid="role-select" value={state.role} disabled={!lesson.actions.includes('role')} onchange={(e)=>run({type:'role',role:e.currentTarget.value as Role})}>{#each roles as role}<option value={role.id}>{role.name}</option>{/each}</select></div><p>{roleInfo?.scope}</p></div>{#if feedback?.section==='role'}<div data-testid="feedback" class={['inline-feedback', {'success-notice': feedback.ok, 'warning': !feedback.ok}]} role="status"><Icon name={feedback.ok?'check':'alert'} size={20}/><span>{feedback.message}</span></div>{/if}
+                <div class="role-bar"><Icon name="user" size={19}/><div><label for="role-select">Acting as</label><select id="role-select" data-testid="role-select" value={business.role} disabled={!lesson.actions.includes('role')} onchange={(e)=>run({type:'role',role:e.currentTarget.value as Role})}>{#each roles as role}<option value={role.id}>{role.name}</option>{/each}</select></div><p>{roleInfo?.scope}</p></div>{#if feedback?.section==='role'}<div data-testid="feedback" class={['inline-feedback', {'success-notice': feedback.ok, 'warning': !feedback.ok}]} role="status"><Icon name={feedback.ok?'check':'alert'} size={20}/><span>{feedback.message}</span></div>{/if}
                 <div class="record-section">
                   <div class="section-label"><h3>Quotation details</h3><span class="tiny">One order line · tax excluded</span></div>
                   {#if lesson.actions.includes('editQuote')}
                     <form onsubmit={saveQuote} class="quote-form">
                       <label>Customer<input data-testid="field-customer" name="customer" bind:value={customerDraft} required/></label>
-                      <div class="field product-field"><span>Product</span><strong>{state.product}</strong></div>
+                      <div class="field product-field"><span>Product</span><strong>{business.product}</strong></div>
                       <label>Quantity<input data-testid="field-quantity" type="number" min="1" step="1" bind:value={quantityDraft} required/></label>
-                      <label>Unit price ({state.currency})<input data-testid="field-unitPrice" type="number" min="0" step="0.01" bind:value={priceDraft} required/></label>
+                      <label>Unit price ({business.currency})<input data-testid="field-unitPrice" type="number" min="0" step="0.01" bind:value={priceDraft} required/></label>
                       <label>Discount (%)<input data-testid="field-discount" type="number" min="0" max="100" step="0.01" bind:value={discountDraft} required/></label>
-                      <div class="field threshold"><span>Approval threshold</span><strong>{state.threshold}%</strong></div>
+                      <div class="field threshold"><span>Approval threshold</span><strong>{business.threshold}%</strong></div>
                       <div class="form-submit"><button class="secondary" data-testid="action-editQuote" type="submit">Save quotation</button></div>
                     </form>
                   {:else}
-                    <dl class="record-details"><div><dt>Product</dt><dd>{state.product}</dd></div><div><dt>Quantity</dt><dd data-testid="state-quantity">{state.quantity}</dd></div><div><dt>Unit price</dt><dd>{money(state.unitPrice,state.currency)}</dd></div><div><dt>Discount</dt><dd data-testid="state-discount">{state.discount}%</dd></div><div><dt>Approval threshold</dt><dd>{state.threshold}%</dd></div></dl>
+                    <dl class="record-details"><div><dt>Product</dt><dd>{business.product}</dd></div><div><dt>Quantity</dt><dd data-testid="state-quantity">{business.quantity}</dd></div><div><dt>Unit price</dt><dd>{money(business.unitPrice,business.currency)}</dd></div><div><dt>Discount</dt><dd data-testid="state-discount">{business.discount}%</dd></div><div><dt>Approval threshold</dt><dd>{business.threshold}%</dd></div></dl>
                   {/if}
-                  <div class="record-total"><span>Quotation total<small>Saved record · discount included</small></span><strong data-testid="state-quoteTotal">{money(quoteTotal(state),state.currency)}</strong></div>
+                  <div class="record-total"><span>Quotation total<small>Saved record · discount included</small></span><strong data-testid="state-quoteTotal">{money(quoteTotal(business),business.currency)}</strong></div>
                   <div class="actions">
                     {#each (['sendQuote','confirmQuote','approveDiscount'] as const) as action}
                       {#if lesson.actions.includes(action)}
@@ -329,7 +329,7 @@
                 </div>
                 <div class="record-section">
                   <div class="section-label"><h3><Icon name="box" size={19}/> Inventory / Delivery</h3><span class="tiny">Units</span></div>
-                  <div class="metrics"><div><span>On hand</span><strong data-testid="state-stock">{state.stock}</strong></div><div><span>Reserved</span><strong data-testid="state-reserved">{state.reserved}</strong></div><div><span>Delivered</span><strong><span data-testid="state-delivered">{state.delivered}</span>/{state.quantity}</strong></div><div><span>Remaining</span><strong>{Math.max(0,state.quantity-state.delivered)}</strong></div></div>
+                  <div class="metrics"><div><span>On hand</span><strong data-testid="state-stock">{business.stock}</strong></div><div><span>Reserved</span><strong data-testid="state-reserved">{business.reserved}</strong></div><div><span>Delivered</span><strong><span data-testid="state-delivered">{business.delivered}</span>/{business.quantity}</strong></div><div><span>Remaining</span><strong>{Math.max(0,business.quantity-state.delivered)}</strong></div></div>
                   <div class="actions stack">
                     {#if lesson.actions.includes('reserveStock')}<button class="secondary" data-testid="action-reserveStock" onclick={()=>run({type:'reserveStock'})}>Reserve stock</button>{/if}
                     {#if lesson.actions.includes('deliverStock')}<div class="action-input"><label>Delivery quantity<input type="number" min="1" step="1" data-testid="field-delivery" bind:value={deliveryQty}/></label><button class="primary" data-testid="action-deliverStock" onclick={()=>runQuantity('deliverStock',deliveryQty)}>Validate delivery</button></div>{/if}
@@ -337,17 +337,17 @@
                   </div>{#if feedback?.section==='inventory'}<div data-testid="feedback" class={['inline-feedback', {'success-notice': feedback.ok, 'warning': !feedback.ok}]} role="status"><Icon name={feedback.ok?'check':'alert'} size={20}/><span>{feedback.message}</span></div>{/if}
                 </div>
                 <div class="record-section">
-                  <div class="section-label"><h3><Icon name="wallet" size={19}/> Invoice / Payment</h3><span class={['tag', {'success': state.invoiceStatus==='paid'}]} data-testid="state-invoiceStatus">{state.invoiceStatus==='none'?'Not created':state.invoiceStatus[0].toUpperCase()+state.invoiceStatus.slice(1)}</span></div>
-                  <div class="metrics finance"><div><span>Invoice quantity</span><strong data-testid="state-invoiceQuantity">{state.invoiceQuantity}</strong></div><div><span>Invoice total</span><strong data-testid="state-invoiceTotal">{money(state.invoiceTotal,state.currency)}</strong></div><div><span>Amount paid</span><strong data-testid="state-payment">{money(state.payment,state.currency)}</strong></div></div>
+                  <div class="section-label"><h3><Icon name="wallet" size={19}/> Invoice / Payment</h3><span class={['tag', {'success': business.invoiceStatus==='paid'}]} data-testid="state-invoiceStatus">{business.invoiceStatus==='none'?'Not created':business.invoiceStatus[0].toUpperCase()+business.invoiceStatus.slice(1)}</span></div>
+                  <div class="metrics finance"><div><span>Invoice quantity</span><strong data-testid="state-invoiceQuantity">{business.invoiceQuantity}</strong></div><div><span>Invoice total</span><strong data-testid="state-invoiceTotal">{money(business.invoiceTotal,business.currency)}</strong></div><div><span>Amount paid</span><strong data-testid="state-payment">{money(business.payment,business.currency)}</strong></div></div>
                   <div class="actions stack">
                     {#if lesson.actions.includes('createInvoice')}<button class="secondary" data-testid="action-createInvoice" onclick={()=>run({type:'createInvoice'})}>Create invoice</button>{/if}
                     {#if lesson.actions.includes('postInvoice')}<button class="primary" data-testid="action-postInvoice" onclick={()=>run({type:'postInvoice'})}>Post invoice</button>{/if}
-                    {#if lesson.actions.includes('registerPayment')}<div class="action-input"><label>Payment amount ({state.currency})<input type="number" min="0.01" step="0.01" data-testid="field-payment" bind:value={paymentAmount}/></label><button class="primary" data-testid="action-registerPayment" onclick={registerPayment}>Register payment</button></div>{/if}
+                    {#if lesson.actions.includes('registerPayment')}<div class="action-input"><label>Payment amount ({business.currency})<input type="number" min="0.01" step="0.01" data-testid="field-payment" bind:value={paymentAmount}/></label><button class="primary" data-testid="action-registerPayment" onclick={registerPayment}>Register payment</button></div>{/if}
                   </div>{#if feedback?.section==='finance'}<div data-testid="feedback" class={['inline-feedback', {'success-notice': feedback.ok, 'warning': !feedback.ok}]} role="status"><Icon name={feedback.ok?'check':'alert'} size={20}/><span>{feedback.message}</span></div>{/if}
                 </div>
               </section>
               {#if feedback && !feedback.section}<div data-testid="feedback" class={['inline-feedback', {'success-notice': feedback.ok, 'warning': !feedback.ok}]} role="status"><Icon name={feedback.ok?'check':'alert'} size={20}/><span>{feedback.message}</span></div>{/if}
-              <section class="record-card history-card"><div class="section-label"><h3>Activity log</h3><span class="tiny">{state.history.length} events</span></div>{#if state.history.length}<ul class="history">{#each [...state.history].reverse() as event}<li><span class="history-icon"><Icon name="check" size={15}/></span><div><strong>{event.message}</strong><p>{roles.find(r=>r.id===event.role)?.name??event.role} · {event.action}</p></div></li>{/each}</ul>{:else}<p class="muted">Business actions will appear here as you work.</p>{/if}</section>
+              <section class="record-card history-card"><div class="section-label"><h3>Activity log</h3><span class="tiny">{business.history.length} events</span></div>{#if business.history.length}<ul class="history">{#each [...state.history].reverse() as event}<li><span class="history-icon"><Icon name="check" size={15}/></span><div><strong>{event.message}</strong><p>{roles.find(r=>r.id===event.role)?.name??event.role} · {event.action}</p></div></li>{/each}</ul>{:else}<p class="muted">Business actions will appear here as you work.</p>{/if}</section>
             </div>
             <aside class="task-column" aria-label="Mission instructions">
               <section class="task-card"><div class="task-kicker"><Icon name="file" size={19}/> <span>BUSINESS REQUEST</span></div><h2>Mission brief</h2><p>{lesson.businessContext}</p><blockquote>{lesson.ticket}</blockquote><div class="row wrap"><span class="tiny">Starting role:</span><span class="tag">{roles.find(r=>r.id===lesson.role)?.name}</span></div>{#if lesson.prerequisites.length}<p class="tiny">Recommended prerequisites: {lesson.prerequisites.map(id=>lessons.find(l=>l.id===id)?.title??id).join(', ')}</p>{/if}</section>
