@@ -33,3 +33,7 @@
   .lesson-jump .jump-progress{font-size:10px}
   .mission-name .mission-prereq,.mission-name .mission-verification{font-size:10.5px}
 }
+@media(max-width:740px){
+  .role-bar{flex-wrap:wrap}
+  .role-bar>p{display:block;max-width:none;margin:0 0 0 28px;flex-basis:calc(100% - 28px);font-size:11px}
+}
