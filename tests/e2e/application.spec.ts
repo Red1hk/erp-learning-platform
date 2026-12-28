@@ -39,10 +39,63 @@ async function openLesson(page:Page,id:string){
   await page.getByTestId('lesson-'+id).click();
   await expect(page.getByRole('heading',{name:lesson(id).title,exact:true})).toBeVisible();
 }
+type ErpApp = 'sales'|'inventory'|'accounting';
+type ErpMenu = 'orders'|'operations'|'customers';
+type RecordName = 'quotation'|'delivery'|'receipt'|'invoice';
+
+async function openApp(page:Page,app:ErpApp){
+  await page.getByTestId('nav-apps').click();
+  await page.getByTestId('app-'+app).click();
+}
+async function openMenu(page:Page,menu:ErpMenu,section:string){
+  await page.getByTestId('menu-'+menu).click();
+  await page.getByTestId('nav-'+section).click();
+}
+async function openRecord(page:Page,app:ErpApp,menu:ErpMenu,section:string,name:RecordName){
+  await openApp(page,app);
+  await openMenu(page,menu,section);
+  await page.getByTestId('record-'+name).click();
+}
+async function salesRecord(page:Page){
+  if(await state(page,'quoteStatus').isVisible()) return;
+  await openApp(page,'sales');
+  await openMenu(page,'orders','quotations');
+  const quote=page.getByTestId('record-quotation');
+  if(!await quote.isVisible()) await openMenu(page,'orders','orders');
+  await quote.click();
+}
+async function deliveryRecord(page:Page){
+  if(await state(page,'delivered').isVisible() && await page.getByTestId('field-delivery').isVisible()) return;
+  await openRecord(page,'inventory','operations','deliveries','delivery');
+}
+async function receiptRecord(page:Page){
+  if(await page.getByTestId('field-replenishment').isVisible()) return;
+  await openRecord(page,'inventory','operations','receipts','receipt');
+}
+async function invoiceRecord(page:Page){
+  if(await state(page,'invoiceStatus').isVisible() && await state(page,'invoiceTotal').isVisible()) return;
+  await openRecord(page,'accounting','customers','invoices','invoice');
+}
 async function switchRole(page:Page,role:Role) {
   await page.getByTestId('role-select').selectOption(role);
 }
 async function action(page:Page, name:Action['type']) {
+  // Each action is offered on the corresponding ERP document, not from a
+  // universal checklist. Simulated email/invoice/payment wizards are explicit.
+  switch(name){
+    case 'editQuote':
+    case 'sendQuote':
+    case 'approveDiscount':
+    case 'confirmQuote':
+    case 'createInvoice': await salesRecord(page); break;
+    case 'reserveStock':
+    case 'deliverStock': await deliveryRecord(page); break;
+    case 'replenish': await receiptRecord(page); break;
+    case 'postInvoice':
+    case 'registerPayment': await invoiceRecord(page); break;
+  }
+  if(name==='sendQuote') await page.getByTestId('open-send').click();
+  if(name==='createInvoice') await page.getByTestId('open-create-invoice').click();
   await page.getByTestId('action-'+name).click();
 }
 async function fill(page:Page,name:string,value:number|string){
@@ -52,18 +105,23 @@ async function runAction(page:Page,step:Action){
   switch(step.type){
     case 'role': await switchRole(page,step.role); break;
     case 'editQuote':
+      await salesRecord(page);
       if(step.customer!==undefined) await fill(page,'customer', step.customer);
       if(step.quantity!==undefined) await fill(page,'quantity',step.quantity);
       if(step.unitPrice!==undefined) await fill(page,'unitPrice',step.unitPrice);
       if(step.discount!==undefined) await fill(page,'discount',step.discount);
       await action(page,step.type); break;
     case 'deliverStock':
+      await deliveryRecord(page);
       await fill(page,'delivery',step.quantity);
       await action(page,step.type); break;
     case 'replenish':
+      await receiptRecord(page);
       await fill(page,'replenishment',step.quantity);
       await action(page,step.type); break;
     case 'registerPayment':
+      await invoiceRecord(page);
+      if(!await page.getByTestId('field-payment').isVisible()) await page.getByTestId('open-payment').click();
       await fill(page,'payment',step.amount);
       await action(page,step.type); break;
     default: await action(page,step.type);
@@ -99,6 +157,7 @@ test('catalog, simulation trust, keyboard and guided quotation outcome', async (
   await expect(page.getByText(lesson('quotation').ticket,{exact:true})).toBeVisible();
   await expect(page.getByText(/20\.0.*Revision 1.*Simulation.*Documentation-checked/)).toBeVisible();
   // The initial outcome is unfinished. Check actual domain state after normal sales flow.
+  await salesRecord(page);
   await expect(state(page,'quoteStatus')).toContainText(/draft/i);
   for(const step of referenceActions.quotation) await runAction(page,step);
   await expect(state(page,'quoteStatus')).toContainText(/sent/i);
@@ -116,7 +175,7 @@ test('discount approval is not possible by salesperson and manager advances the 
   await expect(state(page,'quoteStatus')).toContainText(/approval/i);
   const approve=page.getByTestId('action-approveDiscount');
   // A visibly disabled or rejected action are both legitimate; neither may self-approve.
-  if (await approve.isEnabled()) {
+  if (await approve.count() && await approve.isEnabled()) {
     await approve.click();
     await expect(feedback(page)).toContainText(/manager/i);
   }
@@ -133,6 +192,7 @@ test('integrated challenge performs sales, partial shipment, backorder and invoi
   for(const step of referenceActions['independent-challenge']){
     if(step.type==='deliverStock'&&!checkedPartial) {
       // Attempt an excessive shipment before the valid one; state must be unchanged.
+      await deliveryRecord(page);
       await fill(page,'delivery',step.quantity+1);
       await action(page,'deliverStock');
       await expect(feedback(page)).toContainText(/reserved/i);
@@ -140,6 +200,8 @@ test('integrated challenge performs sales, partial shipment, backorder and invoi
       await expect(state(page,'stock')).toHaveText('14');
     }
     if(step.type==='registerPayment') {
+      await invoiceRecord(page);
+      await page.getByTestId('open-payment').click();
       await fill(page,'payment',step.amount+1);
       await action(page,'registerPayment');
       await expect(feedback(page)).toContainText(/balance/i);
@@ -154,8 +216,13 @@ test('integrated challenge performs sales, partial shipment, backorder and invoi
     }
   }
   expect(checkedPartial).toBe(true);
+  await salesRecord(page);
   await expect(state(page,'quoteStatus')).toContainText(/confirmed/i);
+  // Return to Inventory and then Accounting from the app switcher. The
+  // separate screens must reflect the shared, persisted transaction state.
+  await deliveryRecord(page);
   await expect(state(page,'delivered')).toContainText('24');
+  await invoiceRecord(page);
   await expect(state(page,'invoiceStatus')).toContainText(/paid/i);
   await expect(state(page,'invoiceTotal')).toContainText(/2[,.\s]?700/);
   await expect(state(page,'payment')).toContainText(/2[,.\s]?700/);
@@ -249,6 +316,7 @@ test('progress resumes, exports, validates imports and restores a backup with ex
   await actionCheck(page);
   await expect(state(page,'quoteStatus')).toContainText(/sent/i);
   await page.reload();
+  await salesRecord(page);
   await expect(state(page,'quoteStatus')).toContainText(/sent/i);
   // Seed a second mission before a scoped reset.
   await navigateCatalog(page);
@@ -270,9 +338,11 @@ test('progress resumes, exports, validates imports and restores a backup with ex
   await openLesson(page,'quotation');
   await page.getByTestId('reset').click();
   await page.getByRole('button',{name:'Confirm reset',exact:true}).click();
+  await salesRecord(page);
   await expect(state(page,'quoteStatus')).toContainText(/draft/i);
   await navigateCatalog(page);
   await openLesson(page,'partial-delivery');
+  await deliveryRecord(page);
   await expect(state(page,'delivered')).toContainText('30');
   await navigateProgress(page);
   const invalid=Buffer.from('{"version":2,"records":[]}');
@@ -284,6 +354,7 @@ test('progress resumes, exports, validates imports and restores a backup with ex
   await page.getByRole('button',{name:'Replace local progress',exact:true}).click();
   await navigateCatalog(page);
   await openLesson(page,'quotation');
+  await salesRecord(page);
   await expect(state(page,'quoteStatus')).toContainText(/sent/i);
   await expect(page.getByText('Mission complete!',{exact:true})).toBeVisible();
 });
@@ -294,14 +365,61 @@ test('mobile layout does not overflow and can perform an action',async ({page})=
   await openLesson(page,'quotation');
   await expect(page.getByRole('heading',{name:lesson('quotation').title,exact:true})).toBeVisible();
   expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(392);
+  // Hide the lesson panel to use the actual document area, and reopen it
+  // once the quotation is sent; no mobile-only shortcut to an ERP action.
+  await page.getByTestId('coach-toggle').click();
+  await expect(page.getByTestId('checks')).not.toBeVisible();
+  await salesRecord(page);
+  await expect(state(page,'quoteStatus')).toBeVisible();
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(392);
   const shortcuts=page.getByRole('navigation',{name:'Mission shortcuts'});
   await expect(shortcuts).toBeVisible();
   await shortcuts.getByRole('button',{name:'Business record',exact:true}).click();
   await expect(page.locator('#business-record')).toBeFocused();
-  await expect(page.getByRole('heading',{name:'Mosaic Offices',exact:true})).toBeInViewport();
+  await expect(state(page,'quoteStatus')).toBeInViewport();
   for(const step of referenceActions.quotation) await runAction(page,step);
   await shortcuts.getByRole('button',{name:'Check results',exact:true}).click();
+  await expect(page.getByTestId('checks')).toBeVisible();
   await expect(page.locator('#criteria-panel')).toBeFocused();
   await expect(page.getByRole('heading',{name:'Success criteria',exact:true})).toBeInViewport();
   await expect(page.getByText('Mission complete!',{exact:true})).toBeVisible();
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(392);
+});
+
+test('Odoo app launcher, menu list and Kanban views, status transitions and smart document links', async ({page})=>{
+  await openLesson(page,'independent-challenge');
+  await page.getByRole('button',{name:'Independent challenge',exact:true}).click();
+  // Navigation is deliberate. A list view and a card view open the same
+  // record; a coach toggle never alters transaction state.
+  await openApp(page,'sales');
+  await openMenu(page,'orders','quotations');
+  await page.getByTestId('view-list').click();
+  await expect(page.getByTestId('record-quotation')).toBeVisible();
+  await page.getByTestId('view-kanban').click();
+  await expect(page.getByTestId('record-quotation')).toBeVisible();
+  await page.getByTestId('record-quotation').click();
+  await expect(state(page,'quoteStatus')).toContainText(/draft/i);
+  await page.getByTestId('coach-toggle').click();
+  await expect(page.getByTestId('checks')).not.toBeVisible();
+  for(const step of referenceActions['independent-challenge']){
+    if(step.type==='role' && step.role==='warehouse'){
+      // Delivery exists after sales order confirmation, not as a universal
+      // action on the quotation. Follow the normal Odoo smart link.
+      await expect(page.getByTestId('smart-delivery')).toBeVisible();
+      await page.getByTestId('smart-delivery').click();
+      await expect(state(page,'delivered')).toContainText(/^0/);
+      await switchRole(page,step.role);
+      break;
+    }
+    await runAction(page,step);
+  }
+  await action(page,'reserveStock');
+  await expect(state(page,'reserved')).toContainText('14');
+  await page.getByTestId('coach-toggle').click();
+  await expect(page.getByTestId('checks')).toBeVisible();
+  // Open Sales > Orders to see the confirmed record through another route.
+  await openRecord(page,'sales','orders','orders','quotation');
+  await expect(state(page,'quoteStatus')).toContainText(/confirmed/i);
+  await page.getByTestId('smart-delivery').click();
+  await expect(state(page,'reserved')).toContainText('14');
 });
