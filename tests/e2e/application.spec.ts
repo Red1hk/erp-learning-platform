@@ -1,0 +1,227 @@
+import { expect, test, type Page } from '@playwright/test';
+import { readFile } from 'node:fs/promises';
+import { lessons, referenceActions } from '../../src/content/lessons';
+import type { Action, Role } from '../../src/lib/contracts';
+
+const lesson = (id: string) => {
+  const result = lessons.find(l => l.id === id);
+  if (!result) throw new Error('Missing curriculum lesson: '+id);
+  return result;
+};
+
+const external = new WeakMap<Page,string[]>();
+test.beforeEach(async ({page,context})=>{
+  const blocked: string[] = [];
+  external.set(page,blocked);
+  await context.route('**/*', async route => {
+    const url = new URL(route.request().url());
+    if (url.protocol === 'http:' && url.origin === 'http://127.0.0.1:4173') return route.continue();
+    if (url.protocol === 'data:' || url.protocol === 'blob:') return route.continue();
+    blocked.push(route.request().url()); 
+    await route.abort('blockedbyclient');
+  });
+  // No private or account data; every test starts with an independent browser context.
+  await page.goto('./');
+});
+test.afterEach(async ({page})=>{
+  expect(external.get(page) ?? [],'the lab must not use a third-party service or CDN at runtime').toEqual([]);
+});
+
+async function openLesson(page:Page,id:string){
+  await page.getByTestId('lesson-'+id).click();
+  await expect(page.getByRole('heading',{name:lesson(id).title,exact:true})).toBeVisible();
+}
+async function switchRole(page:Page,role:Role) {
+  await page.getByTestId('role-select').selectOption(role);
+}
+async function action(page:Page, name:Action['type']) {
+  await page.getByTestId('action-'+name).click();
+}
+async function fill(page:Page,name:string,value:number|string){
+  await page.getByTestId('field-'+name).fill(String(value));
+}
+async function runAction(page:Page,step:Action){
+  switch(step.type){
+    case 'role': await switchRole(page,step.role); break;
+    case 'editQuote':
+      if(step.customer!==undefined) await fill(page,'customer', step.customer);
+      if(step.quantity!==undefined) await fill(page,'quantity',step.quantity);
+      if(step.unitPrice!==undefined) await fill(page,'unitPrice',step.unitPrice);
+      if(step.discount!==undefined) await fill(page,'discount',step.discount);
+      await action(page,step.type); break;
+    case 'deliverStock':
+      await fill(page,'delivery',step.quantity);
+      await action(page,step.type); break;
+    case 'replenish':
+      await fill(page,'replenishment',step.quantity);
+      await action(page,step.type); break;
+    case 'registerPayment':
+      await fill(page,'payment',step.amount);
+      await action(page,step.type); break;
+    default: await action(page,step.type);
+  }
+}
+function state(page:Page,key:string){return page.getByTestId('state-'+key);}
+function feedback(page:Page){return page.getByTestId('feedback');}
+async function actionCheck(page:Page){
+  await page.getByTestId('check-work').click();
+  await expect(page.getByText('Mission complete!',{exact:true})).toBeVisible();
+}
+async function navigateProgress(page:Page){
+  await page.getByRole('navigation').getByRole('button',{name:'My progress',exact:true}).click();
+  await expect(page.getByRole('heading',{name:'My progress',exact:true})).toBeVisible();
+}
+async function navigateCatalog(page:Page){
+  await page.getByRole('button',{name:'ERP Lab home',exact:true}).click();
+  await expect(page.getByRole('heading',{name:'Learning paths',exact:true})).toBeVisible();
+}
+
+test('catalog, simulation trust, keyboard and guided quotation outcome', async ({page})=>{
+  // A user can discover and launch the first lesson without a mouse.
+  const first=page.getByTestId('lesson-quotation');
+  await expect(first).toBeVisible();
+  await first.focus();
+  await expect(first).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('heading',{name:lesson('quotation').title,exact:true})).toBeVisible();
+  await expect(page.getByText(/simulation/i).first()).toBeVisible();
+  await expect(page.getByText(lesson('quotation').ticket,{exact:true})).toBeVisible();
+  await expect(page.getByText(/20\.0/).first()).toBeVisible();
+  // The initial outcome is unfinished. Check actual domain state after normal sales flow.
+  await expect(state(page,'quoteStatus')).toContainText(/draft/i);
+  for(const step of referenceActions.quotation) await runAction(page,step);
+  await expect(state(page,'quoteStatus')).toContainText(/sent/i);
+  await actionCheck(page);
+  await expect(page.getByText(/expected/i).first()).toBeVisible();
+  await expect(page.getByText(/actual/i).first()).toBeVisible();
+});
+
+test('discount approval is not possible by salesperson and manager advances the order',async ({page})=>{
+  await openLesson(page,'discount-approval');
+  for(const step of referenceActions['discount-approval']){
+    if(step.type==='role'&&step.role==='manager') break;
+    await runAction(page, step);
+  }
+  await expect(state(page,'quoteStatus')).toContainText(/approval/i);
+  const approve=page.getByTestId('action-approveDiscount');
+  // A visibly disabled or rejected action are both legitimate; neither may self-approve.
+  if (await approve.isEnabled()) {
+    await approve.click();
+    await expect(feedback(page)).toContainText(/manager/i);
+  }
+  await expect(state(page,'quoteStatus')).toContainText(/approval/i);
+  await switchRole(page,'manager');
+  await action(page,'approveDiscount');
+  await expect(state(page,'quoteStatus')).toContainText(/approved/i);
+});
+
+test('integrated challenge performs sales, partial shipment, backorder and invoicing with actual checks',async ({page})=>{
+  await openLesson(page,'independent-challenge');
+  await page.getByRole('button',{name:'Independent challenge',exact:true}).click();
+  let checkedPartial=false;
+  for(const step of referenceActions['independent-challenge']){
+    await runAction(page,step);
+    if(step.type==='deliverStock'&&!checkedPartial){
+      checkedPartial=true;
+      await expect(state(page,'delivered')).toContainText('14');
+      await expect(state(page,'stock')).toContainText('0');
+    }
+  }
+  expect(checkedPartial).toBe(true);
+  await expect(state(page,'quoteStatus')).toContainText(/confirmed/i);
+  await expect(state(page,'delivered')).toContainText('24');
+  await expect(state(page,'invoiceStatus')).toContainText(/paid/i);
+  await expect(state(page,'invoiceTotal')).toContainText(/2[,.\s]?700/);
+  await expect(state(page,'payment')).toContainText(/2[,.\s]?700/);
+  await actionCheck(page);
+});
+
+test('technical lab reports incorrect rule, syntax failure, valid thresholds and resets the editor',async ({page})=>{
+  await openLesson(page,'discount-approval');
+  await page.getByRole('button',{name:'Technical lab',exact:true}).click();
+  const editor=page.getByRole('textbox',{name:'Python rule editor'});
+  await expect(editor).toBeVisible();
+  const starter=await editor.inputValue();
+  await page.getByRole('button',{name:'Run tests',exact:true}).click();
+  await expect(page.getByText(/4 of 6 tests passed|[0-5] of 6 tests passed/i).first()).toBeVisible({timeout:30000});
+  await editor.fill('def requires_approval(discount, role, threshold)\n    return False\n');
+  await page.getByRole('button',{name:'Run tests',exact:true}).click();
+  await expect(page.getByText(/syntax error/i).first()).toBeVisible({timeout:30000});
+  await editor.fill('def requires_approval(discount, role, threshold):\n    return discount > threshold and role != "manager"\n');
+  await page.getByRole('button',{name:'Run tests',exact:true}).click();
+  await expect(page.getByText('All 6 tests passed.',{exact:true})).toBeVisible({timeout:30000});
+  await page.getByRole('button',{name:'Reset code',exact:true}).click();
+  await expect(editor).toHaveValue(starter);
+});
+
+test('hints and solution reveal are optional and completion records assistance',async ({page})=>{
+  await openLesson(page,'quotation');
+  await page.getByTestId('check-work').click();
+  await expect(feedback(page)).toContainText(/outcomes met/i);
+  await expect(page.getByText(lesson('quotation').hints[0],{exact:true})).toHaveCount(0);
+  await page.getByTestId('hint').click();
+  await expect(page.getByText(lesson('quotation').hints[0],{exact:true})).toBeVisible();
+  await expect(page.getByText(lesson('quotation').hints[1],{exact:true})).toHaveCount(0);
+  await page.getByTestId('hint').click();
+  await expect(page.getByText(lesson('quotation').hints[1],{exact:true})).toBeVisible();
+  await page.getByRole('button',{name:'Reveal reference solution',exact:true}).click();
+  await expect(page.getByText(lesson('quotation').solution[0],{exact:true})).toBeVisible();
+  for(const step of referenceActions.quotation) await runAction(page,step);
+  await actionCheck(page);
+  await expect(page.getByText('Completed with assistance.',{exact:true})).toBeVisible();
+});
+
+test('progress resumes, exports, validates imports and restores a backup with explicit confirmation',async ({page})=>{
+  await openLesson(page,'quotation');
+  for(const step of referenceActions.quotation) await runAction(page, step);
+  await actionCheck(page);
+  await expect(state(page,'quoteStatus')).toContainText(/sent/i);
+  await page.reload();
+  await expect(state(page,'quoteStatus')).toContainText(/sent/i);
+  // Seed a second mission before a scoped reset.
+  await navigateCatalog(page);
+  await openLesson(page,'partial-delivery');
+  for(const step of referenceActions['partial-delivery']) await runAction(page,step);
+  await actionCheck(page);
+  await navigateProgress(page);
+  const downloadPromise=page.waitForEvent('download');
+  await page.getByTestId('export-progress').click();
+  const download=await downloadPromise;
+  const filePath=await download.path();
+  expect(filePath).toBeTruthy();
+  const bytes=await readFile(filePath!);
+  const progress=JSON.parse(bytes.toString('utf8'));
+  expect(progress.version).toBe(1);
+  expect(progress.records.some((r: {lessonId:string, state:{quoteStatus:string}})=>r.lessonId==='quotation'&&r.state.quoteStatus==='sent')).toBe(true);
+  expect(progress.records.some((r: {lessonId:string, state:{delivered:number}})=>r.lessonId==='partial-delivery'&&r.state.delivered===30)).toBe(true);
+  await navigateCatalog(page);
+  await openLesson(page,'quotation');
+  await page.getByTestId('reset').click();
+  await page.getByRole('button',{name:'Confirm reset',exact:true}).click();
+  await expect(state(page,'quoteStatus')).toContainText(/draft/i);
+  await navigateCatalog(page);
+  await openLesson(page,'partial-delivery');
+  await expect(state(page,'delivered')).toContainText('30');
+  await navigateProgress(page);
+  const invalid=Buffer.from('{"version":2,"records":[]}');
+  await page.getByTestId('import-progress').setInputFiles({name:'invalid.json',mimeType:'application/json',buffer:invalid});
+  await expect(page.getByRole('alert')).toBeVisible();
+  await page.getByTestId('import-progress').setInputFiles({name:'backup.json',mimeType:'application/json',buffer:bytes});
+  await expect(page.getByRole('heading',{name:'Import preview: backup.json',exact:true})).toBeVisible();
+  // Existing records must not be replaced without a visible explicit choice.
+  await page.getByRole('button',{name:'Replace local progress',exact:true}).click();
+  await navigateCatalog(page);
+  await openLesson(page,'quotation');
+  await expect(state(page,'quoteStatus')).toContainText(/sent/i);
+  await expect(page.getByText('Mission complete!',{exact:true})).toBeVisible();
+});
+
+test('mobile layout does not overflow and can perform an action',async ({page})=>{
+  await page.setViewportSize({width:390,height:844});
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(392);
+  await openLesson(page,'quotation');
+  await expect(page.getByRole('heading',{name:lesson('quotation').title,exact:true})).toBeVisible();
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(392);
+  for(const step of referenceActions.quotation) await runAction(page,step);
+  await actionCheck(page);
+});
