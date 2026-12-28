@@ -1,0 +1,20 @@
+# Architecture and scope
+
+The visitor browser contains the presentation, business engine, lesson catalog, progress storage and optional restricted Python lab. GitHub Pages serves prebuilt static assets; GitHub Actions builds and tests them. There is no runtime server or remote user database. The publicly distributed exercise definitions and solutions are deliberately not secret: this is a learning tool, not a secure exam.
+
+## Data flow
+
+1. A learner opens a versioned mission and a copy of its deterministic seed.
+2. The simulator checks each command against business permissions and preconditions; failed steps do not mutate records.
+3. Criteria read the resulting state and compare actual/expected outcomes independently of click order.
+4. Hints and solution reveal are recorded with progress, which is stored locally per mission and mode.
+5. An optional constrained Python exercise applies the educational discount decision to known test cases. It is not the real Odoo ORM. See the technical runtime limitations.
+6. Export/import preserves compatible progress without sending files to a server.
+
+No external font, tracking, CDN, API, account, real vendor data or live production system is needed. The repository is public and all samples are synthetic. Source documentation links may be opened voluntarily.
+
+## Delivery gates
+
+A–B: product/contract decisions and evidence sources. C–D: complete functional/technical learning loop. E: local and CI hardening, Pages deployment and manual learner feedback. Phase F is deferred until feedback. Domain specialist review and an independent learner study remain separate from software validation; do not claim them as completed without evidence.
+
+Version 0.1.0 denotes an initial public learning preview, not a verified vendor course.
