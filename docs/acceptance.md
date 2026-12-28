@@ -19,6 +19,10 @@ This is the release gate for the first Odoo simulator. It derives from the **ERP
 | US-11 | Author/validate | Versioned lesson metadata, seed/actions/checks/hints/reference path, source evidence and assumptions; validate all lessons and run reference paths as a CI gate. Independent domain reviewer and real-product run remain separate activities, not claimed by software tests. |
 | US-12 | Accessible controls | Keyboard reachability, semantic control labels, visible focus, non-color status, usable mobile layout and no inaccessible horizontal page overflow. Playwright keyboard/responsive smoke; screen reader and assisted user follow-up still necessary. |
 
+## 0.2.0 interface gate
+
+The revised learner-facing workspace must teach recognizable Odoo interaction patterns rather than show every business action on a single dashboard. Verify navigation through the Sales, Inventory and Accounting apps, related document links, lists/Kanban, and separate forms with document-specific workflow controls. Mission coaching can be collapsed; switching views must not mutate business records. Preserve the seven mission criteria, role and transaction restrictions, challenge independence and local persistence. This is a selective interface reconstruction based on official documentation, not a pixel-perfect clone or a real Odoo runtime.
+
 ## Phase gate
 
 - **A** Discovery: intended audience (students and junior ERP learners), one English-first fictional chair-sale story and educational positioning agreed. Representative user interviews remain **unverified**.
