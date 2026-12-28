@@ -3,8 +3,9 @@
   import './app.css'
   import Icon from './components/Icon.svelte'
   import TechnicalLab from './components/TechnicalLab.svelte'
+  import OdooWorkspace from './components/OdooWorkspace.svelte'
   import { lessons } from './content/lessons'
-  import { dispatch, evaluate, quoteTotal, seedState } from './lib/simulation'
+  import { dispatch, evaluate, seedState } from './lib/simulation'
   import { loadProgress, saveProgress, exportProgress, importProgress, mergeProgress } from './lib/progress'
   import type { Action, Lesson, Mode, Role, ProgressData, ProgressRecord, BusinessState } from './lib/contracts'
 
@@ -14,13 +15,6 @@
     {id:'warehouse',name:'Warehouse operator',scope:'Reserve, replenish and deliver stock'},
     {id:'accountant',name:'Accountant',scope:'Create and post invoices; register payment'},
   ]
-  const statuses = {draft:'Draft quotation',sent:'Quotation sent',approval:'Awaiting approval',approved:'Discount approved',confirmed:'Sales order confirmed'}
-  const actionLabels: Partial<Record<Action['type'],string>> = {
-    sendQuote:'Send quotation',confirmQuote:'Confirm sales order',approveDiscount:'Approve discount',
-    reserveStock:'Reserve stock',deliverStock:'Validate delivery',replenish:'Receive stock',
-    createInvoice:'Create invoice',postInvoice:'Post invoice',registerPayment:'Register payment'
-  }
-  const stageNames = ['Quotation','Sales order','Delivery','Invoice','Payment']
   let progress = $state<ProgressData>({version:1,records:[]})
   let lessonId = $state('')
   let mode = $state<Mode>('guided')
@@ -39,13 +33,7 @@
   let importError = $state('')
   let importInput = $state<HTMLInputElement>()
   let confirmReset = $state(false)
-  let customerDraft = $state('')
-  let quantityDraft = $state<number|undefined>(1)
-  let priceDraft = $state<number|undefined>(0)
-  let discountDraft = $state<number|undefined>(0)
-  let deliveryQty = $state<number|undefined>(1)
-  let replenishmentQty = $state<number|undefined>(1)
-  let paymentAmount = $state<number|undefined>(0)
+  let coachOpen = $state(true)
   let writeChain = Promise.resolve()
   let lesson = $derived(lessons.find(x=>x.id===lessonId))
   let record = $derived(progress.records.find(r=>r.lessonId===lessonId && r.mode===mode && r.revision===lesson?.revision))
@@ -56,9 +44,6 @@
   let nextLesson = $derived(lessons.find(l=>!isComplete(l)))
   let filtered = $derived(lessons.filter(l=>(track==='all'||l.platform===track) && (l.title+' '+l.module+' '+l.objective).toLowerCase().includes(search.toLowerCase())))
   let latest = $derived([...progress.records].filter(r=>lessons.some(l=>l.id===r.lessonId&&l.revision===r.revision)).sort((a,b)=>b.updatedAt-a.updatedAt)[0])
-  let roleInfo = $derived(roles.find(r=>r.id===business?.role))
-  let stageIndex = $derived(business ? business.invoiceStatus==='paid'?4:business.invoiceStatus==='posted'||business.invoiceStatus==='draft'?3:business.delivered>0||business.reserved>0?2:business.quoteStatus==='confirmed'?1:0 : 0)
-
   function isComplete(l:Lesson){ return progress.records.some(r=>r.lessonId===l.id&&r.revision===l.revision&&r.mode!=='technical'&&r.completed) }
   function displayTitle(l:Lesson){return l.title.replace(/^\d+\s*·\s*/, '')}
   function verificationLabel(l:Lesson){return l.verification==='real-tested'?'Verified in real environment':l.verification==='documentation-checked'?'Documentation-checked':'Unverified simulation'}
@@ -67,9 +52,6 @@
     target?.focus({preventScroll:true});target?.scrollIntoView({block:'start',behavior:'instant'})
   }
   function lessonState(l:Lesson){ return isComplete(l)?'Completed':progress.records.some(r=>r.lessonId===l.id&&r.revision===l.revision)?'In progress':'Not started' }
-  function money(v:number, currency:string='EUR'){
-    try{return new Intl.NumberFormat('en',{style:'currency',currency}).format(v)} catch{return v.toFixed(2)+' '+currency}
-  }
   function save(){
     if(!loaded||!storageReady)return
     const snapshot=$state.snapshot(progress) as ProgressData
@@ -78,12 +60,6 @@
   function upsert(r:ProgressRecord){
     const other=progress.records.filter(p=>!(p.lessonId===r.lessonId&&p.mode===r.mode))
     progress={version:1,records:[...other,r]};save()
-  }
-  function initFields(s:BusinessState){
-    customerDraft=s.customer;quantityDraft=s.quantity;priceDraft=s.unitPrice;discountDraft=s.discount
-    deliveryQty=s.reserved>0?s.reserved:1
-    replenishmentQty=Math.max(1,s.quantity-s.delivered-s.stock)
-    paymentAmount=Math.max(0,Math.round((s.invoiceTotal-s.payment)*100)/100)
   }
   function selectLesson(id:string,selectedMode:Mode='guided'){
     if(!loaded)return
@@ -99,7 +75,7 @@
       }
       upsert(current)
     }
-    initFields(current.state);checked=current.completed
+    coachOpen=true;checked=current.completed
     const hash='#/lesson/'+encodeURIComponent(id)+'/'+selectedMode
     if(location.hash!==hash)location.hash=hash
     window.scrollTo({top:0,behavior:'instant'})
@@ -123,25 +99,15 @@
     return ()=>{active=false;window.removeEventListener('hashchange',applyHash)}
   })
   function run(action:Action){
-    if(!record||!business||!lesson)return
+    if(!record||!business||!lesson)return false
     const result=dispatch($state.snapshot(business) as BusinessState,action,lesson)
     feedback={ok:result.ok,message:result.message,section:action.type==='role'?'role':['reserveStock','deliverStock','replenish'].includes(action.type)?'inventory':['createInvoice','postInvoice','registerPayment'].includes(action.type)?'finance':'quote'}
     if(result.ok){
       const stillComplete=record.completed&&evaluate(result.state,lesson.criteria).every(c=>c.passed)
       upsert({...$state.snapshot(record),state:result.state,completed:stillComplete,updatedAt:Date.now()})
-      initFields(result.state)
     }
+    return result.ok
   }
-  function saveQuote(e:SubmitEvent){
-    e.preventDefault()
-    if(quantityDraft===undefined||priceDraft===undefined||discountDraft===undefined){feedback={ok:false,message:'Enter a valid quantity, unit price and discount.',section:'quote'};return}
-    run({type:'editQuote',customer:customerDraft,quantity:quantityDraft,unitPrice:priceDraft,discount:discountDraft})
-  }
-  function runQuantity(type:'deliverStock'|'replenish',q:number|undefined){
-    if(q===undefined){feedback={ok:false,message:'Enter a quantity first.',section:'inventory'};return}
-    run({type,quantity:q})
-  }
-  function registerPayment(){if(paymentAmount===undefined){feedback={ok:false,message:'Enter an amount first.',section:'finance'};return}run({type:'registerPayment',amount:paymentAmount})}
   function checkWork(){
     checked=true
     if(!record||!lesson||!business)return
@@ -158,7 +124,7 @@
     if(!lesson||!record)return
     const fresh=seedState(lesson)
     upsert({...$state.snapshot(record),state:fresh,completed:false,hintsUsed:0,solutionRevealed:false,updatedAt:Date.now()})
-    initFields(fresh);resetCounter++;confirmReset=false;checked=false;feedback={ok:true,message:'This mission has been restored to its starting state.'}
+    resetCounter++;confirmReset=false;checked=false;feedback={ok:true,message:'This mission has been restored to its starting state.'}
   }
   function exportLocal(){
     try {
@@ -184,7 +150,8 @@
 </script>
 
 <a class="skip" href="#main" onclick={(e)=>{e.preventDefault();document.getElementById('main')?.focus()}}>Skip to main content</a>
-<div class="app-shell">
+<div class={['app-shell', {'odoo-shell': page==='lesson'&&mode!=='technical'}]}>
+  {#if page!=='lesson'||mode==='technical'}
   <header class="topbar">
     <button class="icon-btn mobile-toggle" aria-label="Toggle navigation" aria-expanded={navOpen} onclick={()=>navOpen=!navOpen}><Icon name="menu"/></button>
     <button class="brand" onclick={()=>navigate('catalog')} aria-label="ERP Lab home">
@@ -216,6 +183,7 @@
       <p>Progress stays on this device.</p>
     </section>
   </aside>
+  {/if}
 
   <main id="main" class="main" tabindex="-1">
     {#if !loaded}
@@ -283,7 +251,8 @@
           <footer class="page-footer">Independent educational project. Simulated workflows are not vendor environments or certification.</footer>
         </div>
       {:else if page==='lesson'&&lesson&&record&&business}
-        <div class="page-wrap lesson-page">
+        {#if mode==='technical'}
+<div class="page-wrap lesson-page">
           <div class="breadcrumbs"><button onclick={()=>navigate('catalog')}><Icon name="back" size={16}/> Learning paths</button><Icon name="chevron" size={14}/><span>Odoo · Order to cash</span><Icon name="chevron" size={14}/><span>Mission {lessons.indexOf(lesson)+1}</span></div>
           <div class="lesson-heading">
             <div><div class="row wrap lesson-tags"><span class="tag indigo">{lesson.module}</span><span class="tag">{lesson.level}</span><span class="tiny"><Icon name="clock" size={14}/> {lesson.minutes} min</span></div><h1>{lesson.title}</h1><p>{lesson.objective}</p></div>
@@ -295,67 +264,19 @@
             {/each}
           </div><span class="tiny">{lesson.productVersion} · {lesson.edition} · Revision {lesson.revision} · Simulation · {verificationLabel(lesson)}</span></div>
           {#if confirmReset}<div class="global-notice warning" role="alert"><Icon name="alert"/> Reset this mission in the current mode? Other missions will be preserved.<button class="danger" onclick={reset}>Confirm reset</button><button class="secondary" onclick={()=>confirmReset=false}>Cancel</button></div>{/if}
-          {#if mode==='technical'}
+          
             <section class="technical-intro"><span class="eyebrow">TECHNICAL EXERCISE</span><h2>{lesson.title}</h2><p>{lesson.ticket}</p><p class="muted">This browser lab is a simplified compatibility exercise; it is not a live Odoo installation.</p></section>
             {#key lessonId+':'+mode+':'+resetCounter}<TechnicalLab {lesson} oncomplete={technicalComplete} onhint={technicalHint} onsolution={technicalSolution}/>{/key}
-          {:else}
-          <nav class="lesson-jump" aria-label="Mission shortcuts"><button class="secondary" onclick={()=>jumpTo('business-record')}><Icon name="file" size={15}/> Business record</button><span class="jump-progress">{passed}/{checks.length} criteria</span><button class="primary" onclick={()=>{checkWork();jumpTo('criteria-panel')}}><Icon name="check" size={15}/> Check results</button></nav>
-          <div class="workbench">
-            <div class="record-column">
-              <section class="record-card" id="business-record" tabindex="-1">
-                <div class="record-banner"><div class="company"><span class="company-logo"><Icon name="box" size={20}/></span><span><strong>Atlas Seating</strong><small>SIMULATED COMPANY</small></span></div><span class="tag">Training data</span></div>
-                <div class="record-header"><div><p class="record-kicker">SALES / ORDER RECORD</p><h2>{business.customer||'New quotation'}</h2><span class="record-id">SO-{String(lessons.indexOf(lesson)+1).padStart(3,'0')}</span></div><span class={['tag record-status', {'success': business.quoteStatus==='confirmed', 'working': business.quoteStatus==='approval'}]} data-testid="state-quoteStatus">{statuses[business.quoteStatus]}</span></div>
-                <div class="process-strip" aria-label="Business process status">
-                  {#each stageNames as label,i}<div class={['stage', {'current': stageIndex===i, 'past': i<stageIndex}]}><span class="stage-dot">{#if i<stageIndex}<Icon name="check" size={13}/>{:else}{i+1}{/if}</span><span>{label}</span></div>{/each}
-                </div>
-                <div class="role-bar"><Icon name="user" size={19}/><div><label for="role-select">Acting as</label><select id="role-select" data-testid="role-select" value={business.role} disabled={!lesson.actions.includes('role')} onchange={(e)=>run({type:'role',role:e.currentTarget.value as Role})}>{#each roles as role}<option value={role.id}>{role.name}</option>{/each}</select></div><p>{roleInfo?.scope}</p></div>{#if feedback?.section==='role'}<div data-testid="feedback" class={['inline-feedback', {'success-notice': feedback.ok, 'warning': !feedback.ok}]} role="status"><Icon name={feedback.ok?'check':'alert'} size={20}/><span>{feedback.message}</span></div>{/if}
-                <div class="record-section">
-                  <div class="section-label"><h3>Quotation details</h3><span class="tiny">One order line · tax excluded</span></div>
-                  {#if lesson.actions.includes('editQuote')}
-                    <form onsubmit={saveQuote} class="quote-form">
-                      <label>Customer<input data-testid="field-customer" name="customer" bind:value={customerDraft} required/></label>
-                      <div class="field product-field"><span>Product</span><strong>{business.product}</strong></div>
-                      <label>Quantity<input data-testid="field-quantity" type="number" min="1" step="1" bind:value={quantityDraft} required/></label>
-                      <label>Unit price ({business.currency})<input data-testid="field-unitPrice" type="number" min="0" step="0.01" bind:value={priceDraft} required/></label>
-                      <label>Discount (%)<input data-testid="field-discount" type="number" min="0" max="100" step="0.01" bind:value={discountDraft} required/></label>
-                      <div class="field threshold"><span>Approval threshold</span><strong>{business.threshold}%</strong></div>
-                      <div class="form-submit"><button class="secondary" data-testid="action-editQuote" type="submit">Save quotation</button></div>
-                    </form>
-                  {:else}
-                    <dl class="record-details"><div><dt>Product</dt><dd>{business.product}</dd></div><div><dt>Quantity</dt><dd data-testid="state-quantity">{business.quantity}</dd></div><div><dt>Unit price</dt><dd>{money(business.unitPrice,business.currency)}</dd></div><div><dt>Discount</dt><dd data-testid="state-discount">{business.discount}%</dd></div><div><dt>Approval threshold</dt><dd>{business.threshold}%</dd></div></dl>
-                  {/if}
-                  <div class="record-total"><span>Quotation total<small>Saved record · discount included</small></span><strong data-testid="state-quoteTotal">{money(quoteTotal(business),business.currency)}</strong></div>
-                  <div class="actions">
-                    {#each (['sendQuote','confirmQuote','approveDiscount'] as const) as action}
-                      {#if lesson.actions.includes(action)}
-                        <button data-testid={'action-'+action} class={[{'primary': action==='confirmQuote', 'secondary': action!=='confirmQuote'}]} onclick={()=>run({type:action})}>{actionLabels[action]}</button>
-                      {/if}
-                    {/each}
-                  </div>{#if feedback?.section==='quote'}<div data-testid="feedback" class={['inline-feedback', {'success-notice': feedback.ok, 'warning': !feedback.ok}]} role="status"><Icon name={feedback.ok?'check':'alert'} size={20}/><span>{feedback.message}</span></div>{/if}
-                </div>
-                <div class="record-section">
-                  <div class="section-label"><h3><Icon name="box" size={19}/> Inventory / Delivery</h3><span class="tiny">Units</span></div>
-                  <div class="metrics"><div><span>On hand</span><strong data-testid="state-stock">{business.stock}</strong></div><div><span>Reserved</span><strong data-testid="state-reserved">{business.reserved}</strong></div><div><span>Delivered</span><strong><span data-testid="state-delivered">{business.delivered}</span>/{business.quantity}</strong></div><div><span>Remaining</span><strong>{Math.max(0,business.quantity-business.delivered)}</strong></div></div>
-                  <div class="actions stack">
-                    {#if lesson.actions.includes('reserveStock')}<button class="secondary" data-testid="action-reserveStock" onclick={()=>run({type:'reserveStock'})}>Reserve stock</button>{/if}
-                    {#if lesson.actions.includes('deliverStock')}<div class="action-input"><label>Delivery quantity<input type="number" min="1" step="1" data-testid="field-delivery" bind:value={deliveryQty}/></label><button class="primary" data-testid="action-deliverStock" onclick={()=>runQuantity('deliverStock',deliveryQty)}>Validate delivery</button></div>{/if}
-                    {#if lesson.actions.includes('replenish')}<div class="action-input"><label>Receipt quantity<input type="number" min="1" step="1" data-testid="field-replenishment" bind:value={replenishmentQty}/></label><button class="secondary" data-testid="action-replenish" onclick={()=>runQuantity('replenish',replenishmentQty)}>Receive stock</button></div>{/if}
-                  </div>{#if feedback?.section==='inventory'}<div data-testid="feedback" class={['inline-feedback', {'success-notice': feedback.ok, 'warning': !feedback.ok}]} role="status"><Icon name={feedback.ok?'check':'alert'} size={20}/><span>{feedback.message}</span></div>{/if}
-                </div>
-                <div class="record-section">
-                  <div class="section-label"><h3><Icon name="wallet" size={19}/> Invoice / Payment</h3><span class={['tag', {'success': business.invoiceStatus==='paid'}]} data-testid="state-invoiceStatus">{business.invoiceStatus==='none'?'Not created':business.invoiceStatus[0].toUpperCase()+business.invoiceStatus.slice(1)}</span></div>
-                  <div class="metrics finance"><div><span>Invoice quantity</span><strong data-testid="state-invoiceQuantity">{business.invoiceQuantity}</strong></div><div><span>Invoice total</span><strong data-testid="state-invoiceTotal">{money(business.invoiceTotal,business.currency)}</strong></div><div><span>Amount paid</span><strong data-testid="state-payment">{money(business.payment,business.currency)}</strong></div></div>
-                  <div class="actions stack">
-                    {#if lesson.actions.includes('createInvoice')}<button class="secondary" data-testid="action-createInvoice" onclick={()=>run({type:'createInvoice'})}>Create invoice</button>{/if}
-                    {#if lesson.actions.includes('postInvoice')}<button class="primary" data-testid="action-postInvoice" onclick={()=>run({type:'postInvoice'})}>Post invoice</button>{/if}
-                    {#if lesson.actions.includes('registerPayment')}<div class="action-input"><label>Payment amount ({business.currency})<input type="number" min="0.01" step="0.01" data-testid="field-payment" bind:value={paymentAmount}/></label><button class="primary" data-testid="action-registerPayment" onclick={registerPayment}>Register payment</button></div>{/if}
-                  </div>{#if feedback?.section==='finance'}<div data-testid="feedback" class={['inline-feedback', {'success-notice': feedback.ok, 'warning': !feedback.ok}]} role="status"><Icon name={feedback.ok?'check':'alert'} size={20}/><span>{feedback.message}</span></div>{/if}
-                </div>
-              </section>
-              {#if feedback && !feedback.section}<div data-testid="feedback" class={['inline-feedback', {'success-notice': feedback.ok, 'warning': !feedback.ok}]} role="status"><Icon name={feedback.ok?'check':'alert'} size={20}/><span>{feedback.message}</span></div>{/if}
-              <section class="record-card history-card"><div class="section-label"><h3>Activity log</h3><span class="tiny">{business.history.length} events</span></div>{#if business.history.length}<ul class="history">{#each [...business.history].reverse() as event}<li><span class="history-icon"><Icon name="check" size={15}/></span><div><strong>{event.message}</strong><p>{roles.find(r=>r.id===event.role)?.name??event.role} · {event.action}</p></div></li>{/each}</ul>{:else}<p class="muted">Business actions will appear here as you work.</p>{/if}</section>
-            </div>
-            <aside class="task-column" aria-label="Mission instructions">
+          
+            <footer class="page-footer">Independent educational simulation · No real customer, warehouse or payment data.</footer>
+          </div>
+        {:else}
+          <div class="odoo-learning">
+            {#key lessonId+':'+mode+':'+resetCounter}
+              <OdooWorkspace {business} {lesson} feedback={feedback?.section==='check'?null:feedback} {run} {coachOpen} toggleCoach={()=>coachOpen=!coachOpen} openCatalog={()=>navigate('catalog')} openProgress={()=>navigate('progress')} onCheck={()=>{coachOpen=true;checkWork();setTimeout(()=>jumpTo('criteria-panel'),0)}} {passed} totalChecks={checks.length}>
+                {#snippet coach()}
+                  <aside class="odoo-coach" aria-label="Mission instructions" data-testid="coach-panel">
+<div class="coach-heading"><div class="row spread"><span class="coach-eyebrow">TRAINING COACH · MISSION {lessons.indexOf(lesson)+1}/{lessons.length}</span><button class="icon-btn" aria-label="Hide coach" onclick={()=>coachOpen=false}><Icon name="x" size={18}/></button></div><h1>{lesson.title}</h1><p>{lesson.objective}</p><div class="coach-modes" aria-label="Learning mode">{#each [{id:'guided',name:'Guided practice'},{id:'challenge',name:'Independent challenge'},...(lesson.technical?[{id:'technical',name:'Technical lab'}]:[])] as m}<button aria-pressed={mode===m.id} class={{active:mode===m.id}} onclick={()=>selectLesson(lessonId,m.id as Mode)}>{m.name}</button>{/each}</div><div class="coach-meta">{lesson.productVersion} · {lesson.edition} · Revision {lesson.revision} · Simulation · {verificationLabel(lesson)}</div><button class="secondary" data-testid="reset" onclick={()=>confirmReset=true}><Icon name="reset" size={15}/> Reset mission</button>{#if confirmReset}<div class="global-notice warning" role="alert">Reset this mission in the current mode?<button class="danger" onclick={reset}>Confirm reset</button><button class="secondary" onclick={()=>confirmReset=false}>Cancel</button></div>{/if}</div>
               <section class="task-card"><div class="task-kicker"><Icon name="file" size={19}/> <span>BUSINESS REQUEST</span></div><h2>Mission brief</h2><p>{lesson.businessContext}</p><blockquote>{lesson.ticket}</blockquote><div class="row wrap"><span class="tiny">Starting role:</span><span class="tag">{roles.find(r=>r.id===lesson.role)?.name}</span></div>{#if lesson.prerequisites.length}<p class="tiny">Recommended prerequisites: {lesson.prerequisites.map(id=>lessons.find(l=>l.id===id)?.title??id).join(', ')}</p>{/if}</section>
               <section class="task-card checks-card" data-testid="checks" id="criteria-panel" tabindex="-1"><div class="row spread"><h2>Success criteria</h2><span class="tag indigo">{passed}/{checks.length}</span></div><p class="tiny">The simulator checks the resulting business state, not a prescribed click path.</p><progress value={passed} max={Math.max(1,checks.length)} aria-label="Criteria met"></progress><ul class="checklist">{#each checks as check}<li data-testid={'criterion-'+check.id}><span class={['check-indicator', {'passed': check.passed}]}>{#if check.passed}<Icon name="check" size={13}/>{:else}<span class="pending-dot"></span>{/if}</span><div><strong>{check.label}</strong><small>{check.passed?'Met':'Not yet met'}{#if checked} · Expected: {check.expected} · Actual: {check.actual}{/if}</small></div></li>{/each}</ul><button class="primary full" onclick={checkWork} data-testid="check-work"><Icon name="check" size={17}/> Check my work</button>{#if feedback?.section==='check'}<div data-testid="feedback" class={['inline-feedback', {'success-notice': feedback.ok, 'warning': !feedback.ok}]} role="status"><Icon name={feedback.ok?'check':'alert'} size={20}/><span>{feedback.message}</span></div>{/if}
                 {#if checked&&record.completed}<div class="completion" role="status" data-testid="lesson-completed"><strong>Mission complete!</strong><p>{lesson.recap}</p>{#if record.hintsUsed||record.solutionRevealed}<small>Completed with assistance.</small>{:else}<small>Completed without revealed hints or solution.</small>{/if}{#if lessons[lessons.indexOf(lesson)+1]}<button class="secondary full" onclick={()=>selectLesson(lessons[lessons.indexOf(lesson!)+1].id)}>Next mission <Icon name="arrow" size={17}/></button>{:else}<button class="secondary full" onclick={()=>navigate('progress')}>View progress <Icon name="arrow" size={17}/></button>{/if}</div>{/if}
@@ -363,10 +284,11 @@
               <section class="task-card"><div class="row spread"><h2><Icon name="light" size={19}/> Hints</h2><span class="tiny">{record.hintsUsed}/{lesson.hints.length}</span></div>{#if record.hintsUsed}<ol class="hints-list">{#each lesson.hints.slice(0,record.hintsUsed) as hint}<li>{hint}</li>{/each}</ol>{:else}<p class="muted">{mode==='challenge'?'Try solving this on your own first. Hints are available if you get stuck.':'Reveal a hint one step at a time.'}</p>{/if}<button class="secondary full" disabled={record.hintsUsed>=lesson.hints.length} data-testid="hint" onclick={revealHint}>Reveal next hint</button><button class="link-button full solution-button" disabled={record.solutionRevealed} onclick={revealSolution}>Reveal reference solution</button>{#if record.solutionRevealed}<ol class="hints-list">{#each lesson.solution as item}<li>{item}</li>{/each}</ol>{/if}</section>
               <section class="task-card resources"><details><summary>Assumptions & sources</summary><p class="tiny">{lesson.verification==='real-tested'?'Tested in a real environment':lesson.verification==='documentation-checked'?'Documentation-checked simulation':'Educational simulation'} · {lesson.productVersion}</p><ul>{#each lesson.assumptions as assumption}<li>{assumption}</li>{/each}</ul>{#each lesson.sources as source}<a href={source.url} target="_blank" rel="noopener noreferrer">{source.title} <Icon name="external" size={13}/></a><p class="tiny">{source.note}</p>{/each}</details>{#if lesson.vocabulary?.length}<details><summary>Key vocabulary</summary><dl>{#each lesson.vocabulary as term}<dt>{term.term}</dt><dd>{term.meaning}</dd>{/each}</dl></details>{/if}</section>
             </aside>
+                {/snippet}
+              </OdooWorkspace>
+            {/key}
           </div>
-          {/if}
-          <footer class="page-footer">Independent educational simulation · No real customer, warehouse or payment data.</footer>
-        </div>
+        {/if}
       {:else if page==='progress'}
         <div class="page-wrap narrow">
           <div class="eyebrow">YOUR WORKSPACE</div><div class="page-title"><div><h1>My progress</h1><p>See your completed missions or move your work to another device.</p></div></div>
@@ -378,7 +300,7 @@
           </section>
         </div>
       {:else if page==='about'}
-        <div class="page-wrap narrow"><div class="eyebrow">LEARNING RESOURCES</div><h1>About ERP Lab</h1><p class="lead">Learn to connect decisions, business records and consequences in a safe environment.</p><section class="record-card about-card"><h2>How to use the lab</h2><ol><li>Choose an Odoo mission and read the business request before editing.</li><li>Use the simulated record and role selector to perform the actions available to that mission.</li><li>Check results against the success criteria. Feedback explains unmet outcomes, and hints or a reference solution are optional.</li><li>Review the recap, then continue the company story or try Independent challenge mode without hints.</li><li>Use the Technical lab where available to practise a limited Python rule.</li></ol><h2>What is simulated?</h2><p>All business records and users are fictional. The workflows are simplified, lesson-specific approximations of named vendor products. Odoo, SAP and Salesforce are independent product names; this project is not affiliated with, endorsed by or certified by those vendors.</p><p>Practice outcomes are educational and not evidence of production experience. See each mission's assumptions and source links for details.</p><h2>Your data</h2><p>There is no learner account. Progress is kept on this device; export a copy before clearing browser data. Do not enter personal or sensitive information.</p><button class="primary" onclick={()=>navigate('catalog')}>Return to learning paths <Icon name="arrow" size={18}/></button></section></div>
+        <div class="page-wrap narrow"><div class="eyebrow">LEARNING RESOURCES</div><h1>About ERP Lab</h1><p class="lead">Learn to connect decisions, business records and consequences in a safe environment.</p><section class="record-card about-card"><h2>How to use the lab</h2><ol><li>Choose an Odoo mission and read the business request before editing.</li><li>Use the ERP module navigation, document lists, forms and role selector to perform the actions available to that mission.</li><li>Check results against the success criteria. Feedback explains unmet outcomes, and hints or a reference solution are optional.</li><li>Review the recap, then continue the company story or try Independent challenge mode without hints.</li><li>Use the Technical lab where available to practise a limited Python rule.</li></ol><h2>What is simulated?</h2><p>All business records and users are fictional. The workflows are simplified, lesson-specific approximations of named vendor products. Odoo, SAP and Salesforce are independent product names; this project is not affiliated with, endorsed by or certified by those vendors.</p><p>Practice outcomes are educational and not evidence of production experience. See each mission's assumptions and source links for details.</p><h2>Your data</h2><p>There is no learner account. Progress is kept on this device; export a copy before clearing browser data. Do not enter personal or sensitive information.</p><button class="primary" onclick={()=>navigate('catalog')}>Return to learning paths <Icon name="arrow" size={18}/></button></section></div>
       {/if}
     {/if}
   </main>
