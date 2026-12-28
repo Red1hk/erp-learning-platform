@@ -37,7 +37,7 @@
   let importCandidate = $state<ProgressData|null>(null)
   let importName = $state('')
   let importError = $state('')
-  let importInput:HTMLInputElement
+  let importInput = $state<HTMLInputElement>()
   let confirmReset = $state(false)
   let customerDraft = $state('')
   let quantityDraft = $state<number|undefined>(1)
@@ -190,20 +190,20 @@
     <span class="workspace-title">Learning workspace</span>
     <div class="topbar-end"><span class="local-indicator"><i></i> Local workspace</span><button class="icon-btn" aria-label="Help and about" onclick={()=>navigate('about')}><Icon name="help"/></button></div>
   </header>
-  <aside class:open={navOpen} class="sidebar" aria-label="Main navigation">
+  <aside class={['sidebar', {'open': navOpen}]} aria-label="Main navigation">
     <nav>
       <p class="nav-label">WORKSPACE</p>
-      <button class:active={page==='catalog'} onclick={()=>navigate('catalog')}><Icon name="home" size={18}/> Learning paths</button>
-      <button class:active={page==='progress'} onclick={()=>navigate('progress')}><Icon name="chart" size={18}/> My progress</button>
+      <button class={[{'active': page==='catalog'}]} onclick={()=>navigate('catalog')}><Icon name="home" size={18}/> Learning paths</button>
+      <button class={[{'active': page==='progress'}]} onclick={()=>navigate('progress')}><Icon name="chart" size={18}/> My progress</button>
       <p class="nav-label tracks-heading">CURRICULUM</p>
       {#each lessons as l,i}
-        <button class="lesson-nav" class:active={page==='lesson'&&l.id===lessonId} onclick={()=>selectLesson(l.id)} aria-label={'Open '+l.title}>
-          <span class:done={isComplete(l)} class="nav-number">{#if isComplete(l)}<Icon name="check" size={13}/>{:else}{String(i+1).padStart(2,'0')}{/if}</span>
+        <button class="lesson-nav" class={[{'active': page==='lesson'&&l.id===lessonId}]} onclick={()=>selectLesson(l.id)} aria-label={'Open '+l.title}>
+          <span class={['nav-number', {'done': isComplete(l)}]}>{#if isComplete(l)}<Icon name="check" size={13}/>{:else}{String(i+1).padStart(2,'0')}{/if}</span>
           <span>{displayTitle(l)}</span>
         </button>
       {/each}
       <p class="nav-label tracks-heading">RESOURCES</p>
-      <button class:active={page==='about'} onclick={()=>navigate('about')}><Icon name="book" size={18}/> About & help</button>
+      <button class={[{'active': page==='about'}]} onclick={()=>navigate('about')}><Icon name="book" size={18}/> About & help</button>
     </nav>
     <section class="sidebar-footer">
       <div class="row spread"><span class="muted small">Odoo learning path</span><strong class="small">{completeCount}/{lessons.length}</strong></div>
@@ -245,7 +245,7 @@
           <div class="catalog-toolbar">
             <div class="segmented" aria-label="Filter learning paths">
               {#each [{id:'all',name:'All tracks'},{id:'odoo',name:'Odoo'},{id:'sap',name:'SAP'},{id:'salesforce',name:'Salesforce'}] as opt}
-                <button class:chosen={track===opt.id} aria-pressed={track===opt.id} onclick={()=>track=opt.id as typeof track}>{opt.name}</button>
+                <button class={[{'chosen': track===opt.id}]} aria-pressed={track===opt.id} onclick={()=>track=opt.id as typeof track}>{opt.name}</button>
               {/each}
             </div>
             <label class="search-field"><span class="sr-only">Search missions</span><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="10" cy="10" r="6.5"/><path d="m15 15 5 5"/></svg><input type="search" placeholder="Search missions…" bind:value={search}/></label>
@@ -257,7 +257,7 @@
                 <article class="mission-row">
                   <div class="mission-name"><span class="mission-number">{String(lessons.indexOf(l)+1).padStart(2,'0')}</span><div><h3>{displayTitle(l)}</h3><p>{l.module} · {l.level}{l.technical?' · Technical exercise':''}</p></div></div>
                   <span class="time"><Icon name="clock" size={14}/> {l.minutes} min</span>
-                  <span class:success={isComplete(l)} class:working={lessonState(l)==='In progress'} class="tag">{lessonState(l)}</span>
+                  <span class={['tag', {'success': isComplete(l), 'working': lessonState(l)==='In progress'}]}>{lessonState(l)}</span>
                   <button class="open-mission" data-testid={'lesson-'+l.id} aria-label={'Open mission: '+l.title} onclick={()=>selectLesson(l.id)}>{isComplete(l)?'Review':'Open'} <Icon name="arrow" size={16}/></button>
                 </article>
               {/each}
@@ -286,7 +286,7 @@
           </div>
           <div class="lesson-modebar"><div class="segmented" aria-label="Learning mode">
             {#each [{id:'guided',name:'Guided practice'},{id:'challenge',name:'Independent challenge'},...(lesson.technical?[{id:'technical',name:'Technical lab'}]:[])] as m}
-              <button class:chosen={mode===m.id} aria-pressed={mode===m.id} onclick={()=>selectLesson(lessonId,m.id as Mode)}>{m.name}</button>
+              <button class={[{'chosen': mode===m.id}]} aria-pressed={mode===m.id} onclick={()=>selectLesson(lessonId,m.id as Mode)}>{m.name}</button>
             {/each}
           </div><span class="tiny">{lesson.productVersion} · {lesson.edition} · Simulation</span></div>
           {#if confirmReset}<div class="global-notice warning" role="alert"><Icon name="alert"/> Reset this mission in the current mode? Other missions will be preserved.<button class="danger" onclick={reset}>Confirm reset</button><button class="secondary" onclick={()=>confirmReset=false}>Cancel</button></div>{/if}
@@ -298,11 +298,11 @@
             <div class="record-column">
               <section class="record-card">
                 <div class="record-banner"><div class="company"><span class="company-logo"><Icon name="box" size={20}/></span><span><strong>Atlas Seating</strong><small>SIMULATED COMPANY</small></span></div><span class="tag">Training data</span></div>
-                <div class="record-header"><div><p class="record-kicker">SALES / ORDER RECORD</p><h2>{state.customer||'New quotation'}</h2><span class="record-id">SO-{String(lessons.indexOf(lesson)+1).padStart(3,'0')}</span></div><span class:success={state.quoteStatus==='confirmed'} class:working={state.quoteStatus==='approval'} class="tag record-status" data-testid="state-quoteStatus">{statuses[state.quoteStatus]}</span></div>
+                <div class="record-header"><div><p class="record-kicker">SALES / ORDER RECORD</p><h2>{state.customer||'New quotation'}</h2><span class="record-id">SO-{String(lessons.indexOf(lesson)+1).padStart(3,'0')}</span></div><span class={['tag record-status', {'success': state.quoteStatus==='confirmed', 'working': state.quoteStatus==='approval'}]} data-testid="state-quoteStatus">{statuses[state.quoteStatus]}</span></div>
                 <div class="process-strip" aria-label="Business process status">
-                  {#each stageNames as label,i}<div class:current={stageIndex===i} class:past={i<stageIndex} class="stage"><span class="stage-dot">{#if i<stageIndex}<Icon name="check" size={13}/>{:else}{i+1}{/if}</span><span>{label}</span></div>{/each}
+                  {#each stageNames as label,i}<div class={['stage', {'current': stageIndex===i, 'past': i<stageIndex}]}><span class="stage-dot">{#if i<stageIndex}<Icon name="check" size={13}/>{:else}{i+1}{/if}</span><span>{label}</span></div>{/each}
                 </div>
-                <div class="role-bar"><Icon name="user" size={19}/><div><label for="role-select">Acting as</label><select id="role-select" data-testid="role-select" value={state.role} disabled={!lesson.actions.includes('role')} onchange={(e)=>run({type:'role',role:e.currentTarget.value as Role})}>{#each roles as role}<option value={role.id}>{role.name}</option>{/each}</select></div><p>{roleInfo?.scope}</p></div>{#if feedback?.section==='role'}<div data-testid="feedback" class:success-notice={feedback.ok} class:warning={!feedback.ok} class="inline-feedback" role="status"><Icon name={feedback.ok?'check':'alert'} size={20}/><span>{feedback.message}</span></div>{/if}
+                <div class="role-bar"><Icon name="user" size={19}/><div><label for="role-select">Acting as</label><select id="role-select" data-testid="role-select" value={state.role} disabled={!lesson.actions.includes('role')} onchange={(e)=>run({type:'role',role:e.currentTarget.value as Role})}>{#each roles as role}<option value={role.id}>{role.name}</option>{/each}</select></div><p>{roleInfo?.scope}</p></div>{#if feedback?.section==='role'}<div data-testid="feedback" class={['inline-feedback', {'success-notice': feedback.ok, 'warning': !feedback.ok}]} role="status"><Icon name={feedback.ok?'check':'alert'} size={20}/><span>{feedback.message}</span></div>{/if}
                 <div class="record-section">
                   <div class="section-label"><h3>Quotation details</h3><span class="tiny">One order line · tax excluded</span></div>
                   {#if lesson.actions.includes('editQuote')}
@@ -322,10 +322,10 @@
                   <div class="actions">
                     {#each (['sendQuote','confirmQuote','approveDiscount'] as const) as action}
                       {#if lesson.actions.includes(action)}
-                        <button data-testid={'action-'+action} class:primary={action==='confirmQuote'} class:secondary={action!=='confirmQuote'} onclick={()=>run({type:action})}>{actionLabels[action]}</button>
+                        <button data-testid={'action-'+action} class={[{'primary': action==='confirmQuote', 'secondary': action!=='confirmQuote'}]} onclick={()=>run({type:action})}>{actionLabels[action]}</button>
                       {/if}
                     {/each}
-                  </div>{#if feedback?.section==='quote'}<div data-testid="feedback" class:success-notice={feedback.ok} class:warning={!feedback.ok} class="inline-feedback" role="status"><Icon name={feedback.ok?'check':'alert'} size={20}/><span>{feedback.message}</span></div>{/if}
+                  </div>{#if feedback?.section==='quote'}<div data-testid="feedback" class={['inline-feedback', {'success-notice': feedback.ok, 'warning': !feedback.ok}]} role="status"><Icon name={feedback.ok?'check':'alert'} size={20}/><span>{feedback.message}</span></div>{/if}
                 </div>
                 <div class="record-section">
                   <div class="section-label"><h3><Icon name="box" size={19}/> Inventory / Delivery</h3><span class="tiny">Units</span></div>
@@ -334,24 +334,24 @@
                     {#if lesson.actions.includes('reserveStock')}<button class="secondary" data-testid="action-reserveStock" onclick={()=>run({type:'reserveStock'})}>Reserve stock</button>{/if}
                     {#if lesson.actions.includes('deliverStock')}<div class="action-input"><label>Delivery quantity<input type="number" min="1" step="1" data-testid="field-delivery" bind:value={deliveryQty}/></label><button class="primary" data-testid="action-deliverStock" onclick={()=>runQuantity('deliverStock',deliveryQty)}>Validate delivery</button></div>{/if}
                     {#if lesson.actions.includes('replenish')}<div class="action-input"><label>Receipt quantity<input type="number" min="1" step="1" data-testid="field-replenishment" bind:value={replenishmentQty}/></label><button class="secondary" data-testid="action-replenish" onclick={()=>runQuantity('replenish',replenishmentQty)}>Receive stock</button></div>{/if}
-                  </div>{#if feedback?.section==='inventory'}<div data-testid="feedback" class:success-notice={feedback.ok} class:warning={!feedback.ok} class="inline-feedback" role="status"><Icon name={feedback.ok?'check':'alert'} size={20}/><span>{feedback.message}</span></div>{/if}
+                  </div>{#if feedback?.section==='inventory'}<div data-testid="feedback" class={['inline-feedback', {'success-notice': feedback.ok, 'warning': !feedback.ok}]} role="status"><Icon name={feedback.ok?'check':'alert'} size={20}/><span>{feedback.message}</span></div>{/if}
                 </div>
                 <div class="record-section">
-                  <div class="section-label"><h3><Icon name="wallet" size={19}/> Invoice / Payment</h3><span class:success={state.invoiceStatus==='paid'} class="tag" data-testid="state-invoiceStatus">{state.invoiceStatus==='none'?'Not created':state.invoiceStatus[0].toUpperCase()+state.invoiceStatus.slice(1)}</span></div>
+                  <div class="section-label"><h3><Icon name="wallet" size={19}/> Invoice / Payment</h3><span class={['tag', {'success': state.invoiceStatus==='paid'}]} data-testid="state-invoiceStatus">{state.invoiceStatus==='none'?'Not created':state.invoiceStatus[0].toUpperCase()+state.invoiceStatus.slice(1)}</span></div>
                   <div class="metrics finance"><div><span>Invoice quantity</span><strong data-testid="state-invoiceQuantity">{state.invoiceQuantity}</strong></div><div><span>Invoice total</span><strong data-testid="state-invoiceTotal">{money(state.invoiceTotal,state.currency)}</strong></div><div><span>Amount paid</span><strong data-testid="state-payment">{money(state.payment,state.currency)}</strong></div></div>
                   <div class="actions stack">
                     {#if lesson.actions.includes('createInvoice')}<button class="secondary" data-testid="action-createInvoice" onclick={()=>run({type:'createInvoice'})}>Create invoice</button>{/if}
                     {#if lesson.actions.includes('postInvoice')}<button class="primary" data-testid="action-postInvoice" onclick={()=>run({type:'postInvoice'})}>Post invoice</button>{/if}
                     {#if lesson.actions.includes('registerPayment')}<div class="action-input"><label>Payment amount ({state.currency})<input type="number" min="0.01" step="0.01" data-testid="field-payment" bind:value={paymentAmount}/></label><button class="primary" data-testid="action-registerPayment" onclick={registerPayment}>Register payment</button></div>{/if}
-                  </div>{#if feedback?.section==='finance'}<div data-testid="feedback" class:success-notice={feedback.ok} class:warning={!feedback.ok} class="inline-feedback" role="status"><Icon name={feedback.ok?'check':'alert'} size={20}/><span>{feedback.message}</span></div>{/if}
+                  </div>{#if feedback?.section==='finance'}<div data-testid="feedback" class={['inline-feedback', {'success-notice': feedback.ok, 'warning': !feedback.ok}]} role="status"><Icon name={feedback.ok?'check':'alert'} size={20}/><span>{feedback.message}</span></div>{/if}
                 </div>
               </section>
-              {#if feedback && !feedback.section}<div data-testid="feedback" class:success-notice={feedback.ok} class:warning={!feedback.ok} class="inline-feedback" role="status"><Icon name={feedback.ok?'check':'alert'} size={20}/><span>{feedback.message}</span></div>{/if}
+              {#if feedback && !feedback.section}<div data-testid="feedback" class={['inline-feedback', {'success-notice': feedback.ok, 'warning': !feedback.ok}]} role="status"><Icon name={feedback.ok?'check':'alert'} size={20}/><span>{feedback.message}</span></div>{/if}
               <section class="record-card history-card"><div class="section-label"><h3>Activity log</h3><span class="tiny">{state.history.length} events</span></div>{#if state.history.length}<ul class="history">{#each [...state.history].reverse() as event}<li><span class="history-icon"><Icon name="check" size={15}/></span><div><strong>{event.message}</strong><p>{roles.find(r=>r.id===event.role)?.name??event.role} · {event.action}</p></div></li>{/each}</ul>{:else}<p class="muted">Business actions will appear here as you work.</p>{/if}</section>
             </div>
             <aside class="task-column" aria-label="Mission instructions">
               <section class="task-card"><div class="task-kicker"><Icon name="file" size={19}/> <span>BUSINESS REQUEST</span></div><h2>Mission brief</h2><p>{lesson.businessContext}</p><blockquote>{lesson.ticket}</blockquote><div class="row wrap"><span class="tiny">Starting role:</span><span class="tag">{roles.find(r=>r.id===lesson.role)?.name}</span></div>{#if lesson.prerequisites.length}<p class="tiny">Recommended prerequisites: {lesson.prerequisites.map(id=>lessons.find(l=>l.id===id)?.title??id).join(', ')}</p>{/if}</section>
-              <section class="task-card checks-card" data-testid="checks"><div class="row spread"><h2>Success criteria</h2><span class="tag indigo">{passed}/{checks.length}</span></div><p class="tiny">The simulator checks the resulting business state, not a prescribed click path.</p><progress value={passed} max={Math.max(1,checks.length)} aria-label="Criteria met"></progress><ul class="checklist">{#each checks as check}<li data-testid={'criterion-'+check.id}><span class:passed={check.passed} class="check-indicator">{#if check.passed}<Icon name="check" size={13}/>{:else}<span class="pending-dot"></span>{/if}</span><div><strong>{check.label}</strong><small>{check.passed?'Met':'Not yet met'}{#if checked} · Expected: {check.expected} · Actual: {check.actual}{/if}</small></div></li>{/each}</ul><button class="primary full" onclick={checkWork} data-testid="check-work"><Icon name="check" size={17}/> Check my work</button>{#if feedback?.section==='check'}<div data-testid="feedback" class:success-notice={feedback.ok} class:warning={!feedback.ok} class="inline-feedback" role="status"><Icon name={feedback.ok?'check':'alert'} size={20}/><span>{feedback.message}</span></div>{/if}
+              <section class="task-card checks-card" data-testid="checks"><div class="row spread"><h2>Success criteria</h2><span class="tag indigo">{passed}/{checks.length}</span></div><p class="tiny">The simulator checks the resulting business state, not a prescribed click path.</p><progress value={passed} max={Math.max(1,checks.length)} aria-label="Criteria met"></progress><ul class="checklist">{#each checks as check}<li data-testid={'criterion-'+check.id}><span class={['check-indicator', {'passed': check.passed}]}>{#if check.passed}<Icon name="check" size={13}/>{:else}<span class="pending-dot"></span>{/if}</span><div><strong>{check.label}</strong><small>{check.passed?'Met':'Not yet met'}{#if checked} · Expected: {check.expected} · Actual: {check.actual}{/if}</small></div></li>{/each}</ul><button class="primary full" onclick={checkWork} data-testid="check-work"><Icon name="check" size={17}/> Check my work</button>{#if feedback?.section==='check'}<div data-testid="feedback" class={['inline-feedback', {'success-notice': feedback.ok, 'warning': !feedback.ok}]} role="status"><Icon name={feedback.ok?'check':'alert'} size={20}/><span>{feedback.message}</span></div>{/if}
                 {#if checked&&record.completed}<div class="completion" role="status" data-testid="lesson-completed"><strong>Mission complete!</strong><p>{lesson.recap}</p>{#if record.hintsUsed||record.solutionRevealed}<small>Completed with assistance.</small>{:else}<small>Completed without revealed hints or solution.</small>{/if}{#if lessons[lessons.indexOf(lesson)+1]}<button class="secondary full" onclick={()=>selectLesson(lessons[lessons.indexOf(lesson!)+1].id)}>Next mission <Icon name="arrow" size={17}/></button>{:else}<button class="secondary full" onclick={()=>navigate('progress')}>View progress <Icon name="arrow" size={17}/></button>{/if}</div>{/if}
               </section>
               <section class="task-card"><div class="row spread"><h2><Icon name="light" size={19}/> Hints</h2><span class="tiny">{record.hintsUsed}/{lesson.hints.length}</span></div>{#if record.hintsUsed}<ol class="hints-list">{#each lesson.hints.slice(0,record.hintsUsed) as hint}<li>{hint}</li>{/each}</ol>{:else}<p class="muted">{mode==='challenge'?'Try solving this on your own first. Hints are available if you get stuck.':'Reveal a hint one step at a time.'}</p>{/if}<button class="secondary full" disabled={record.hintsUsed>=lesson.hints.length} data-testid="hint" onclick={revealHint}>Reveal next hint</button><button class="link-button full solution-button" disabled={record.solutionRevealed} onclick={revealSolution}>Reveal reference solution</button>{#if record.solutionRevealed}<ol class="hints-list">{#each lesson.solution as item}<li>{item}</li>{/each}</ol>{/if}</section>
@@ -364,9 +364,9 @@
       {:else if page==='progress'}
         <div class="page-wrap narrow">
           <div class="eyebrow">YOUR WORKSPACE</div><div class="page-title"><div><h1>My progress</h1><p>See your completed missions or move your work to another device.</p></div></div>
-          <div class="progress-summary"><div><span>Missions complete</span><strong>{completeCount}<small> / {lessons.length}</small></strong><progress value={completeCount} max={Math.max(lessons.length,1)} aria-label="Completed missions"/></div><div><span>Practised modes</span><strong>{progress.records.filter(r=>r.completed).length}</strong></div><div><span>Latest activity</span><strong class="last-activity">{latest?new Date(latest.updatedAt).toLocaleDateString():'Not started'}</strong></div></div>
-          <section class="record-card progress-list"><div class="section-label"><h2>Mission history</h2></div>{#each lessons as l}<div class="progress-row"><div><h3>{displayTitle(l)}</h3><span class="small muted">{l.module}</span><div class="row wrap mode-statuses">{#each progress.records.filter(r=>r.lessonId===l.id&&r.revision===l.revision) as r}<button class:success={r.completed} class="tag mode-tag" onclick={()=>selectLesson(l.id,r.mode)}>{r.mode} · {r.completed?(r.hintsUsed||r.solutionRevealed?'Assisted complete':'Complete'):'In progress'}</button>{/each}</div></div><button class="secondary" onclick={()=>selectLesson(l.id)}>Open mission <Icon name="arrow" size={15}/></button></div>{/each}</section>
-          <section class="record-card progress-list"><div class="section-label"><h2>Transfer progress</h2></div><p>Progress is stored in this browser. Export a backup before clearing site data or switching devices. No account or server is used.</p>{#if progress.records.some(r=>!lessons.some(l=>l.id===r.lessonId&&l.revision===r.revision))}<p class="global-notice warning">Some records belong to older or unknown mission revisions. They remain in your backup but do not count toward the current curriculum.</p>{/if}<div class="row wrap"><button class="secondary" data-testid="export-progress" onclick={exportLocal}><Icon name="download" size={18}/> Export progress</button><button class="secondary" onclick={()=>importInput.click()}><Icon name="upload" size={18}/> Import progress</button><input type="file" accept=".json,application/json" class="sr-only" data-testid="import-progress" aria-label="Import progress JSON" bind:this={importInput} onchange={readImport}/></div>
+          <div class="progress-summary"><div><span>Missions complete</span><strong>{completeCount}<small> / {lessons.length}</small></strong><progress value={completeCount} max={Math.max(lessons.length,1)} aria-label="Completed missions"></progress></div><div><span>Practised modes</span><strong>{progress.records.filter(r=>r.completed).length}</strong></div><div><span>Latest activity</span><strong class="last-activity">{latest?new Date(latest.updatedAt).toLocaleDateString():'Not started'}</strong></div></div>
+          <section class="record-card progress-list"><div class="section-label"><h2>Mission history</h2></div>{#each lessons as l}<div class="progress-row"><div><h3>{displayTitle(l)}</h3><span class="small muted">{l.module}</span><div class="row wrap mode-statuses">{#each progress.records.filter(r=>r.lessonId===l.id&&r.revision===l.revision) as r}<button class={['tag mode-tag', {'success': r.completed}]} onclick={()=>selectLesson(l.id,r.mode)}>{r.mode} · {r.completed?(r.hintsUsed||r.solutionRevealed?'Assisted complete':'Complete'):'In progress'}</button>{/each}</div></div><button class="secondary" onclick={()=>selectLesson(l.id)}>Open mission <Icon name="arrow" size={15}/></button></div>{/each}</section>
+          <section class="record-card progress-list"><div class="section-label"><h2>Transfer progress</h2></div><p>Progress is stored in this browser. Export a backup before clearing site data or switching devices. No account or server is used.</p>{#if progress.records.some(r=>!lessons.some(l=>l.id===r.lessonId&&l.revision===r.revision))}<p class="global-notice warning">Some records belong to older or unknown mission revisions. They remain in your backup but do not count toward the current curriculum.</p>{/if}<div class="row wrap"><button class="secondary" data-testid="export-progress" onclick={exportLocal}><Icon name="download" size={18}/> Export progress</button><button class="secondary" onclick={()=>importInput?.click()}><Icon name="upload" size={18}/> Import progress</button><input type="file" accept=".json,application/json" class="sr-only" data-testid="import-progress" aria-label="Import progress JSON" bind:this={importInput} onchange={readImport}/></div>
             {#if importError}<div class="inline-feedback warning" role="alert">{importError}</div>{/if}
             {#if importCandidate}<div class="import-preview"><h3>Import preview: {importName}</h3><p>{importCandidate.records.length} records. {importCandidate.records.filter(r=>r.completed).length} marked complete. {importCandidate.records.filter(r=>!lessons.some(l=>l.id===r.lessonId&&l.revision===r.revision)).length} outdated/unknown revisions.</p><p>Merge keeps the newer record for each mission/mode. Replace discards your current local records and uses the backup.</p><div class="row wrap"><button class="primary" onclick={()=>acceptImport('newest')}>Merge newest</button><button class="secondary" onclick={()=>acceptImport('replace')}>Replace local progress</button><button class="link-button" onclick={()=>importCandidate=null}>Cancel</button></div></div>{/if}
           </section>
