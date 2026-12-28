@@ -1,21 +1,39 @@
-# Design decisions
+# Design references and decisions
 
-The interface is an original, independent educational workbench, not an imitation of a vendor site. No imported vendor logos, screenshots, fonts, or stylesheets are needed at runtime.
+The **course catalog and training coach** are independent educational UI. The **Odoo exercise workspace** instead follows Odoo's recognizable app navigation and business-document layout, with unnecessary controls removed. The goal is that a learner understands where a quotation, delivery or invoice lives in Odoo, not only the order-to-cash business logic. This is a simplified independently implemented simulator, not the Odoo web client.
 
-| Reference (official) | Pattern applied |
+## Odoo workspace: primary references
+
+| Official reference | Interface pattern applied |
 | --- | --- |
-| [SAP Fiori Object Page Floorplan](https://www.sap.com/design-system/fiori-design-web/v1-154/page-types/floorplans/object-page) | Clearly identified business object, prominent status, separated record sections and contextual actions in a responsive layout. |
+| [Odoo 20 — Create quotations](https://www.odoo.com/documentation/20.0/applications/sales/sales/sales_quotations/create_quotations.html) | Sales → Orders → Quotations, selectable list rows, separate form, Customer field, Order Lines tab, product/quantity/unit price/discount columns, Send by Email (compose dialog), Confirm, quotation status. |
+| [Odoo 20 — Discounts](https://www.odoo.com/documentation/20.0/applications/sales/sales/products_prices/prices/discounts.html) | Per-line percentage discount rather than a generic stand-alone pricing form. |
+| [Odoo 20 — One-step receipt and delivery](https://www.odoo.com/documentation/20.0/applications/inventory_and_mrp/inventory/shipping_receiving/daily_operations/receipts_delivery_one_step.html) | Related Delivery smart button on a confirmed sales order, distinct inventory operation document with product line and Validate action, navigation back to the source record. |
+| [Odoo 20 — Manual reservation (French official documentation)](https://www.odoo.com/documentation/20.0/fr/applications/inventory_and_mrp/inventory/shipping_receiving/reservation_methods/manually.html) | The Inventory Overview separates operation types in Kanban cards; delivery records can be opened and reserved manually after confirmation. The reservation action is called Reserve in this documentation (Check Availability in earlier Odoo versions). |
+| [Odoo 20 — Operation types](https://www.odoo.com/documentation/20.0/applications/inventory_and_mrp/inventory/warehouses_storage/inventory_management/operation_type.html) | Receipt/delivery operation categories and configurable backorder handling. |
+| [Odoo 20 — Invoicing policies](https://www.odoo.com/documentation/20.0/applications/sales/sales/invoicing/invoicing_policy.html) | Create Invoice originates from a sales order and follows delivered-quantity invoicing policy when configured. |
+| [Odoo 20 — Customer invoices](https://www.odoo.com/documentation/20.0/applications/finance/accounting/customer_invoices.html) | Accounting → Customers → Invoices, draft invoice form, invoice lines, confirmation/posting, payment and settlement. |
+| [Odoo 20 — Chatter (French official documentation)](https://www.odoo.com/documentation/20.0/fr/applications/productivity/discuss/chatter.html) | Record history close to the form; the lab displays local simulated events and does not send messages. |
+| [Odoo view architectures](https://www.odoo.com/documentation/master/developer/reference/user_interface/view_architectures.html) | Distinct list, form and Kanban views, opening a record from its collection; the master developer documentation is supplementary to the versioned workflow pages above. |
+
+The simulator uses independently written styles and artwork: familiar muted plum action accents, restrained teal links, compact list rows, a form workspace, breadcrumb navigation, status bars, and context-specific record actions. No vendor screenshots, fonts or stylesheets are loaded at runtime. Visual and wording fidelity will vary from an actual Odoo installation, deployment edition, configuration, permissions and version.
+
+## Navigation and training boundaries
+
+- The course catalog, mission selection, progress and limited Python technical lab stay outside the ERP workspace. A collapsible coaching panel sits alongside the business application; it is **not** presented as an Odoo feature.
+- In an exercise the learner navigates by app and menu, opens a record in a list, and works with the corresponding form. Related records may also be reached through smart buttons. Inventory's overview provides a Kanban-style entry point.
+- Guided and independent challenge modes use the same business state and affordances; hints and reference solutions remain explicit learner requests. Completion measures business results, not a prescribed click path.
+- Custom training controls are distinguished from standard ERP functionality: switching between fictional roles, the company's 10% discount approval rule and approval statuses, and resetting/checking an exercise.
+- Only the scenario's single quotation/order, product, warehouse, customer, summarized delivery/remaining demand and invoice are simulated. Lists therefore do not represent a real database, and document IDs are training records. No full product creation, access control model, purchase workflow, emails, taxes, partial invoicing, separate backorder picking model, bank reconciliation or actual payment occurs.
+- Lesson snapshots and criteria are unchanged by the redesign, so existing local progress remains valid. Users can still export and import their progress without an account.
+
+## Course shell and accessibility references
+
+| Official reference | Pattern applied |
+| --- | --- |
 | [GOV.UK Complete multiple tasks](https://design-system.service.gov.uk/patterns/complete-multiple-tasks/) and [task list](https://design-system.service.gov.uk/components/task-list/) | Grouped curriculum, explicit not-started/in-progress/completed states, resumable work. |
-| [Atlassian Section message guidance](https://atlassian.design/components/section-message/usage) | Errors distinguish severity in text and explain a recovery step; actionable inline feedback near the business record. |
-| [Salesforce Trailhead classroom guide](https://trailhead.salesforce.com/content/learn/modules/salesforce-in-the-classroom/kick-off-learning-with-trailhead) | Distinguish guided projects and independent challenges; assess business results rather than a single click path. |
-| [Odoo quotation documentation](https://www.odoo.com/documentation/20.0/applications/sales/sales/sales_quotations/create_quotations.html) and [invoicing policies](https://www.odoo.com/documentation/20.0/applications/sales/sales/invoicing/invoicing_policy.html) | Familiar business-record terminology, quotation status, order lines, delivery and invoice quantities. Scenario-specific approval rules are explicitly called out as simulated customisations. |
+| [Atlassian Section message guidance](https://atlassian.design/components/section-message/usage) | Errors distinguish severity in text and explain a recovery step; action feedback. |
+| [Salesforce Trailhead classroom guide](https://trailhead.salesforce.com/content/learn/modules/salesforce-in-the-classroom/kick-off-learning-with-trailhead) | Distinguish guided projects and independent challenges; assess business results. |
+| [SAP Fiori Object Page Floorplan](https://www.sap.com/design-system/fiori-design-web/v1-154/page-types/floorplans/object-page) | Retained historical reference for general object-page usability and future SAP design exploration; it is not the Odoo visual target. |
 
-## A visual system, not a marketing site
-
-- Two main views: a curriculum desk and an interactive business-record workbench. On desktop, navigation remains separate from the main task, and task objectives/checks stay together next to the record. Mobile collapses these into a single readable column.
-- Off-white background, white work surfaces, muted slate text, indigo accent and fine dividers; a single strong primary action per context. Mono numerals and aligned tabular data make ERP records legible.
-- Use explicit textual status as well as colour. Native labels/buttons/selects, keyboard focus indicators, skip link, no hover-only instructions, live action result messages, and reduced-motion support.
-- Content and simulation state are separate. The UI consumes the lesson definition, not hard-coded answers. The curriculum is sequentially recommended rather than locked.
-- Role switching changes the simulated persona and never represents a real login. The exercise engine decides the permitted transitions.
-- Guided mode reveals incremental hints, Challenge withholds hints until explicitly requested, Technical is displayed where supported. Completion is tied to observable criteria.
-- Progress is local only. A reset is scoped to the current lesson/mode and import requires explicit replacement confirmation.
+Keep textual statuses alongside color, visible keyboard focus and native form controls, and responsive navigation. The compact ERP layout must not compromise usability on narrow screens. SAP and Salesforce remain planned; their eventual exercise workspaces must follow their own actual product interfaces, rather than reuse Odoo's shell.

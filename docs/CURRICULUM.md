@@ -2,7 +2,7 @@
 
 ## Release scope
 
-This first release teaches a deliberately bounded, independently built browser simulation, not an Odoo, SAP, or Salesforce installation. One fictional company, **Atlas Seating**, sells one fictional line of standardized chairs to fictional customers. The current target is beginners and junior functional/technical consultants. Odoo 20.0 is the documentation baseline, not a claim of having tested a real Odoo instance or of feature parity. English is the initial language; lesson prose is separate from domain code to ease later localization.
+This curriculum teaches a deliberately bounded, independently built browser simulation with a simplified Odoo-style workspace, not an Odoo, SAP, or Salesforce installation. One fictional company, **Atlas Seating**, sells one fictional line of standardized chairs to fictional customers. The current target is beginners and junior functional/technical consultants. Odoo 20.0 is the documentation baseline, not a claim of having tested a real Odoo instance or of feature parity. English is the initial language; lesson prose is separate from domain code to ease later localization.
 
 A guided learner starts with an 8% introductory offer for 50 chairs, revises to 12% and requests approval under the fictional Atlas Seating policy, confirms the order, reserves 30 of 50 chairs, completes two deliveries after a receipt, and posts a €5,280 invoice. An independent challenge changes the customer, unit price, discount, quantities and supply constraint.
 
@@ -16,11 +16,25 @@ A guided learner starts with an 8% introductory offer for 50 chairs, revises to 
 | `invoice-payment` | All 50 delivered → invoice paid | €5,280 invoiced and settled | Delivered-quantity invoicing, settlement |
 | `independent-challenge` | New draft → order fully settled | 24 × €125 × 90% = €2,700; stock 14 + 10 received | Transfer, exact-threshold decision |
 
-The default lesson snapshots are deterministic, independently resettable and describe synthetic prior steps. They do **not** claim actual cross-lesson persistent business records. UI progress records can track each mission, revision and learning mode separately. The state-based completion criteria define desired results; the reference action paths are CI fixtures, not mandatory click sequences. Learners can deliberately try invalid actions to discover feedback. The final challenge includes changed values and an inclusive threshold rather than repeating the guided answers.
+The default lesson snapshots are deterministic, independently resettable and describe synthetic prior steps. They do **not** claim actual cross-lesson persistent business records. UI progress records can track each mission, revision and learning mode separately. The state-based completion criteria define desired results; the reference action paths are CI fixtures, not mandatory click sequences. Learners can deliberately try invalid actions to discover feedback. The final challenge includes changed values and an inclusive threshold rather than repeating the guided answers. The redesign changes interface navigation and hint/solution prose only; lesson criteria, revision, seeds and reference action paths remain unchanged so earlier progress stays valid.
+
+## Where learners work in the ERP
+
+| Lesson | Entry and navigation | Document interactions |
+|---|---|---|
+| Prepare a quotation | Sales → Orders → Quotations → select the quotation | Customer, Order Lines (Quantity, Unit Price, Disc.%), Save, Send by Email |
+| Discount exception | Sales → Orders → Quotations → open the existing quote | Revise Order Lines, Save, Send by Email, Confirm, change training role, Approve Discount (fictional customization) |
+| Confirm and reserve | Sales quotation → Confirm; Delivery smart button or Inventory → Operations → Deliveries | Reserve goods on the delivery form as Warehouse operator; no physical stock movement |
+| Partial delivery | Inventory → Operations → Deliveries → open the delivery | Operations quantity and Validate; preserve outstanding demand |
+| Receipt and backorder | Inventory → Operations → Receipts; then Deliveries | Validate the pre-created receipt, reserve and Validate the remainder of the order |
+| Invoice and payment | Sales → Orders → Orders → Create Invoice; Accounting → Customers → Invoices | Review Invoice Lines, Confirm to post, Pay and register amount in the simulated dialog |
+| Independent challenge | Navigate freely between the same apps and linked records | Apply the workflow to changed facts without needing the coach's hints |
+
+The app launcher, list-to-form navigation, record links, status and action controls are part of the learning objective. The learner-facing reference solution is optional and names screens the student can actually use. The UI shows only functions supported by the fictional company and selected lesson. The role selector, coaching panel, local scenario reset and approval gate are training features, not standard Odoo screens. Exact names of actions can vary across versions: the manual reservation button in Odoo 20 documentation is called Reserve, while earlier versions use Check Availability.
 
 ## Documentation evidence (28 December 2026)
 
-Official documentation excerpts were checked against the indicated Odoo 20.0 pages. Each lesson has source references with scope notes; this status is **documentation-checked**, not **real-tested**. No live vendor system, licensed assets, proprietary UI reproduction, or real business transaction is involved.
+Official documentation excerpts were checked against the indicated Odoo 20.0 pages. Each lesson has source references with scope notes; this status is **documentation-checked**, not **real-tested**. No live vendor system, vendor website assets, proprietary runtime code, or real business transaction is involved. The workspace intentionally uses familiar Odoo navigation and recognizable document conventions; see [design references](design-reference.md).
 
 | Source | What it supports | Simulator limit |
 |---|---|---|
