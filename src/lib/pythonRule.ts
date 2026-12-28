@@ -22,6 +22,17 @@ export const ruleCases: readonly RuleCase[] = [
   { name: 'Zero discount', discount: 0, role: 'salesperson', threshold: 10, expected: false },
   { name: 'Alternative threshold', discount: 9, role: 'salesperson', threshold: 8, expected: true },
 ]
+export type PreviewInput = Pick<RuleCase,'discount'|'role'|'threshold'>
+export function makePreviewCase(input: unknown): RuleCase | null {
+  if (input === null || typeof input !== 'object') return null
+  const {discount, role, threshold} = input as Partial<PreviewInput>
+  if (typeof discount !== 'number' || typeof threshold !== 'number' ||
+      !Number.isFinite(discount) || !Number.isFinite(threshold) ||
+      discount < 0 || discount > 100 || threshold < 0 || threshold > 100 ||
+      (role !== 'salesperson' && role !== 'manager')) return null
+  return {name:'Quotation preview', discount, role, threshold,
+    expected: discount > threshold && role !== 'manager'}
+}
 export interface RuleResult extends RuleCase { passed: boolean; actual: string }
 export type PythonReport =
  | { kind: 'results'; results: RuleResult[] }

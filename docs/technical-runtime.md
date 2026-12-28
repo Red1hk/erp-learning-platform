@@ -14,7 +14,13 @@ alternative-threshold scenarios. A deliberately incomplete starter is graded by
 real Python execution, not keyword or source-string matching. Equivalent
 conditional logic is accepted. Non-Boolean results and exceptions are shown
 per test record; malformed syntax has its own feedback. The learner may reset
-or cancel without losing an in-progress browser state.
+or cancel without losing an in-progress browser state. The separate quotation
+preview allows arbitrary valid percentages between 0 and 100 and one of two
+roles, runs the same learner function in a fresh worker on that one record,
+and compares its decision (approval required or allowed to confirm) against
+the trusted company policy. This is a policy-only preview, not a complete
+confirmation transaction. It doesn't change the grade, mark completion, or
+modify the functional scenario.
 
 ## Local runtime and packaging
 
@@ -63,14 +69,17 @@ locally by the learner.
 
 ## Verification
 
-- Actual Pyodide in Node: 13 behavioral/security grammar tests (including
+- Actual Pyodide in Node: 21 behavioral/security grammar and quotation-preview tests (including
   equivalent source, malformed syntax, no imports/calls/attributes/loops,
   wrong returns and per-record errors).
-- Worker lifecycle: 4 tests for same-project asset URL, completion disposal,
+- Worker lifecycle: 5 tests for same-project asset URL, completion disposal,
   forced timeout, cancellation and errors.
 - Built standalone Svelte component exercised through Chromium 158 on a
   simulated project-subdirectory static server. Starter 4/6, reference 6/6,
   syntax and unsupported-code feedback, reset, completion callback all observed;
+  no external requests were observed. A second browser run confirmed an incorrect
+  starter preview, custom 21%/20% salesperson requiring approval, manager exemption,
+  validating invalid 101% input, no preview completion, and unchanged 6/6 grading;
   no external requests were observed. The actual integrated app browser test
   is the final integration gate.
 - Svelte type check of standalone component: 0 errors/warnings.
