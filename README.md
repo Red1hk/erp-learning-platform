@@ -4,6 +4,10 @@ An independent, no-account ERP learning simulator. Practice with a fictional fur
 
 **Educational simulation, not Odoo, SAP or Salesforce software.** No affiliation, endorsement, real company data, or certification. All records are fictional. The current first track targets selected Odoo 20.0 terminology and process concepts; simplified rules and documentation references are displayed in each mission. Salesforce is a CRM track. SAP and Salesforce orientations are on the roadmap after feedback on the full Odoo learning loop.
 
+## Learning preview (0.1.0)
+
+[Changelog](CHANGELOG.md) · [Architecture](docs/architecture.md) · [Acceptance checklist](docs/acceptance.md) · [Design research](docs/design-reference.md) · [Curriculum and sources](docs/CURRICULUM.md)
+
 ## Running locally
 
 Use Node.js 24. Install locked dependencies with `npm ci`, then run `npm run dev`. `npm run check`, `npm test`, `npm run build`, and `npm run test:e2e` (after `npx playwright install chromium`) validate the application. The Python runtime is copied locally by the prebuild/predev step. No runtime external API, database, account or CDN.

@@ -1,0 +1,21 @@
+# Changelog
+
+## 0.1.0 — Odoo-first learning preview
+
+### Learning experience
+- Seven connected fictional furniture-company missions with versioned seeds, roles, prerequisites, source references, success criteria, graduated hints and a reference solution.
+- Guided practice, independent challenge and optional technical lab; results are checked against the business state and not a click script.
+- Responsive record workbench, stage map, activity trail, progress desk and validated local JSON backups.
+
+### Simulation
+- Quote preparation, discount approval (explicit fictional customization), sales order confirmation, warehouse reservation, shipment before replenishment, backorder and full-delivery invoice/payment.
+- Role and input validation, exact currency rounding, actionable failure messages and deterministic independent challenge.
+
+### Technical exercise
+- Pinned browser-local Python/WASM execution with six fixed cases, syntax/unsupported-code feedback, cancellation/timeout and a custom quotation policy preview.
+- Deliberately restricted Python language; no real Odoo server, arbitrary code runner, external inference service, CDN or account.
+
+### Release discipline
+- Feature and fix branches merged into dev; CI and independently exercised production browser tests validate the static build before publication on main.
+- SAP and Salesforce are planned next tracks, with official resources rather than unvalidated exercises. Await learner feedback before expanding.
+- Documentation checked, not real vendor-tested or certified. Independent domain reviewer and learner study remain open.
