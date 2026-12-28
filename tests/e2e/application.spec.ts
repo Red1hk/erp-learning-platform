@@ -396,7 +396,10 @@ test('Odoo app launcher, menu list and Kanban views, status transitions and smar
   await openApp(page,'sales');
   await openMenu(page,'orders','quotations');
   await page.getByTestId('view-list').click();
+  await expect(page.getByTestId('view-list')).toHaveAttribute('aria-pressed','true');
+  await expect(page.locator('table').filter({has:page.getByTestId('record-quotation')})).toBeVisible();
   await expect(page.getByTestId('record-quotation')).toBeVisible();
+  await expect(page.getByTestId('action-reserveStock')).toHaveCount(0);
   const search=page.getByRole('textbox',{name:'Search records'});
   await search.fill('Nonexistent training customer');
   await expect(page.getByTestId('record-quotation')).toHaveCount(0);
@@ -404,6 +407,8 @@ test('Odoo app launcher, menu list and Kanban views, status transitions and smar
   await search.fill('');
   await expect(page.getByTestId('record-quotation')).toBeVisible();
   await page.getByTestId('view-kanban').click();
+  await expect(page.getByTestId('view-kanban')).toHaveAttribute('aria-pressed','true');
+  await expect(page.locator('table').filter({has:page.getByTestId('record-quotation')})).toHaveCount(0);
   await expect(page.getByTestId('record-quotation')).toBeVisible();
   await page.getByTestId('record-quotation').click();
   await expect(state(page,'quoteStatus')).toContainText(/draft/i);
