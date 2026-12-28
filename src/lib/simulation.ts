@@ -84,6 +84,10 @@ function invalidState(state: BusinessState): string | undefined {
         typeof event.action !== 'string' || !ROLES.includes(event.role))) {
     return 'The saved transaction history is invalid. Restart the exercise.'
   }
+  if (state.deliveredBeforeReceipt !== undefined &&
+      (!unitCount(state.deliveredBeforeReceipt) || state.deliveredBeforeReceipt > state.delivered || state.replenished === 0)) {
+    return 'The saved delivery-at-receipt checkpoint is inconsistent. Restart the exercise.'
+  }
   if (state.reserved > state.stock || state.reserved + state.delivered > state.quantity ||
       state.invoiceQuantity > state.delivered || cents(state.payment) > cents(state.invoiceTotal)) {
     return 'The saved inventory or invoice balances are inconsistent. Restart the exercise.'
@@ -224,6 +228,10 @@ export function dispatch(state: BusinessState, action: Action, lesson?: Lesson):
           state.stock + action.quantity > MAX_UNITS || state.replenished + action.quantity > MAX_UNITS) {
         return fail(state, 'Receipt quantity must be positive whole units and remain within the 1,000,000-unit teaching limit.')
       }
+      // Capture the actual completed shipments at the first receipt, independent of
+      // how many shipments, role switches, or other history entries came before it.
+      // Old seeded snapshots already containing receipts cannot reconstruct this checkpoint.
+      if (state.replenished === 0) next.deliveredBeforeReceipt = state.delivered
       next.stock += action.quantity
       next.replenished += action.quantity
       return done(state, next, action, `Received ${action.quantity} unit(s). Physical stock is now ${next.stock}; reserve them for the outstanding order if necessary.`)

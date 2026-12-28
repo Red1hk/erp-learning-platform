@@ -29,6 +29,24 @@ describe('versioned progress contract', () => {
     expect(imported.records[0]?.hintsUsed).toBe(2)
   })
 
+  it('preserves a receipt checkpoint across version-1 export/import including zero, without requiring it on legacy snapshots', () => {
+    const legacy = data(record('legacy','challenge',{state:{...seed,quoteStatus:'confirmed',delivered:3,replenished:4}}))
+    expect(importProgress(exportProgress(legacy))).toEqual(legacy)
+    expect('deliveredBeforeReceipt' in legacy.records[0]!.state).toBe(false)
+    const checkpoint = data(record('checkpoint','guided',{state:{...seed,quoteStatus:'confirmed',delivered:14,replenished:10,deliveredBeforeReceipt:14}}),
+      record('checkpoint','challenge',{state:{...seed,quoteStatus:'confirmed',delivered:24,replenished:10,deliveredBeforeReceipt:0}}))
+    expect(importProgress(exportProgress(checkpoint))).toEqual(checkpoint)
+  })
+  it('rejects invalid receipt checkpoints', () => {
+    for (const state of [
+      {...seed,deliveredBeforeReceipt:0},
+      {...seed,quoteStatus:'confirmed' as const,delivered:14,replenished:10,deliveredBeforeReceipt:15},
+      {...seed,quoteStatus:'confirmed' as const,delivered:14,replenished:10,deliveredBeforeReceipt:-1},
+      {...seed,quoteStatus:'confirmed' as const,delivered:14,replenished:10,deliveredBeforeReceipt:0.5},
+    ]) {
+      expect(() => validateProgress(data(record('bad','challenge',{state})))).toThrow('deliveredBeforeReceipt')
+    }
+  })
   it('rejects corrupt JSON, wrong format version, duplicate records, missing fields, and extra properties', () => {
     expect(() => importProgress('{broken')).toThrow('not valid JSON')
     expect(() => importProgress('{"version":2,"records":[]}')).toThrow('unsupported format version')
