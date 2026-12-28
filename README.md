@@ -2,11 +2,15 @@
 
 An independent, no-account ERP learning simulator. Practice with a fictional furniture company: a customer asks for chairs, the salesperson prepares a quote, a manager reviews a customised discount rule, the warehouse reserves and delivers stock, and accounting creates an invoice and records payment.
 
-**Educational simulation, not Odoo, SAP or Salesforce software.** No affiliation, endorsement, real company data, or certification. All records are fictional. The current first track targets selected Odoo 20.0 terminology and process concepts; simplified rules and documentation references are displayed in each mission. Salesforce is a CRM track. SAP and Salesforce orientations are on the roadmap after feedback on the full Odoo learning loop.
+**Educational simulation, not Odoo, SAP or Salesforce software.** No affiliation, endorsement, real company data, or certification. All records are fictional. The current first track targets selected Odoo 20.0 navigation, interface conventions, terminology and process concepts; simplified rules and documentation references are displayed in each mission. Salesforce is a CRM track. SAP and Salesforce orientations are on the roadmap after feedback on the full Odoo learning loop.
 
-## Learning preview (0.1.0)
+## Learning preview (0.2.0)
 
 [Changelog](CHANGELOG.md) · [Architecture](docs/architecture.md) · [Acceptance checklist](docs/acceptance.md) · [Design research](docs/design-reference.md) · [Curriculum and sources](docs/CURRICULUM.md)
+
+## Practice inside the ERP
+
+Learning paths introduce each mission; the practice workspace uses a reduced Odoo-style interface with app switching, record lists and forms, operational status bars and a coaching panel. Learners use Sales, Inventory and Accounting as separate modules, rather than editing every stage from one dashboard. The exercise only exposes relevant controls and fictional records. This is a documentation-guided approximation, not a bundled Odoo installation or a certification environment.
 
 ## Running locally
 

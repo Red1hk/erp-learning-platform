@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.0 — Odoo-style practice workspace
+
+- Replace the generic all-in-one mission record with a reduced ERP interface organized around Sales, Inventory and Accounting.
+- Keep business rules, exercises, local progress, guided/challenge modes and the optional Python lab.
+- Base operational navigation and form terminology on official Odoo references; custom simulation behavior remains explicitly labeled.
+
 ## 0.1.0 — Odoo-first learning preview
 
 ### Learning experience
