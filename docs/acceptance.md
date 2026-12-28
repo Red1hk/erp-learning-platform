@@ -1,0 +1,50 @@
+# ERP Learning Lab – acceptance and evidence
+
+This is the release gate for the first Odoo simulator. It derives from the **ERP Learning Platform Architecture** proposal (28 December 2026, sections 4, 8, 12–13) and does not certify Odoo, SAP, or Salesforce proficiency. The GitHub Pages deployment is static; business transactions are fictional and local to the browser. No real vendor system is connected.
+
+## User story traceability
+
+| ID | Scope | Required evidence before first release |
+|---|---|---|
+| US-01 | Choose a lesson | Catalog lists role, level, prerequisites, product/version, and simulation status. Each available lesson loads its own seeded scenario; future tracks must not appear as completed labs. Playwright: catalog and launch. |
+| US-02 | Understand request | Ticket, context, objective, and observable criteria are visible before an action. Source links and assumptions are accessible without leaving the scenario. Playwright: ticket and checks. |
+| US-03 | Reproduce and solve | Actions change domain state and result-based checks, not a prescribed UI click sequence. Invalid actions explain why and leave state coherent. Vitest: reference paths and rejected transitions; Playwright: sales, inventory and invoice. |
+| US-04 | Practice code | Editable Python rule, reset, explicit Run tests, syntax vs unsupported vs wrong behavior vs timeout feedback. Run real supported code in a separated local runtime; document supported subset and non-equivalence to real ORM. Playwright: fail/syntax/pass/reset with network blocked. |
+| US-05 | Test boundaries/roles | Normal discount, exact threshold, above-threshold salesperson and manager cases; no salesperson self-approval. Inventory shortages, partial delivery and invalid invoice/payment must be covered. Vitest: domain boundary cases; Playwright: role approval and split delivery. |
+| US-06 | Hints and solution | Progressive hints; solution only after explicit click; assisted completion distinguishable where tracked. Playwright: hints and reveal; persistence contract test. |
+| US-07 | Resume or restart | Reload restores compatible local state; reset is scoped to an individual mode/lesson; export/import uses size limits, validation, and explicit conflict choice, with rejected import leaving progress unchanged. Vitest: progress validation; Playwright: reload, reset, import/export. |
+| US-08 | Trust boundaries | Visible simulation and version/edition, fictional data and limitations, relevant official next-step source; distinguish documentation-checked from actually real-tested. Content contract test and Playwright. |
+| US-09 | Follow story | Complete quotation → role approval → reservation → split delivery/backorder → invoice/payment; state/record consequences clear. Challenge changes quantities and threshold while preserving learning objective. Reference actions evaluated against independent criteria and Playwright exercises with new inputs. |
+| US-10 | Compare platforms (later) | SAP and Salesforce orientation clearly future/limited, only source-backed context; no equivalence claims. Not a gate for the initial Odoo track; verify actual comparative lesson before expanding. |
+| US-11 | Author/validate | Versioned lesson metadata, seed/actions/checks/hints/reference path, source evidence and assumptions; validate all lessons and run reference paths as a CI gate. Independent domain reviewer and real-product run remain separate activities, not claimed by software tests. |
+| US-12 | Accessible controls | Keyboard reachability, semantic control labels, visible focus, non-color status, usable mobile layout and no inaccessible horizontal page overflow. Playwright keyboard/responsive smoke; screen reader and assisted user follow-up still necessary. |
+
+## Phase gate
+
+- **A** Discovery: intended audience (students and junior ERP learners), one English-first fictional chair-sale story and educational positioning agreed. Representative user interviews remain **unverified**.
+- **B** Domain/content: every lesson's seed, criteria, and reference commands deterministic; threshold and role tests pass; references point to official documentation where used. A qualified independent domain reviewer and real Odoo test remain **unverified**. Simulator status must remain explicit.
+- **C** Functional slice: all reference lesson paths satisfy declared criteria, end-to-end sales/inventory/invoice challenge works through UI, and rejected commands do not change protected state. Progress survives reload and export/import; reset and conflict handling verified. 
+- **D** Technical slice: actual browser-run supported Python code produces normal, threshold, above-threshold, manager, and configurable-threshold results; incorrect code, syntax and unsupported operations give useful feedback; bounded worker timeout/recovery tested. Documentation must state runtime is not genuine Odoo ORM and not an isolation guarantee for arbitrary code.
+- **E** Hardening/release: typecheck, unit/contract tests, production build, browser acceptance in a representative desktop viewport and mobile viewport, and runtime no-external-network check pass. GitHub Actions deploys only static output and the production project-page base path works. Latest deployed URL and exact source SHA must be verified before stating public release. Accessibility smoke is not WCAG certification. Test import malformed/oversized content, no automatic imported execution, local storage failure handling, and no third-party runtime data collection.
+- **F** SAP and Salesforce comparison: defer breadth until this Odoo slice passes and user feedback is collected. Do not create fictitious validated exercises. Real vendor lab access, certifications, account services and commercial hosting are out of scope.
+- **G** Additional features/new releases need separate review and user direction.
+
+## Automated test commands
+
+Run from repository root:
+```sh
+npm ci
+npm run check
+npm test
+npm run build
+npx playwright install chromium
+npm run test:e2e
+```
+
+Playwright exercises the production bundle served under a project-site subpath, not just Vite hot reload. Chromium can be provided explicitly using `CHROMIUM_PATH=/path/to/chromium` when running in a constrained local environment. CI should use Playwright-managed Chromium. End-to-end fixtures use fictional data and prohibit outgoing browser requests other than the local server.
+
+## Evidence rules / results
+
+- At the initial branch creation the test plan is **not** evidence of a successful execution. Record actual test date, command/result, browser and SHA once integration is available.
+- Passing simulation and UI tests demonstrate the educational implementation only. They do **not** independently validate real vendor workflow fidelity, security of arbitrary executable code, learner outcomes, or full WCAG compliance.
+- Review target: one independent learner can complete the chair-sale process without a prescribed click script, then explain and transfer the workflow to an altered scenario. This human study needs actual learners, completion and comprehension measures, and honest results; it is not replaced by automation.

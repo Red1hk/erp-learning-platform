@@ -1,0 +1,73 @@
+import { describe, expect, it } from 'vitest';
+import { lessons, referenceActions, tracks } from '../src/content/lessons';
+import { dispatch, evaluate, seedState } from '../src/lib/simulation';
+import type { BusinessState } from '../src/lib/contracts';
+
+describe('Odoo initial curriculum release gate', () => {
+  it('has a coherent versioned curriculum with explicit scope and actionable lesson content', () => {
+    expect(lessons.length).toBeGreaterThanOrEqual(6);
+    const previous = new Set<string>();
+    for (const lesson of lessons) {
+      expect(previous.has(lesson.id), 'duplicate lesson id: ' + lesson.id).toBe(false);
+      expect(Number.isInteger(lesson.revision)).toBe(true);
+      expect(lesson.revision).toBeGreaterThan(0);
+      expect(lesson.platform).toBe('odoo');
+      expect(lesson.productVersion).toMatch(/20\.0/);
+      expect(lesson.verification).not.toBe('real-tested');
+      expect(lesson.edition.trim().length).toBeGreaterThan(0);
+      expect(lesson.businessContext.trim().length).toBeGreaterThan(30);
+      expect(lesson.ticket.trim().length).toBeGreaterThan(15);
+      expect(lesson.objective.trim().length).toBeGreaterThan(10);
+      expect(lesson.criteria.length).toBeGreaterThan(0);
+      expect(new Set(lesson.criteria.map(c=>c.id)).size).toBe(lesson.criteria.length);
+      expect(lesson.hints.length).toBeGreaterThanOrEqual(2);
+      expect(lesson.solution.length).toBeGreaterThan(0);
+      expect(lesson.recap.trim().length).toBeGreaterThan(0);
+      expect(lesson.assumptions.length).toBeGreaterThan(0);
+      expect(lesson.prerequisites.every(id=>previous.has(id)), 'missing/cyclic prerequisite: '+lesson.id).toBe(true);
+      expect(lesson.sources.length).toBeGreaterThan(0);
+      for (const source of lesson.sources) {
+        expect(new URL(source.url).protocol).toBe('https:');
+        expect(source.title.trim().length).toBeGreaterThan(0);
+      }
+      previous.add(lesson.id);
+    }
+  });
+
+  it('does not imply unreleased SAP and Salesforce tracks are executable', () => {
+    expect(tracks.find(track=>track.id==='odoo')?.lessonIds).toEqual(lessons.map(l=>l.id));
+    for (const id of ['sap','salesforce']) {
+      const track=tracks.find(t=>t.id===id);
+      expect(track?.status).toBe('planned');
+      expect(track?.lessonIds).toEqual([]);
+      expect(new URL(track!.officialResource.url).protocol).toBe('https:');
+    }
+  });
+
+  for (const lesson of lessons) {
+    it(lesson.id + ' is unfinished at start and its reference scenario satisfies every declared condition', () => {
+      let state: BusinessState = seedState(lesson);
+      const original = structuredClone(lesson.seed);
+      const initial = evaluate(state, lesson.criteria);
+      expect(initial.some(result=>!result.passed)).toBe(true);
+      const path = referenceActions[lesson.id];
+      expect(path?.length).toBeGreaterThan(0);
+      for (const action of path) {
+        expect(lesson.actions.includes(action.type), lesson.id+': reference action excluded from UI: '+action.type).toBe(true);
+        const old = state;
+        const snapshot = structuredClone(old);
+        const result = dispatch(state, action, lesson);
+        expect(result.ok, lesson.id+' '+JSON.stringify(action)+': '+result.message).toBe(true);
+        expect(old, 'dispatch mutated old state').toEqual(snapshot);
+        state = result.state;
+        expect(state.delivered).toBeLessThanOrEqual(state.quantity);
+        expect(state.stock).toBeGreaterThanOrEqual(0);
+        expect(state.reserved).toBeGreaterThanOrEqual(0);
+      }
+      const final = evaluate(state, lesson.criteria);
+      expect(final.filter(result=>!result.passed), JSON.stringify(final)).toEqual([]);
+      expect(lesson.seed,'seed was mutated').toEqual(original);
+      expect(seedState(lesson)).toEqual(original);
+    });
+  }
+});
