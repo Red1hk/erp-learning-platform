@@ -197,7 +197,7 @@
       <button class={[{'active': page==='progress'}]} onclick={()=>navigate('progress')}><Icon name="chart" size={18}/> My progress</button>
       <p class="nav-label tracks-heading">CURRICULUM</p>
       {#each lessons as l,i}
-        <button class="lesson-nav" class={[{'active': page==='lesson'&&l.id===lessonId}]} onclick={()=>selectLesson(l.id)} aria-label={'Open '+l.title}>
+        <button class={['lesson-nav', {'active': page==='lesson'&&l.id===lessonId}]} onclick={()=>selectLesson(l.id)} aria-label={'Open '+l.title}>
           <span class={['nav-number', {'done': isComplete(l)}]}>{#if isComplete(l)}<Icon name="check" size={13}/>{:else}{String(i+1).padStart(2,'0')}{/if}</span>
           <span>{displayTitle(l)}</span>
         </button>
