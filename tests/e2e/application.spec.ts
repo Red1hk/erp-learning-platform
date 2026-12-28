@@ -460,3 +460,29 @@ for(const id of ['reservation','backorder','invoice-payment']){
     await expect(page.getByText('Completed without revealed hints or solution.',{exact:true})).toBeVisible();
   });
 }
+
+test('quotation edits require saving or explicit discard; cancel email leaves draft untouched',async ({page})=>{
+  await openLesson(page,'quotation');
+  await salesRecord(page);
+  await fill(page,'quantity',50);
+  await expect(page.getByTestId('open-send')).toBeDisabled();
+  page.once('dialog',dialog=>dialog.dismiss());
+  await page.getByTestId('nav-apps').click();
+  await expect(page.getByTestId('field-quantity')).toHaveValue('50');
+  // Navigation with a deliberate discard restores only saved business data.
+  page.once('dialog',dialog=>dialog.accept());
+  await page.getByTestId('nav-apps').click();
+  await page.getByTestId('app-sales').click();
+  await page.getByTestId('record-quotation').click();
+  await expect(page.getByTestId('field-quantity')).toHaveValue('1');
+  await runAction(page,{type:'editQuote',quantity:50,unitPrice:120,discount:8});
+  await expect(state(page,'quoteTotal')).toContainText(/5[,.\s]?520/);
+  await page.getByTestId('open-send').click();
+  await expect(page.getByRole('dialog',{name:'Compose Email'})).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('dialog',{name:'Compose Email'})).not.toBeVisible();
+  await expect(state(page,'quoteStatus')).toContainText(/draft/i);
+  await action(page,'sendQuote');
+  await expect(state(page,'quoteStatus')).toContainText(/sent/i);
+  await actionCheck(page);
+});
