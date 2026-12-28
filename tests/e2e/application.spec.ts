@@ -17,11 +17,14 @@ test.beforeEach(async ({page,context})=>{
   const errors:string[]=[];
   uncaught.set(page,errors);
   page.on('pageerror',error=>errors.push(error.message));
+  page.on('console',message=>{
+    if(message.type()==='error' && /content security policy|CSP violation/i.test(message.text())) errors.push(message.text());
+  });
   await context.route('**/*', async route => {
     const url = new URL(route.request().url());
     if (url.protocol === 'http:' && url.origin === 'http://127.0.0.1:4173') return route.continue();
     if (url.protocol === 'data:' || url.protocol === 'blob:') return route.continue();
-    blocked.push(route.request().url()); 
+    blocked.push(route.request().url());
     await route.abort('blockedbyclient');
   });
   // No private or account data; every test starts with an independent browser context.
@@ -85,13 +88,16 @@ test('catalog, simulation trust, keyboard and guided quotation outcome', async (
   // A user can discover and launch the first lesson without a mouse.
   const first=page.getByTestId('lesson-quotation');
   await expect(first).toBeVisible();
+  const row=page.locator('article').filter({has:first});
+  await expect(row.getByText(/Salesperson.*No prerequisites/i)).toBeVisible();
+  await expect(row.getByText(/Documentation-checked.*20\.0/i)).toBeVisible();
   await first.focus();
   await expect(first).toBeFocused();
   await page.keyboard.press('Enter');
   await expect(page.getByRole('heading',{name:lesson('quotation').title,exact:true})).toBeVisible();
   await expect(page.getByText(/simulation/i).first()).toBeVisible();
   await expect(page.getByText(lesson('quotation').ticket,{exact:true})).toBeVisible();
-  await expect(page.getByText(/20\.0/).first()).toBeVisible();
+  await expect(page.getByText(/20\.0.*Revision 1.*Simulation.*Documentation-checked/)).toBeVisible();
   // The initial outcome is unfinished. Check actual domain state after normal sales flow.
   await expect(state(page,'quoteStatus')).toContainText(/draft/i);
   for(const step of referenceActions.quotation) await runAction(page,step);
@@ -177,6 +183,49 @@ test('technical lab reports incorrect rule, syntax failure, valid thresholds and
   await expect(editor).toHaveValue(starter);
 });
 
+test('custom Python policy previews actual outcomes without grading or modifying the mission record',async ({page})=>{
+  await openLesson(page,'discount-approval');
+  await page.getByRole('button',{name:'Technical lab',exact:true}).click();
+  const editor=page.getByRole('textbox',{name:'Python rule editor'});
+  const preview=page.getByRole('button',{name:'Preview policy',exact:true});
+  // Deliberately wrong starter demonstrates that expected and actual are independently computed.
+  await expect(page.getByTestId('policy-expected')).toHaveText('Approval required');
+  await preview.click();
+  await expect(page.getByTestId('policy-actual')).toHaveText('Allowed to confirm',{timeout:30000});
+  await expect(page.getByText(/Your rule changes the intended business outcome/)).toBeVisible();
+  await editor.fill('def requires_approval(discount, role, threshold):\n    return discount > threshold and role != "manager"\n');
+  await page.getByLabel('Quotation discount (%)',{exact:true}).fill('21');
+  await page.getByLabel('Approval threshold (%)',{exact:true}).fill('20');
+  await page.getByRole('combobox',{name:'Quotation role',exact:true}).selectOption('salesperson');
+  await preview.click();
+  await expect(page.getByTestId('policy-expected')).toHaveText('Approval required');
+  await expect(page.getByTestId('policy-actual')).toHaveText('Approval required',{timeout:30000});
+  await expect(page.getByText('Your rule matches the company policy.',{exact:true})).toBeVisible();
+  await page.getByRole('combobox',{name:'Quotation role',exact:true}).selectOption('manager');
+  await expect(page.getByTestId('policy-actual')).toHaveText('Not evaluated');
+  await preview.click();
+  await expect(page.getByTestId('policy-expected')).toHaveText('Allowed to confirm');
+  await expect(page.getByTestId('policy-actual')).toHaveText('Allowed to confirm',{timeout:30000});
+  await page.getByRole('combobox',{name:'Quotation role',exact:true}).selectOption('salesperson');
+  await page.getByLabel('Quotation discount (%)',{exact:true}).fill('20');
+  await preview.click();
+  await expect(page.getByTestId('policy-expected')).toHaveText('Allowed to confirm');
+  await expect(page.getByTestId('policy-actual')).toHaveText('Allowed to confirm',{timeout:30000});
+  // Preview never runs the six graded cases. Exporting the record proves the
+  // completion flag and functional seed are still untouched.
+  await expect(page.getByText('0/6 passed',{exact:true})).toBeVisible();
+  await navigateProgress(page);
+  const downloadPromise=page.waitForEvent('download');
+  await page.getByTestId('export-progress').click();
+  const filePath=await (await downloadPromise).path();
+  expect(filePath).toBeTruthy();
+  const progress=JSON.parse(await readFile(filePath!,'utf8'));
+  const record=progress.records.find((r:{lessonId:string,mode:string})=>r.lessonId==='discount-approval'&&r.mode==='technical');
+  expect(record).toBeTruthy();
+  expect(record.completed).toBe(false);
+  expect(record.state).toEqual(lesson('discount-approval').seed);
+});
+
 test('hints and solution reveal are optional and completion records assistance',async ({page})=>{
   await openLesson(page,'quotation');
   await page.getByTestId('check-work').click();
@@ -245,6 +294,14 @@ test('mobile layout does not overflow and can perform an action',async ({page})=
   await openLesson(page,'quotation');
   await expect(page.getByRole('heading',{name:lesson('quotation').title,exact:true})).toBeVisible();
   expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(392);
+  const shortcuts=page.getByRole('navigation',{name:'Mission shortcuts'});
+  await expect(shortcuts).toBeVisible();
+  await shortcuts.getByRole('button',{name:'Business record',exact:true}).click();
+  await expect(page.locator('#business-record')).toBeFocused();
+  await expect(page.getByRole('heading',{name:'Mosaic Offices',exact:true})).toBeInViewport();
   for(const step of referenceActions.quotation) await runAction(page,step);
-  await actionCheck(page);
+  await shortcuts.getByRole('button',{name:'Check results',exact:true}).click();
+  await expect(page.locator('#criteria-panel')).toBeFocused();
+  await expect(page.getByRole('heading',{name:'Success criteria',exact:true})).toBeInViewport();
+  await expect(page.getByText('Mission complete!',{exact:true})).toBeVisible();
 });
