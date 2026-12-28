@@ -39,6 +39,16 @@ describe('browser worker lifecycle',()=>{
     expect((await task.result).kind).toBe('cancelled')
     expect(w.terminate).toHaveBeenCalledTimes(1)
   })
+  it('accepts a validated independent quotation preview without changing the regular request',async()=>{
+    const preview={discount:21,threshold:20,role:'salesperson'} as const
+    const task=runPythonRule('code',100,preview)
+    expect(FakeWorker.created[0].postMessage).toHaveBeenCalledWith({code:'code',runtimeUrl:'https://example.github.io/erp-learning-platform/python/',preview})
+    task.cancel()
+    await task.result
+    const bad=runPythonRule('x',100,{discount:101,threshold:20,role:'manager'})
+    expect((await bad.result).kind).toBe('unsupported')
+    expect(FakeWorker.created).toHaveLength(1)
+  })
   it('reports errors and disposes of broken worker',async()=>{
     const task=runPythonRule('code')
     FakeWorker.created[0].onerror!()

@@ -1,13 +1,23 @@
 <script lang="ts">
   import { onDestroy } from 'svelte'
   import type { Lesson } from '../lib/contracts'
-  import { runPythonRule } from '../lib/pythonRunner'
-  import { ruleCases, starterCode, solutionCode, MAX_SOURCE } from '../lib/pythonRule'
+  import { runPythonRule, PYTHON_TIMEOUT_MS } from '../lib/pythonRunner'
+  import { ruleCases, starterCode, solutionCode, MAX_SOURCE, makePreviewCase } from '../lib/pythonRule'
   import type { PythonReport } from '../lib/pythonRule'
   let { lesson, oncomplete, onhint, onsolution }: { lesson:Lesson; oncomplete:()=>void; onhint?:()=>void; onsolution?:()=>void } = $props()
   let code = $state(starterCode)
   let report = $state<PythonReport | null>(null)
   let running = $state(false)
+  let previewRunning = $state(false)
+  let previewReport = $state<PythonReport | null>(null)
+  let previewDiscount = $state<number | undefined>(12)
+  let previewThreshold = $state<number | undefined>(10)
+  let previewRole = $state<'salesperson'|'manager'>('salesperson')
+  let previewCase = $derived(makePreviewCase({discount:previewDiscount, threshold:previewThreshold, role:previewRole}))
+  let previewResult = $derived(previewReport?.kind === 'results' ? previewReport.results[0] : null)
+  let busy = $derived(running || previewRunning)
+  const outcome = (approval:boolean)=>approval ? 'Approval required' : 'Allowed to confirm'
+  const errorTitles = {syntax:'Syntax error',unsupported:'Unsupported code',runtime:'Execution error',timeout:'Timeout',cancelled:'Cancelled'} as const
   let active = $state(false)
   let hintLevel = $state(0)
   let cancelRun: (()=>void) | undefined
@@ -34,6 +44,21 @@
     cancelRun = undefined
     if (output.kind === 'results' && output.results.length === ruleCases.length && output.results.every(r=>r.passed)) oncomplete()
   }
+  async function previewPolicy() {
+    if (!previewCase || busy) return
+    const generation = ++runGeneration
+    previewReport = null
+    previewRunning = true
+    const {result,cancel} = runPythonRule(code, PYTHON_TIMEOUT_MS, {
+      role:previewCase.role, discount:previewCase.discount, threshold:previewCase.threshold
+    })
+    cancelRun = cancel
+    const output = await result
+    if (generation !== runGeneration) return
+    previewReport = output
+    previewRunning = false
+    cancelRun = undefined
+  }
   function reset() {
     runGeneration++
     cancelRun?.()
@@ -42,12 +67,19 @@
     running = false
     active = false
     report = null
+    previewReport = null
+    previewRunning = false
+    previewDiscount = 12
+    previewThreshold = 10
+    previewRole = 'salesperson'
     hintLevel = 0
   }
   function edit() {
     report = null
+    previewReport = null
     active = false
   }
+  function editPreview() { previewReport = null }
   function cancel() { cancelRun?.() }
   onDestroy(()=>{runGeneration++; cancelRun?.()})
 </script>
@@ -70,12 +102,12 @@
     <div class="lab-editor">
       <div class="lab-file"><span aria-hidden="true">⌘</span> approval_rule.py <small>{code.length} / {MAX_SOURCE}</small></div>
       <label class="sr-only" for="rule-editor">Python rule editor</label>
-      <textarea id="rule-editor" aria-label="Python rule editor" rows="12" wrap="off" maxlength={MAX_SOURCE} spellcheck="false" autocapitalize="off" autocomplete="off" bind:value={code} disabled={running} oninput={edit}></textarea>
+      <textarea id="rule-editor" aria-label="Python rule editor" rows="12" wrap="off" maxlength={MAX_SOURCE} spellcheck="false" autocapitalize="off" autocomplete="off" bind:value={code} disabled={busy} oninput={edit}></textarea>
       <div class="lab-actions">
-        <button type="button" class="lab-run" onclick={run} disabled={running || !code.trim()}>
+        <button type="button" class="lab-run" onclick={run} disabled={busy || !code.trim()}>
           <span aria-hidden="true">▷</span> {running ? 'Running tests…' : 'Run tests'}
         </button>
-        {#if running}<button type="button" class="lab-secondary" onclick={cancel}>Cancel</button>{/if}
+        {#if busy}<button type="button" class="lab-secondary" onclick={cancel}>Cancel</button>{/if}
         <button type="button" class="lab-secondary" onclick={reset}>Reset code</button>
         <span class="lab-engine">Python/WebAssembly · no upload</span>
       </div>
@@ -105,13 +137,48 @@
         {:else if report?.kind === 'results'}
           <p class={{'status-pass':allPassed,'status-fail':!allPassed}}>{allPassed ? 'All 6 tests passed.' : `${passCount} of 6 tests passed. Review the expected and actual values, then try again.`}</p>
         {:else if report}
-          <p class="status-fail"><strong>{({syntax:'Syntax error',unsupported:'Unsupported code',runtime:'Execution error',timeout:'Timeout',cancelled:'Cancelled'} as const)[report.kind]}:</strong> {report.message}</p>
+          <p class="status-fail"><strong>{errorTitles[report.kind]}:</strong> {report.message}</p>
         {:else if !active}
           <p>Run the tests to see your results. All six must pass.</p>
         {/if}
       </div>
     </aside>
   </div>
+
+  <section class="policy-preview" aria-labelledby="preview-heading">
+    <div class="preview-head">
+      <div>
+        <h3 id="preview-heading">Preview policy on a quotation</h3>
+        <p>Try your rule on a different customer quotation. Only the educational discount policy is evaluated; the functional mission and six graded tests are unchanged.</p>
+      </div>
+      <span class="lab-chip">Independent preview</span>
+    </div>
+    <div class="preview-controls">
+      <label>Quotation discount (%)<input type="number" min="0" max="100" step="any" bind:value={previewDiscount} oninput={editPreview} disabled={busy}/></label>
+      <label>Approval threshold (%)<input type="number" min="0" max="100" step="any" bind:value={previewThreshold} oninput={editPreview} disabled={busy}/></label>
+      <label>Quotation role<select bind:value={previewRole} onchange={editPreview} disabled={busy}><option value="salesperson">Salesperson</option><option value="manager">Manager</option></select></label>
+      <button type="button" class="lab-run" disabled={busy || !previewCase || !code.trim()} onclick={previewPolicy}>{previewRunning ? 'Evaluating quotation…' : 'Preview policy'}</button>
+    </div>
+    <div class="preview-output" aria-live="polite">
+      {#if !previewCase}
+        <p class="status-fail">Enter both percentages between 0 and 100.</p>
+      {:else}
+        <div class="preview-comparison">
+          <div><span class="preview-label">Expected company policy</span><strong data-testid="policy-expected">{outcome(previewCase.expected)}</strong></div>
+          <div><span class="preview-label">Your deployed rule (preview)</span><strong data-testid="policy-actual" class={{'status-pass':previewResult?.passed,'status-fail':previewResult && !previewResult.passed}}>{previewResult ? (previewResult.actual==='True' ? outcome(true) : previewResult.actual==='False' ? outcome(false) : previewResult.actual) : 'Not evaluated'}</strong></div>
+        </div>
+        {#if previewRunning}
+          <p>Running the actual Python rule on this quotation…</p>
+        {:else if previewResult}
+          <p class={{'status-pass':previewResult.passed,'status-fail':!previewResult.passed}}>{previewResult.passed ? 'Your rule matches the company policy.' : previewResult.actual==='True' || previewResult.actual==='False' ? 'Your rule changes the intended business outcome. Review the conditions.' : 'Your rule did not produce a valid decision.'}</p>
+        {:else if previewReport && previewReport.kind !== 'results'}
+          <p class="status-fail"><strong>{errorTitles[previewReport.kind]}:</strong> {previewReport.message}</p>
+        {/if}
+        <p>{previewCase.role==='manager' ? 'A manager is exempt from further approval, whatever the discount.' : previewCase.expected ? 'The salesperson exceeds the configured threshold; approval is required before confirming.' : 'The salesperson is at or below the threshold; this rule permits confirmation.'}</p>
+        <p class="lab-note">Preview only: no quotation, stock, invoice or progress record is modified.</p>
+      {/if}
+    </div>
+  </section>
   <footer class="lab-bottom">
     <div class="lab-help">
       <h3>Need a hint?</h3>
@@ -172,5 +239,15 @@
   .lab-limits code{font-size:.77rem;color:#374d65}
   .lab-limits a{color:#315d8a;font-size:.78rem;text-decoration:underline}
   .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+  .policy-preview{margin-top:1rem;border:1px solid var(--lab-border);border-radius:.45rem;padding:1rem}
+  .preview-head{display:flex;justify-content:space-between;align-items:flex-start;gap:.7rem;margin-bottom:.75rem}.preview-head p{margin:0}
+  .preview-controls{display:grid;grid-template-columns:1fr 1fr 1fr auto;gap:.65rem;align-items:end}
+  .preview-controls label{font-size:.74rem;font-weight:650;color:var(--lab-text);display:grid;gap:.35rem;min-width:0}
+  .preview-controls input,.preview-controls select{font:inherit;color:var(--lab-text);width:100%;min-width:0;border:1px solid var(--lab-border);border-radius:.35rem;padding:.55rem;background:#fff;box-sizing:border-box}
+  .preview-output{margin-top:.8rem;padding:.7rem .85rem;background:#f5f8fb;border-radius:.35rem}
+  .preview-comparison{display:grid;grid-template-columns:1fr 1fr;gap:.8rem}
+  .preview-label{display:block;color:var(--lab-muted);font-size:.68rem;text-transform:uppercase;font-weight:750;letter-spacing:.035em;margin-bottom:.3rem}
+  .preview-comparison strong{font-size:.9rem;overflow-wrap:anywhere}
+  @media(max-width:600px){.preview-controls,.preview-comparison{grid-template-columns:1fr}.preview-head{flex-wrap:wrap}}
   @media(max-width:820px){.lab-grid,.lab-bottom{grid-template-columns:1fr}.technical-lab{padding:.75rem}.lab-top{flex-wrap:wrap}}
 </style>

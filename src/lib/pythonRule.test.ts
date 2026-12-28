@@ -1,12 +1,12 @@
 import { beforeAll, describe, expect, it } from 'vitest'
 import { loadPyodide } from 'pyodide'
 import type { PyodideInterface } from 'pyodide'
-import { PYTHON_HARNESS, ruleCases, solutionCode, starterCode } from './pythonRule'
+import { PYTHON_HARNESS, ruleCases, solutionCode, starterCode, makePreviewCase } from './pythonRule'
 import type { PythonReport } from './pythonRule'
 let py: PyodideInterface
 beforeAll(async()=>{py = await loadPyodide()}, 60_000)
-function run(code:string):PythonReport {
-  py.globals.set('__request_json', JSON.stringify({code,cases:ruleCases}))
+function run(code:string,cases=ruleCases):PythonReport {
+  py.globals.set('__request_json', JSON.stringify({code,cases}))
   try { return JSON.parse(py.runPython(PYTHON_HARNESS)) }
   finally { py.globals.delete('__request_json') }
 }
@@ -49,5 +49,28 @@ describe('real Python discount lab',()=>{
     const result=run('def requires_approval(discount, role, threshold):\n    return missing')
     expect(result.kind).toBe('results')
     if(result.kind==='results') expect(result.results.every(r=>!r.passed && r.actual.includes('NameError'))).toBe(true)
+  })
+})
+
+describe('quotation preview',()=>{
+  it('derives policy from validated custom percentages and role',()=>{
+    expect(makePreviewCase({discount:14.5, threshold:14, role:'salesperson'})?.expected).toBe(true)
+    expect(makePreviewCase({discount:14, threshold:14, role:'salesperson'})?.expected).toBe(false)
+    expect(makePreviewCase({discount:100, threshold:0, role:'manager'})?.expected).toBe(false)
+  })
+  it.each([null,{discount:-1,threshold:10,role:'manager'},
+    {discount:20,threshold:101,role:'salesperson'},{discount:NaN,threshold:10,role:'salesperson'},
+    {discount:"12",threshold:10,role:'salesperson'},{discount:12,threshold:10,role:'admin'}
+  ])('rejects malformed custom primitive record %s',x=>expect(makePreviewCase(x)).toBeNull())
+  it('runs learner code on an independent custom case, not the six graded cases',()=>{
+    const test=makePreviewCase({discount:21,threshold:20,role:'salesperson'})!
+    const wrong=run(starterCode,[test]), right=run(solutionCode,[test])
+    expect(wrong.kind).toBe('results')
+    expect(right.kind).toBe('results')
+    if(wrong.kind==='results' && right.kind==='results'){
+      expect(wrong.results).toHaveLength(1)
+      expect(wrong.results[0]).toMatchObject({actual:'False',expected:true,passed:false})
+      expect(right.results[0]).toMatchObject({actual:'True',expected:true,passed:true})
+    }
   })
 })
