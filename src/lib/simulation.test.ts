@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { Action, BusinessState, Criterion, Lesson, Role } from './contracts'
 import { dispatch, evaluate, quoteTotal, seedState } from './simulation'
+import { ruleCases } from './pythonRule'
 
 function base(overrides: Partial<BusinessState> = {}): BusinessState {
   return {
@@ -69,12 +70,38 @@ describe('quotation and approval', () => {
     state = role(state, 'salesperson')
     expect(apply(state, {type:'confirmQuote'}).quoteStatus).toBe('confirmed')
   })
-  it('does not bypass approval even when a manager directly confirms', () => {
-    const sent = apply(base({role:'manager'}), {type:'sendQuote'})
-    const request = apply(sent, {type:'confirmQuote'})
-    expect(request.quoteStatus).toBe('approval')
-    const approved = apply(request, {type:'approveDiscount'})
-    expect(apply(approved, {type:'confirmQuote'}).quoteStatus).toBe('confirmed')
+  it.each([10.01, 12, 100])('manager directly authorizes %s discount on a sent quotation without a second approval', discount => {
+    const sent = apply(base({role:'manager', discount}), {type:'sendQuote'})
+    const confirmed = apply(sent, {type:'confirmQuote'})
+    expect(confirmed.quoteStatus).toBe('confirmed')
+    expect(confirmed.history.at(-1)).toMatchObject({
+      action:'confirmQuote', role:'manager',
+      message:expect.stringContaining('Manager authorized'),
+    })
+    expect(confirmed.history.some(event => event.action === 'approveDiscount')).toBe(false)
+  })
+  it('manager cannot silently bypass an existing salesperson approval request', () => {
+    const sent = apply(base(), {type:'sendQuote'})
+    const requested = apply(sent, {type:'confirmQuote'})
+    expect(requested.quoteStatus).toBe('approval')
+    const pending = role(requested,'manager')
+    rejected(pending,{type:'confirmQuote'},/Record approval/)
+    const approved = apply(pending, {type:'approveDiscount'})
+    expect(approved.quoteStatus).toBe('approved')
+    const confirmed = apply(approved, {type:'confirmQuote'})
+    expect(confirmed.quoteStatus).toBe('confirmed')
+    expect(confirmed.history.some(event => event.action==='approveDiscount')).toBe(true)
+  })
+  it('manager confirming exactly at the threshold needs no additional authorization', () => {
+    const sent = apply(base({role:'manager', discount:10}), {type:'sendQuote'})
+    const confirmed = apply(sent, {type:'confirmQuote'})
+    expect(confirmed.quoteStatus).toBe('confirmed')
+    expect(confirmed.history.at(-1)?.message).not.toMatch(/Manager authorized/)
+  })
+  it.each(ruleCases)('matches the technical lab’s expected policy: $name', ({ discount, role, threshold, expected }) => {
+    const sent = apply(base({role, discount, threshold}), {type:'sendQuote'})
+    const next = apply(sent, {type:'confirmQuote'})
+    expect(next.quoteStatus).toBe(expected ? 'approval' : 'confirmed')
   })
   it('changes after approval invalidate approval and reset to draft', () => {
     let state = apply(base(), {type:'sendQuote'})
@@ -84,7 +111,8 @@ describe('quotation and approval', () => {
     const changed = apply(state, {type:'editQuote', quantity:51})
     expect(changed.quoteStatus).toBe('draft')
     rejected(changed, {type:'confirmQuote'}, /Send/)
-    const pending = apply(apply(changed, {type:'sendQuote'}), {type:'confirmQuote'})
+    const backToSales = role(changed, 'salesperson')
+    const pending = apply(apply(backToSales, {type:'sendQuote'}), {type:'confirmQuote'})
     expect(pending.quoteStatus).toBe('approval')
   })
   it('unchanged edit keeps status and history without duplicates', () => {
