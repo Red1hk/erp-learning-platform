@@ -178,17 +178,25 @@ export function dispatch(state: BusinessState, action: Action, lesson?: Lesson):
 
     case 'confirmQuote': {
       if (!roleAllowed(state, 'salesperson', 'manager')) return fail(state, 'Switch to Salesperson or Manager to confirm the quotation.')
-      if (state.quoteStatus === 'approval') return fail(state, 'This quotation is waiting for Manager approval. Switch roles to review it.')
+      if (state.quoteStatus === 'approval') {
+        return fail(state, state.role === 'manager'
+          ? 'Record approval of the pending discount request before confirming the order.'
+          : 'This quotation is waiting for Manager approval. Switch roles to review it.')
+      }
       if (state.quoteStatus !== 'sent' && state.quoteStatus !== 'approved') {
         return fail(state, state.quoteStatus === 'confirmed' ? 'The order is already confirmed.' : 'Send the draft quotation before confirming it.')
       }
-      if (state.quoteStatus !== 'approved' && cents(state.discount) > cents(state.threshold)) {
+      const overThreshold = cents(state.discount) > cents(state.threshold)
+      if (state.quoteStatus === 'sent' && overThreshold && state.role !== 'manager') {
         next.quoteStatus = 'approval'
         return done(state, next, action, `Approval requested: ${state.discount}% exceeds the exercise’s ${state.threshold}% discount threshold. A Manager must approve it before the order can be confirmed.`)
       }
       next.quoteStatus = 'confirmed'
       const stockAvailable = Math.min(state.stock, state.quantity)
-      return done(state, next, action, `Sales order confirmed. ${stockAvailable} of ${state.quantity} units are on hand. Reserve stock in the warehouse.`)
+      const managerAuthorization = state.quoteStatus === 'sent' && overThreshold && state.role === 'manager'
+        ? `Manager authorized the ${state.discount}% discount directly; no additional approval required. `
+        : ''
+      return done(state, next, action, `${managerAuthorization}Sales order confirmed. ${stockAvailable} of ${state.quantity} units are on hand. Reserve stock in the warehouse.`)
     }
 
     case 'approveDiscount': {

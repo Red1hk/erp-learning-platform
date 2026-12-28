@@ -128,7 +128,7 @@ const commonAssumptions = [
   'Atlas Seating and customer records are fictional; one currency (EUR), one tracked product, one warehouse, and no tax or shipping fee.',
   'Snapshots start at the expected handoff from the previous mission; each mission is independently resettable.',
 ]
-const pricingAssumption = 'The 10% discount threshold, role gate and approval statuses are Atlas Seating’s fictional customization, not standard Odoo behavior.'
+const pricingAssumption = 'The 10% discount threshold, role gate and approval statuses are Atlas Seating’s fictional customization, not standard Odoo behavior. A manager confirming a sent quotation directly may authorize a higher discount; a salesperson’s pending request must be explicitly approved.'
 const stockAssumption = 'Manual reservation and one-step stock moves are configured. On-hand includes reserved units; reserving does not move physical goods.'
 const paymentAssumption = 'To focus on complete delivered-quantity invoicing, one invoice is posted after full delivery and settlement is simplified; real Odoo may invoice partial deliveries or require bank reconciliation.'
 
@@ -193,7 +193,7 @@ export const lessons: Lesson[] = [
     minutes: 12,
     role: 'salesperson',
     prerequisites: ['quotation'],
-    businessContext: 'Mosaic Offices liked the first offer but requested a 12% discount. Atlas Seating’s fictional sales policy permits salespeople to confirm offers at discounts up to and including 10%. Larger discounts need a manager’s approval before final confirmation.',
+    businessContext: 'Mosaic Offices liked the first offer but requested a 12% discount. Atlas Seating’s fictional sales policy permits salespeople to confirm offers at discounts up to and including 10%. Larger discounts need manager authorization. A manager can directly authorize a sent quotation, but an existing salesperson request must be approved explicitly before final confirmation.',
     ticket: 'Revise the sent quotation to 12%, request confirmation, and obtain manager approval. Keep the 50-chair quantity and €120 unit price unchanged. Hand the approved quotation back to the salesperson without confirming it yet.',
     objective: 'Separate commercial negotiation, permission checks and a manager’s approval. Compare 8%, precisely 10%, and 12% against the policy threshold in the optional technical exercise.',
     seed: snapshot({ quantity: 50, discount: 8, quoteStatus: 'sent', notes: ['Sales ticket AS-002 — revised discount requested after the first quote.'] }, firstQuote),
