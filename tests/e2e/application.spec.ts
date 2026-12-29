@@ -174,7 +174,9 @@ test('catalog, simulation trust, keyboard and guided quotation outcome', async (
   const first=page.getByTestId('lesson-quotation');
   await expect(first).toBeVisible();
   const row=page.locator('article').filter({has:first});
-  await expect(row.getByText(/Salesperson.*No prerequisites/i)).toBeVisible();
+  await expect(row.getByText(/Salesperson/i)).toBeVisible();
+  // CRM is now listed as a recommended prerequisite; direct module practice is still possible.
+  await expect(row.getByText(/After.*(?:CRM|opportunity)/i)).toBeVisible();
   await expect(row.getByText(/Documentation-checked.*20\.0/i)).toBeVisible();
   await first.focus();
   await expect(first).toBeFocused();
@@ -637,14 +639,7 @@ test('final full ERP assessment uses CRM, Sales, Inventory, Purchase, receipts a
   // An incoming receipt is unavailable or rejected until a purchase order is confirmed.
   await openApp(page,'inventory');
   await openMenu(page,'operations','receipts');
-  if(await page.getByTestId('record-receipt').isVisible()){
-    await page.getByTestId('record-receipt').click();
-    if(await page.getByTestId('action-replenish').isEnabled()){
-      await fill(page,'replenishment',18);
-      await action(page,'replenish');
-      await expect(feedback(page)).toContainText(/purchase|confirm|order/i);
-    }
-  }
+  await expect(page.getByTestId('record-receipt')).toHaveCount(0);
   await deliveryRecord(page);
   await expect(state(page,'stock')).toHaveText('12');
   await action(page,'reserveStock');
