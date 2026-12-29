@@ -3,6 +3,7 @@ import { mkdir, readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { lessons, referenceActions } from '../../src/content/lessons';
 import { localizedLessons } from '../../src/content/lessons-fr';
+import { codingTickets } from '../../src/content/coding-tickets';
 import type { Action, Role } from '../../src/lib/contracts';
 
 const lesson = (id: string) => {
@@ -173,6 +174,12 @@ async function navigateProgress(page:Page){
   await page.getByRole('button',{name:'My progress',exact:true}).first().click();
   await expect(page.getByRole('heading',{name:'My progress',exact:true})).toBeVisible();
 }
+async function enterFunctional(page:Page){
+  await page.getByTestId('portal-nav-odoo').click();
+  await expect(page).toHaveURL(/#\/odoo$/);
+  await page.getByTestId('start-functional').click();
+  await expect(page).toHaveURL(/#\/catalog$/);
+}
 async function navigateCatalog(page:Page){
   if(await page.getByTestId('nav-odoo-catalog').isVisible()){
     await page.getByTestId('nav-odoo-catalog').click();
@@ -182,6 +189,9 @@ async function navigateCatalog(page:Page){
   } else {
     await page.getByRole('button',{name:'ERP Lab home',exact:true}).click();
   }
+  // The general Odoo entry point now opens the two dedicated paths.
+  if (new URL(page.url()).hash==='#/odoo' || await page.getByTestId('start-functional').isVisible()) await page.getByTestId('start-functional').click();
+  await expect(page).toHaveURL(/#\/catalog$/);
   await expect(page.getByRole('heading',{name:'Learning paths',exact:true})).toBeVisible();
 }
 
@@ -832,17 +842,32 @@ test('welcome portal presents three distinct platform cards and keyboard-accessi
   await page.getByTestId('carousel-prev').click();
   await expect(slide).toHaveText(first);
   await capture(page,'portal-home-light');
+  // Exactly one primary start action and no duplicate platform library or learning-loop content.
+  await expect(page.getByTestId('portal-nav-odoo')).toContainText('Start learning');
+  await expect(page.locator('.portal-hero-actions button')).toHaveCount(1);
+  await expect(page.locator('main > section')).toHaveCount(1);
   await page.getByTestId('portal-nav-odoo').click();
+  await expect(page).toHaveURL(/#\/odoo$/);
+  const functional=page.getByTestId('start-functional');
+  const coding=page.getByTestId('start-coding');
+  await expect(functional).toBeVisible();
+  await expect(coding).toBeVisible();
+  await expect(page.getByTestId('functional-path')).toContainText(/functional/i);
+  await expect(page.getByTestId('coding-path')).toContainText(/coding/i);
+  const size=[await page.getByTestId('functional-path').boundingBox(),await page.getByTestId('coding-path').boundingBox()];
+  expect(size.every(box=>box && box.width>200 && box.height>125),'both modes are substantial distinct choices').toBe(true);
+  await capture(page,'odoo-learning-paths');
+  await coding.click();
+  await expect(page).toHaveURL(/#\/odoo\/coding$/);
+  await expect(page.locator('[data-testid^="coding-ticket-"]')).toHaveCount(codingTickets.length);
+  await expect(page.getByTestId('lesson-crm-opportunity')).toHaveCount(0);
+  await page.goto('./#/odoo');
+  await functional.click();
   await expect(page).toHaveURL(/#\/catalog$/);
   await expect(page.getByTestId('lesson-crm-opportunity')).toBeVisible();
+  await expect(page.locator('[data-testid^="coding-ticket-"]')).toHaveCount(0);
   await expect(page.getByTestId('portal-home')).toHaveCount(0);
   await expect(page.getByTestId('platform-card-sap')).toHaveCount(0);
-  // The library card is a second usable entry point, not decorative.
-  await page.getByTestId('nav-portal').click();
-  await expect(page.getByTestId('portal-home')).toBeVisible();
-  await cards[0].getByRole('button',{name:/Open course/i}).click();
-  await expect(page).toHaveURL(/#\/catalog$/);
-  await expect(page.getByTestId('lesson-crm-opportunity')).toBeVisible();
 });
 
 test('French and dark preferences persist across reload and apply to the Odoo workspace',async ({page})=>{
@@ -865,7 +890,7 @@ test('French and dark preferences persist across reload and apply to the Odoo wo
   await expect(page.locator('html')).toHaveAttribute('lang','fr');
   await expect.poll(()=>root.evaluate(node=>Boolean(node.closest('[data-theme="dark"]'))||node.querySelector('[data-theme="dark"]')!==null)).toBe(true);
   await capture(page,'portal-home-dark-fr');
-  await page.getByTestId('portal-nav-odoo').click();
+  await enterFunctional(page);
   const fr=localizedLessons('fr').find(item=>item.id==='quotation')!;
   const en=lesson('quotation');
   expect(fr.title).not.toBe(en.title);
@@ -900,27 +925,54 @@ test('French and dark preferences persist across reload and apply to the Odoo wo
   await expect(state(page,'quoteTotal')).toContainText(/5[,.\s]?520/);
 });
 
-test('portal guide offers separate expandable learning bricks and legacy help route',async ({page})=>{
+// WCAG relative luminance for computed CSS rgb()/rgba() colors.
+function luminance(color:string){
+  const rgb=color.match(/[\d.]+/g)?.slice(0,3).map(Number);
+  if(!rgb || rgb.length!==3) throw new Error('Unrecognised color: '+color);
+  const [r,g,b]=rgb.map(n=>{const x=n/255;return x<=0.04045?x/12.92:((x+0.055)/1.055)**2.4});
+  return 0.2126*r+0.7152*g+0.0722*b;
+}
+test('portal guide presents annotated control-focused callouts, topic navigation and legacy help route',async ({page})=>{
   await openPortalHome(page);
   await page.getByTestId('portal-nav-guide').click();
   await expect(page).toHaveURL(/#\/guide$/);
   const guide=page.getByTestId('portal-guide');
   await expect(guide).toBeVisible();
   await expect(page.getByTestId('portal-home')).toHaveCount(0);
-  for(const section of ['getting-started','practice','odoo-modules']){
+  for(const section of ['getting-started','practice','odoo-modules','coding']){
     await expect(page.getByTestId('guide-section-'+section)).toBeVisible();
   }
-  for(const brick of ['choose-platform','preferences','progress-data','request','workspace','evaluate','technical','crm','sales','purchase','inventory','accounting','capstone']){
+  for(const brick of ['choose-platform','preferences','progress-data','request','workspace','evaluate','technical','crm','sales','purchase','inventory','accounting','capstone','code-reproduce','code-test','code-deploy']){
     await expect(page.getByTestId('guide-brick-'+brick)).toHaveCount(1);
   }
+  const topic=page.getByTestId('guide-current-topic');
+  const callout=page.getByTestId('guide-callout');
+  const highlight=page.getByTestId('guide-highlight');
   const gettingStarted=page.getByTestId('guide-brick-choose-platform');
-  await expect(gettingStarted).not.toHaveAttribute('open','');
-  await gettingStarted.locator('summary').focus();
+  await gettingStarted.focus();
   await page.keyboard.press('Enter');
-  await expect(gettingStarted).toHaveAttribute('open','');
-  await expect(gettingStarted.locator('ol li').first()).toBeVisible();
-  await gettingStarted.locator('summary').click();
-  await expect(gettingStarted).not.toHaveAttribute('open','');
+  await expect(topic).toContainText(/choose/i);
+  await expect(callout).toBeVisible();
+  await expect(highlight).toBeVisible();
+  const explanation=(await callout.textContent()??'').trim();
+  expect(explanation.length).toBeGreaterThan(15);
+  expect(explanation.length).toBeLessThan(420);
+  const colors=await callout.evaluate(node=>({ink:getComputedStyle(node).color,background:getComputedStyle(node).backgroundColor}));
+  const [r,g,b]=colors.background.match(/[\d.]+/g)!.slice(0,3).map(Number);
+  expect(g).toBeGreaterThan(r);
+  expect(b).toBeGreaterThan(r);
+  expect(luminance(colors.ink)).toBeLessThan(0.15);
+  const l1=luminance(colors.ink),l2=luminance(colors.background);
+  expect((Math.max(l1,l2)+0.05)/(Math.min(l1,l2)+0.05)).toBeGreaterThanOrEqual(4.5);
+  const first=await topic.textContent();
+  await page.getByTestId('guide-next').click();
+  await expect(topic).not.toHaveText(first!);
+  await expect(callout).not.toHaveText(explanation);
+  await page.getByTestId('guide-prev').click();
+  await expect(topic).toHaveText(first!);
+  await page.getByTestId('guide-brick-crm').click();
+  await expect(topic).toContainText(/crm/i);
+  await expect(highlight).toBeVisible();
   await page.goto('./#/about');
   await expect(guide).toBeVisible();
   await capture(page,'portal-guide');
@@ -928,7 +980,7 @@ test('portal guide offers separate expandable learning bricks and legacy help ro
 
 test('progress is a distinct portal destination and still exports functional business history',async ({page})=>{
   await openPortalHome(page);
-  await page.getByTestId('portal-nav-odoo').click();
+  await enterFunctional(page);
   await openLesson(page,'quotation');
   for (const step of referenceActions.quotation) await runAction(page,step);
   await actionCheck(page);
@@ -939,6 +991,7 @@ test('progress is a distinct portal destination and still exports functional bus
   await expect(page.locator('.odoo-learning')).toHaveCount(0);
   await expect(page.getByRole('heading',{name:'Mission history'})).toBeVisible();
   await expect(page.getByRole('progressbar',{name:'Overall progress'})).toHaveAttribute('value','1');
+  await expect(page.getByTestId('portal-coding-progress')).toBeVisible();
   const downloadPromise=page.waitForEvent('download');
   await page.getByTestId('export-progress').click();
   const path=await (await downloadPromise).path();
@@ -948,7 +1001,7 @@ test('progress is a distinct portal destination and still exports functional bus
   await capture(page,'portal-progress');
   await page.getByTestId('portal-nav-home').click();
   await expect(page.getByTestId('portal-home')).toBeVisible();
-  await page.getByTestId('portal-nav-odoo').click();
+  await enterFunctional(page);
   await expect(page.getByTestId('lesson-quotation')).toBeVisible();
   await openLesson(page,'quotation');
   await expect(page.getByText('Mission complete!',{exact:true})).toBeVisible();
@@ -969,7 +1022,164 @@ test('mobile portal home, guide and Odoo catalog stay within the viewport',async
   expect(await width()).toBeLessThanOrEqual(392);
   await capture(page,'portal-mobile-guide');
   await page.getByTestId('portal-nav-home').click();
-  await page.getByTestId('portal-nav-odoo').click();
+  await enterFunctional(page);
   await expect(page.getByTestId('lesson-crm-opportunity')).toBeVisible();
   expect(await width()).toBeLessThanOrEqual(392);
+});
+
+// The new technical lessons must execute actual learner code in local Pyodide,
+// not simply show a success badge or alter any functional mission record.
+type CodingTicket = (typeof codingTickets)[number];
+function codingTicket(id:string):CodingTicket{
+  const item=codingTickets.find(ticket=>ticket.id===id);
+  if(!item) throw new Error('Missing coding ticket '+id);
+  return item;
+}
+async function openCoding(page:Page,id:string){
+  await page.goto('./#/odoo/coding');
+  await expect(page.getByTestId('coding-catalog')).toBeVisible();
+  await page.getByTestId('coding-ticket-'+id).getByRole('button',{name:'Open ticket',exact:true}).click();
+  await expect(page.getByTestId('coding-workbench')).toBeVisible();
+  await expect(page).toHaveURL(new RegExp('#/odoo/coding/'+id+'$'));
+}
+function codingControl(page:Page,name:string){return page.getByTestId('coding-'+name);}
+async function codingRecordMatches(page:Page,ticket:CodingTicket,id:string,output:boolean){
+  const record=codingControl(page,'record');
+  await expect(record).toHaveAttribute('data-allowed',String(output),{timeout:35000});
+  await expect(codingControl(page,'record-status')).toHaveText(ticket.outcomeLabels[output?'true':'false'].en,{timeout:35000});
+  if(ticket.id==='sales-discount'){
+    await expect(record).toHaveAttribute('data-confirmed',String(output));
+    await expect(record).toHaveAttribute('data-delivery-demand',output?'10':'0');
+    await expect(record).toHaveAttribute('data-delivery-count',output?'1':'0');
+  }
+}
+async function reproduceAndReset(page:Page,ticket:CodingTicket){
+  const failing=ticket.cases.find(c=>c.id===ticket.reproduceCaseId)!;
+  await expect(codingControl(page,'deploy')).toBeDisabled();
+  await expect(codingControl(page,'case')).toHaveValue(ticket.reproduceCaseId);
+  await codingControl(page,'reproduce').click();
+  // The starter demonstrably produces the opposite of the expected business outcome.
+  await codingRecordMatches(page,ticket,failing.id,!failing.expected);
+  await codingControl(page,'reset').click();
+  await expect(codingControl(page,'record-status')).toHaveText(ticket.initialStatus.en);
+  if(ticket.id==='sales-discount'){
+    await expect(codingControl(page,'record')).toHaveAttribute('data-delivery-demand','0');
+    await expect(codingControl(page,'record')).toHaveAttribute('data-delivery-count','0');
+  }
+}
+async function solveCoding(page:Page,ticket:CodingTicket){
+  await codingControl(page,'editor').fill(ticket.solutionCode);
+  await codingControl(page,'run-tests').click();
+  await expect(codingControl(page,'test-result')).toBeVisible({timeout:35000});
+  for(const c of ticket.cases){
+    const row=codingControl(page,'test-case-'+c.id);
+    await expect(row).toBeVisible({timeout:35000});
+    await expect(row).toHaveAttribute('data-passed','true');
+    await expect(row).toContainText(c.label.en);
+  }
+  await expect(codingControl(page,'deploy')).toBeEnabled({timeout:35000});
+  await codingControl(page,'deploy').click();
+  await expect(codingControl(page,'retest')).toBeEnabled();
+}
+async function replayCoding(page:Page,ticket:CodingTicket,id:string){
+  const c=ticket.cases.find(c=>c.id===id)!;
+  await codingControl(page,'case').selectOption(id);
+  await codingControl(page,'retest').click();
+  await codingRecordMatches(page,ticket,id,c.expected);
+}
+
+test('Sales coding ticket reproduces, rejects a bad fix, deploys real Python and retests actual quotation outcomes',async ({page})=>{
+  // Each Pyodide evaluation initializes a fresh isolated local worker; multiple
+  // sequential evaluations need a cumulative allowance, not a looser worker bound.
+  test.setTimeout(240000);
+  await openLesson(page,'quotation');
+  for (const step of referenceActions.quotation) await runAction(page,step);
+  await actionCheck(page);
+  await openCoding(page,'sales-discount');
+  const ticket=codingTicket('sales-discount');
+  await expect(page.getByText(ticket.title.en,{exact:true})).toBeVisible();
+  await expect(page.getByText(ticket.brief.en,{exact:true})).toBeVisible();
+  await expect(codingControl(page,'editor')).toHaveValue(ticket.starterCode);
+  await reproduceAndReset(page,ticket);
+  // A blanket prohibition is not a fix and must never deploy.
+  await codingControl(page,'editor').fill('def can_confirm(discount, role, threshold):\n    return False\n');
+  await codingControl(page,'run-tests').click();
+  await expect(codingControl(page,'test-case-standard')).toHaveAttribute('data-passed','false',{timeout:35000});
+  await expect(codingControl(page,'test-case-excess-salesperson')).toHaveAttribute('data-passed','true');
+  await expect(codingControl(page,'deploy')).toBeDisabled();
+  await solveCoding(page,ticket);
+  // Failed reproduction is actually fixed in the same document view.
+  await replayCoding(page,ticket,'excess-salesperson');
+  await expect(codingControl(page,'complete')).not.toBeVisible();
+  // Both accepted and rejected samples are essential; 20% is inclusive and the
+  // manager exception produces precisely one delivery demand for the ten chairs.
+  await replayCoding(page,ticket,'standard');
+  await expect(codingControl(page,'complete')).toBeVisible();
+  await replayCoding(page,ticket,'boundary');
+  await replayCoding(page,ticket,'manager-exception');
+  await codingControl(page,'retest').click();
+  await codingRecordMatches(page,ticket,'manager-exception',true);
+  await capture(page,'coding-sales-deployed');
+  // An unsaved code edit cannot use the approval for the previous source.
+  await codingControl(page,'editor').fill(ticket.starterCode);
+  await expect(codingControl(page,'deploy')).toBeDisabled();
+  await expect(codingControl(page,'retest')).toBeDisabled();
+  await page.goto('./#/progress');
+  await expect(page.getByTestId('portal-coding-progress')).toBeVisible();
+  await expect(page.getByTestId('portal-coding-progress')).toContainText(/1\s*\/\s*5/);
+  await expect(page.getByRole('progressbar',{name:'Overall progress'})).toHaveAttribute('value','1');
+  const dl=page.waitForEvent('download');
+  await page.getByTestId('export-progress').click();
+  const exported=JSON.parse(await readFile((await (await dl).path())!,'utf8'));
+  // The previous functional quotation remains completed, with its original
+  // state; technical case runs have created no functional progress records.
+  expect(exported.records).toHaveLength(1);
+  expect(exported.records[0]).toMatchObject({lessonId:'quotation',completed:true,state:{quoteStatus:'sent'}});
+  await page.reload();
+  await expect(page.getByTestId('portal-coding-progress')).toContainText(/1\s*\/\s*5/);
+  await page.goto('./#/catalog');
+  await openLesson(page,'quotation');
+  await salesRecord(page);
+  await expect(state(page,'quoteStatus')).toContainText(/sent/i);
+  await expect(page.getByTestId('lesson-completed')).toBeVisible();
+});
+
+for(const id of ['crm-required','purchase-minimum','inventory-low-stock','accounting-overdue']){
+  test('Coding '+id+' reproduces the bug, tests actual code, deploys and retests opposite business outcomes',async ({page})=>{
+    test.setTimeout(150000);
+    const ticket=codingTicket(id);
+    await openCoding(page,id);
+    await reproduceAndReset(page,ticket);
+    await solveCoding(page,ticket);
+    const failing=ticket.cases.find(c=>c.id===ticket.reproduceCaseId)!;
+    await replayCoding(page,ticket,failing.id);
+    await expect(codingControl(page,'complete')).not.toBeVisible();
+    const opposite=ticket.cases.find(c=>c.expected!==failing.expected)!;
+    await replayCoding(page,ticket,opposite.id);
+    await expect(codingControl(page,'complete')).toBeVisible();
+    await capture(page,'coding-'+id);
+  });
+}
+
+test('coding catalogue and workbench keep language, dark theme and responsive layout distinct from functional training',async ({page})=>{
+  await page.setViewportSize({width:390,height:844});
+  await openPortalHome(page);
+  await page.getByTestId('language-select').selectOption('fr');
+  await page.getByTestId('theme-toggle').click();
+  await page.getByTestId('portal-nav-odoo').click();
+  await expect(page.getByTestId('odoo-path-selector')).toBeVisible();
+  await expect(page.getByTestId('functional-path')).toContainText(/fonctionnel/i);
+  await page.getByTestId('start-coding').click();
+  await expect(page.getByTestId('coding-catalog')).toBeVisible();
+  const ticket=codingTicket('sales-discount');
+  const card=page.getByTestId('coding-ticket-'+ticket.id);
+  await expect(card).toContainText(ticket.title.fr);
+  await card.getByRole('button').click();
+  await expect(page.getByTestId('coding-workbench')).toBeVisible();
+  await expect(page.locator('html')).toHaveAttribute('lang','fr');
+  await expect(page.locator('html')).toHaveAttribute('data-theme','dark');
+  await expect(page.getByText(ticket.brief.fr,{exact:true})).toBeVisible();
+  await expect(codingControl(page,'editor')).toHaveValue(ticket.starterCode);
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(392);
+  await capture(page,'coding-mobile-dark-fr');
 });
