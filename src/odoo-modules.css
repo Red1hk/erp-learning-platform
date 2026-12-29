@@ -90,3 +90,113 @@
   .erp-desktop .erp-training-bar .erp-lesson-shortcuts { flex:1 1 100%; justify-content:space-between; padding-top:3px; border-top:1px solid #e5dfe5; }
   .erp-desktop .erp-mobile-instructions { display:inline-flex; }
 }
+
+/* The learning portal is a separate visual system. These controls belong to
+   the slim training strip (not to the simulated ERP navigation). */
+.erp-desktop .erp-path-links {flex-wrap:wrap}
+.erp-desktop .erp-portal-controls {gap:5px;flex-wrap:wrap}
+.erp-desktop .erp-preference {
+  background:#fff;border:1px solid #ded7df;border-radius:3px;
+  padding:3px 5px;min-height:26px;color:var(--erp-plum);
+  font:inherit;font-size:11px;cursor:pointer
+}
+.erp-desktop .erp-preference:focus-visible {outline:2px solid var(--erp-teal);outline-offset:2px}
+.erp-desktop .erp-menu-items button {white-space:normal}
+.erp-desktop .erp-smart-row {flex-wrap:wrap;gap:3px}
+.erp-desktop .erp-smart-row button+button {margin-left:0}
+.erp-desktop .erp-statusbar {overflow-x:auto;scrollbar-width:thin}
+.erp-desktop .erp-statusbar span {flex:0 0 auto}
+@media(max-width:1000px) {
+  .erp-desktop .erp-sandbox-label {display:none}
+}
+@media(max-width:620px) {
+  .erp-desktop .erp-portal-controls {margin-left:auto;gap:2px}
+  .erp-desktop .erp-portal-controls button {font-size:10px}
+  .erp-desktop .erp-portal-controls button svg {display:none}
+  .erp-desktop .erp-preference {font-size:10px;padding:2px 3px;min-height:24px}
+}
+
+/* Odoo retains the familiar purple/teal accent family in night mode. Semantic
+   palette keeps documents, cards, inputs and controls distinct; status colors
+   stay meaningful, and native dialogs are included. */
+[data-theme="dark"] .odoo-learning,
+[data-theme="dark"] .erp-desktop {
+  --erp-plum:#78506c;
+  --erp-plum-dark:#68425f;
+  --erp-teal:#7bc8c6;
+  --erp-border:#45464d;
+  --erp-muted:#aeb6c0;
+  --erp-bg:#202126;
+  --erp-surface:#27292f;
+  --erp-layer:#30323a;
+  --erp-focus:#3c4149;
+  --erp-fg:#e7e9ed;
+  --erp-subtle:#bac1cb;
+  --erp-plum-ink:#e6bcd9;
+  --erp-accent-muted:#493647;
+  color:var(--erp-fg);background:var(--erp-bg);color-scheme:dark;
+}
+[data-theme="dark"] .erp-desktop .erp-navbar {background:#583c50;color:white;box-shadow:0 1px 2px #1118}
+[data-theme="dark"] .erp-desktop :is(.erp-menu-items,.erp-role select option,.erp-navbar .erp-menu-items button) {background:var(--erp-layer);color:var(--erp-fg);border-color:var(--erp-border)}
+[data-theme="dark"] .erp-desktop .erp-navbar .erp-menu-items button:hover {background:var(--erp-focus);color:var(--erp-plum-ink)}
+[data-theme="dark"] .erp-desktop .erp-training-bar {background:#28232a;color:var(--erp-subtle);border-color:var(--erp-border)}
+[data-theme="dark"] .erp-desktop .erp-training-bar button {color:var(--erp-plum-ink)}
+[data-theme="dark"] .erp-desktop :is(.erp-training-divider,.erp-sandbox-label,.erp-lesson-shortcuts span) {color:var(--erp-subtle)}
+[data-theme="dark"] .erp-desktop .erp-training-divider {background:var(--erp-border)}
+[data-theme="dark"] .erp-desktop .erp-preference {background:var(--erp-layer);color:var(--erp-fg);border-color:var(--erp-border)}
+[data-theme="dark"] .erp-desktop .erp-surface {background:var(--erp-bg)}
+[data-theme="dark"] .erp-desktop :is(.erp-control,.erp-actionbar,.erp-document,.erp-list-table,.erp-kanban-card,.erp-operation,.purchase-overview,.erp-modal) {
+  background:var(--erp-surface);color:var(--erp-fg);border-color:var(--erp-border)
+}
+[data-theme="dark"] .erp-desktop :is(.erp-search,.erp-search input,.erp-view-switch button) {
+  background:var(--erp-layer);color:var(--erp-subtle);border-color:var(--erp-border)
+}
+[data-theme="dark"] .erp-desktop .erp-search input {color:var(--erp-fg)}
+[data-theme="dark"] .erp-desktop .erp-search button {color:var(--erp-subtle)}
+[data-theme="dark"] .erp-desktop .erp-view-switch button[aria-pressed="true"] {
+  color:var(--erp-teal);background:#233e3f;border-color:var(--erp-teal)
+}
+[data-theme="dark"] .erp-desktop :is(.erp-list-tail,.erp-empty,.erp-empty h3,.erp-kanban h3 span,.erp-kanban-card small,.erp-operation span,.erp-breadcrumb,.erp-pagination,.erp-transfer-note,.erp-list-note,.erp-doc-heading>span:first-child,.erp-smart-row button,.erp-inventory-summary>div,.erp-chatter,.erp-chatter-title span,.erp-chatter-title,.crm-pipeline-filter,.crm-pipeline header>div:first-child span,.crm-opportunity-card footer,.crm-revenue,.crm-record-note,.purchase-overview>div) {color:var(--erp-subtle)}
+[data-theme="dark"] .erp-desktop :is(.erp-list-table th,.erp-line-grid th,.erp-list-note,.erp-smart-row button,.crm-pipeline-filter) {
+  background:var(--erp-layer);border-color:var(--erp-border)
+}
+[data-theme="dark"] .erp-desktop :is(.erp-list-table th,.erp-line-grid th) {color:var(--erp-fg)}
+[data-theme="dark"] .erp-desktop :is(.erp-list-table td,.erp-line-grid td,.erp-chatter-title,.crm-revenue,.crm-opportunity-card footer,.crm-pipeline>section,.purchase-overview>div) {border-color:var(--erp-border)}
+[data-theme="dark"] .erp-desktop .erp-list-table tbody tr:hover {background:var(--erp-layer)}
+[data-theme="dark"] .erp-desktop :is(.erp-kanban-card strong,.erp-operation h3,.erp-record-link,.erp-smart-row button strong,.erp-breadcrumb button) {color:var(--erp-teal)}
+[data-theme="dark"] .erp-desktop .erp-kanban-card:hover {background:var(--erp-layer);border-color:#717581}
+[data-theme="dark"] .erp-desktop :is(.erp-doc-heading h1,.erp-sheet-fields span,.erp-sheet-fields strong,.erp-line-grid td:first-child,.erp-breadcrumb strong,.erp-inventory-summary strong,.erp-amounts,.erp-amounts .erp-total,.crm-pipeline header>div:first-child,.crm-revenue strong,.purchase-overview strong) {
+  color:var(--erp-fg)
+}
+[data-theme="dark"] .erp-desktop :is(.erp-sheet-fields input,.erp-line-grid input,.erp-dialog-field input) {
+  background:var(--erp-layer);color:var(--erp-fg);border-color:#747983
+}
+[data-theme="dark"] .erp-desktop :is(.erp-sheet-fields input,.erp-line-grid input,.erp-dialog-field input):focus {border-color:var(--erp-teal)}
+[data-theme="dark"] .erp-desktop .erp-smart-row button:hover {background:#293f40;color:var(--erp-teal)}
+[data-theme="dark"] .erp-desktop :is(.erp-btn.outline,.erp-statusbar span) {background:var(--erp-layer);color:var(--erp-fg);border-color:var(--erp-border)}
+[data-theme="dark"] .erp-desktop .erp-btn.outline:hover {background:var(--erp-focus)}
+[data-theme="dark"] .erp-desktop .erp-btn.ghost:hover {background:#293f40}
+[data-theme="dark"] .erp-desktop :is(.erp-statusbar,.erp-statusbar span+span,.erp-statusbar span:not(:last-child)::after,.erp-amounts .erp-total) {border-color:var(--erp-border)}
+[data-theme="dark"] .erp-desktop .erp-statusbar span.current {background:var(--erp-accent-muted);color:var(--erp-plum-ink)}
+[data-theme="dark"] .erp-desktop :is(.erp-tabs>button,.erp-tabs>span) {background:var(--erp-surface);color:var(--erp-subtle)}
+[data-theme="dark"] .erp-desktop .erp-tabs>.active {background:var(--erp-surface);color:var(--erp-fg);border-color:var(--erp-border);border-top-color:var(--erp-plum-ink);border-bottom-color:var(--erp-surface)}
+[data-theme="dark"] .erp-desktop .erp-amounts .erp-unsaved,
+[data-theme="dark"] .erp-desktop .erp-backorder-tag {color:#edca84}
+[data-theme="dark"] .erp-desktop .erp-note {background:#443a28;color:#f1d89f}
+[data-theme="dark"] .erp-desktop .erp-chatter-avatar {background:#5c4660;color:#f1d6ee}
+[data-theme="dark"] .erp-desktop .odoo-badge {background:#40434d;color:#d5d9e2}
+[data-theme="dark"] .erp-desktop .odoo-badge.ok {background:#24463e;color:#a5e6cc}
+[data-theme="dark"] .erp-desktop .odoo-badge.warn {background:#594326;color:#ffe0a3}
+[data-theme="dark"] .erp-desktop .erp-alert.success {background:#24463b;color:#b3f0d3;border-color:#39725c}
+[data-theme="dark"] .erp-desktop .erp-alert.error {background:#502d2d;color:#ffc9c1;border-color:#985349}
+[data-theme="dark"] .erp-desktop .erp-launcher {background:radial-gradient(ellipse at 70% 0%,#50364b 0%,transparent 58%),linear-gradient(138deg,#2e2934,#27292f 60%,#302a34)}
+[data-theme="dark"] .erp-desktop :is(.erp-launcher-head h2,.erp-app-grid button) {color:var(--erp-fg)}
+[data-theme="dark"] .erp-desktop :is(.erp-launcher-head span,.erp-launcher>p) {color:var(--erp-subtle)}
+[data-theme="dark"] .erp-desktop .erp-app-grid .erp-tile {background:#41404a;border-color:#595361;box-shadow:0 3px 8px #0007}
+[data-theme="dark"] .erp-desktop .crm-stage-meter {background:#42464e}
+[data-theme="dark"] .erp-desktop .crm-stage-meter span.filled {background:#62b6a7}
+[data-theme="dark"] .erp-desktop :is(.erp-modal-heading,.erp-modal-footer) {border-color:var(--erp-border)}
+@media(max-width:620px){
+  [data-theme="dark"] .erp-desktop .erp-table-wrap {background:none;scrollbar-color:#7c6175 var(--erp-layer)}
+  [data-theme="dark"] .erp-desktop .erp-training-bar .erp-lesson-shortcuts {border-color:var(--erp-border)}
+}
