@@ -390,3 +390,37 @@ button.coding-ticket-card:hover,.coding-ticket-card:has(button:focus-visible) {b
   .odoo-coach>.task-card {padding:17px 15px}
 }
 @media(prefers-reduced-motion:reduce) { .app-shell:not(.odoo-shell) .sidebar nav button {transition:none} }
+
+/* Explicit dark theme precedence over legacy training styles, without changing
+   the dark palette used by Odoo's document surface. */
+:root[data-theme="dark"] .app-shell:not(.odoo-shell) :is(.topbar,.sidebar,.module-section,.mission-list,.list-head,.mission-row,.search-field) {
+  background:var(--study-surface);border-color:var(--study-line);color:var(--study-ink);
+}
+:root[data-theme="dark"] .app-shell:not(.odoo-shell) .module-heading {
+  background:var(--study-subtle);border-color:var(--study-line);
+}
+:root[data-theme="dark"] .app-shell:not(.odoo-shell) .assessment-section .module-heading {
+  background:var(--study-selected);
+}
+:root[data-theme="dark"] .app-shell:not(.odoo-shell) .course-continue {background:transparent}
+:root[data-theme="dark"] .app-shell:not(.odoo-shell) :is(.course-label,.eyebrow) {color:var(--study-action)}
+:root[data-theme="dark"] .app-shell:not(.odoo-shell) .module-heading h3 {color:var(--study-ink)}
+:root[data-theme="dark"] .app-shell:not(.odoo-shell) .module-heading p {color:var(--study-muted)}
+:root[data-theme="dark"] .app-shell:not(.odoo-shell) .module-section .open-mission {
+  background:var(--study-selected);color:var(--study-selection-label);border-color:var(--study-line);
+}
+:root[data-theme="dark"] .app-shell:not(.odoo-shell) .module-section .open-mission:hover {
+  background:var(--study-callout);color:var(--study-callout-ink);border-color:var(--study-focus);
+}
+:root[data-theme="dark"] .app-shell:not(.odoo-shell) .final-mission .open-mission {
+  background:var(--study-action);color:var(--study-action-label);border-color:var(--study-action);
+}
+:root[data-theme="dark"] .app-shell:not(.odoo-shell) .final-mission .open-mission:hover {
+  background:var(--study-action-hover);color:var(--study-action-label);border-color:var(--study-action-hover);
+}
+:root[data-theme="dark"] .odoo-coach .coach-eyebrow {color:var(--study-cyan)}
+:root[data-theme="dark"] .odoo-coach .coach-modes button:not(.active) {
+  background:#233f52;border-color:#46647a;color:#e0fcff;
+}
+:root[data-theme="dark"] .odoo-coach>.task-card {background:var(--study-surface)}
+:root[data-theme="dark"] .odoo-coach .guided-steps li {color:var(--study-ink)}
