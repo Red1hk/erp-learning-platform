@@ -326,6 +326,8 @@
 .odoo-coach .coach-modes button{font-size:11.5px;min-height:30px}
 .odoo-coach>.task-card{order:initial;padding:13px 15px}
 .odoo-coach .task-card h2{font-size:15.5px;font-weight:700;color:#3f333d;line-height:1.25}
+.odoo-coach #mission-statement{scroll-margin-top:8px}
+.odoo-coach #mission-statement:focus-visible{outline:2px solid var(--erp-teal);outline-offset:-2px}
 .odoo-coach .mission-statement blockquote{padding:11px 12px;margin:9px 0;background:#f7f0f5;border-left:3px solid #875b79;border-radius:0 4px 4px 0;color:#382e37;font-size:14px;line-height:1.5;overflow-wrap:anywhere}
 .odoo-coach blockquote strong{font-weight:650}
 .odoo-coach .mission-role{display:flex;align-items:center;gap:5px;flex-wrap:wrap;color:#635b65;font-size:11.5px;margin-top:7px}
@@ -335,7 +337,7 @@
 .guided-steps ol{list-style:none;counter-reset:guide-step;display:flex;flex-direction:column;gap:8px;margin:11px 0 1px;padding:0}
 .guided-steps li{counter-increment:guide-step;display:flex;gap:9px;align-items:flex-start;color:#3e4549;font-size:13px;line-height:1.42;overflow-wrap:anywhere}
 .guided-steps li::before{content:counter(guide-step);display:grid;place-items:center;width:22px;height:22px;flex-shrink:0;background:#eee3eb;color:#714b67;border-radius:50%;font-size:11.5px;font-weight:750;line-height:1}
-.guided-steps li span{font-weight:500;min-width:0;padding-top:1px}
+.guided-steps li span{font-weight:600;min-width:0;padding-top:1px}
 .odoo-coach .challenge-note p{font-size:13px;line-height:1.45;margin-top:7px}
 .odoo-coach .criteria-note{font-size:11.5px;color:#697079;margin:6px 0}
 .odoo-coach .checks-card progress{margin-top:6px;height:6px}
@@ -351,5 +353,5 @@
   .erp-body.coach-visible{grid-template-columns:minmax(0,1fr)}
   .odoo-coach{position:static;max-height:none;overflow:visible;display:flex;border-left:0}
   .odoo-coach .task-card{width:100%}
-  .odoo-coach #criteria-panel{scroll-margin-top:105px}
+  .odoo-coach #criteria-panel,.odoo-coach #mission-statement{scroll-margin-top:105px}
 }

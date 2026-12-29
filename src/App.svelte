@@ -321,7 +321,7 @@
         {:else}
           <div class="odoo-learning">
             {#key lessonId+':'+mode+':'+resetCounter}
-              <OdooWorkspace {business} {lesson} feedback={feedback?.section==='check'?null:feedback} {run} {coachOpen} toggleCoach={()=>coachOpen=!coachOpen} openCatalog={()=>navigate('catalog')} openProgress={()=>navigate('progress')} onCheck={()=>{coachOpen=true;checkWork();setTimeout(()=>jumpTo('criteria-panel'),0)}} {passed} totalChecks={checks.length}>
+              <OdooWorkspace {business} {lesson} feedback={feedback?.section==='check'?null:feedback} {run} {coachOpen} toggleCoach={()=>coachOpen=!coachOpen} openCatalog={()=>navigate('catalog')} openProgress={()=>navigate('progress')} onInstructions={()=>{coachOpen=true;setTimeout(()=>jumpTo('mission-statement'),0)}} onCheck={()=>{coachOpen=true;checkWork();setTimeout(()=>jumpTo('criteria-panel'),0)}} {passed} totalChecks={checks.length}>
                 {#snippet coach()}
                   <aside class="odoo-coach" aria-label="Mission instructions" data-testid="coach-panel">
                     <div class="coach-heading">
@@ -329,7 +329,7 @@
                       <h1>{lesson.title}</h1>
                       <div class="coach-modes" aria-label="Learning mode">{#each modeChoices(lesson) as m}<button aria-pressed={mode===m.id} class={{active:mode===m.id}} onclick={()=>selectLesson(lessonId,m.id)}>{m.name}</button>{/each}</div>
                     </div>
-                    <section class="task-card mission-statement" data-testid="mission-statement">
+                    <section class="task-card mission-statement" id="mission-statement" data-testid="mission-statement" tabindex="-1">
                       <h2><Icon name="file" size={17}/> Business request</h2>
                       <blockquote><strong>{lesson.ticket}</strong></blockquote>
                       <p class="mission-role"><span>Starting role</span><strong>{roles.find(r=>r.id===lesson.role)?.name}</strong><span>· {lesson.minutes} min</span></p>
