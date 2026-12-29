@@ -957,6 +957,7 @@ test('portal guide presents annotated control-focused callouts, topic navigation
   await expect(topic).toContainText(/choose/i);
   await expect(callout).toBeVisible();
   await expect(highlight).toBeVisible();
+  await expect(highlight).toContainText('Start learning');
   const explanation=(await callout.textContent()??'').trim();
   expect(explanation.length).toBeGreaterThan(15);
   expect(explanation.length).toBeLessThan(420);
@@ -971,11 +972,15 @@ test('portal guide presents annotated control-focused callouts, topic navigation
   await page.getByTestId('guide-next').click();
   await expect(topic).not.toHaveText(first!);
   await expect(callout).not.toHaveText(explanation);
+  await expect(highlight).toContainText(/language.*theme/i);
   await page.getByTestId('guide-prev').click();
   await expect(topic).toHaveText(first!);
   await page.getByTestId('guide-brick-crm').click();
   await expect(topic).toContainText(/crm/i);
   await expect(highlight).toBeVisible();
+  await page.getByTestId('guide-brick-code-deploy').click();
+  await expect(highlight).toContainText(/deploy/i);
+  await expect(callout).toContainText(/deploy|rule/i);
   await page.goto('./#/about');
   await expect(guide).toBeVisible();
   await capture(page,'portal-guide');
