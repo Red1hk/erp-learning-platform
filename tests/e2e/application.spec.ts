@@ -29,7 +29,7 @@ test.beforeEach(async ({page,context})=>{
     await route.abort('blockedbyclient');
   });
   // No private or account data; every test starts with an independent browser context.
-  await page.goto('./');
+  await page.goto('./#/catalog');
 });
 test.afterEach(async ({page})=>{
   expect(external.get(page) ?? [],'the lab must not use a third-party service or CDN at runtime').toEqual([]);
