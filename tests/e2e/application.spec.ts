@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
-import { readFile } from 'node:fs/promises';
+import { mkdir, readFile } from 'node:fs/promises';
+import { join } from 'node:path';
 import { lessons, referenceActions } from '../../src/content/lessons';
 import type { Action, Role } from '../../src/lib/contracts';
 
@@ -152,6 +153,13 @@ async function runAction(page:Page,step:Action){
       await fill(page,'payment',step.amount);
       await action(page,step.type); break;
     default: await action(page,step.type);
+  }
+}
+async function capture(page:Page,name:string){
+  const dir=process.env.ERP_QA_SCREENSHOTS;
+  if(dir){
+    await mkdir(dir,{recursive:true});
+    await page.screenshot({path:join(dir,name+'.png'),animations:'disabled'});
   }
 }
 function state(page:Page,key:string){return page.getByTestId('state-'+key);}
@@ -553,8 +561,10 @@ test('module sections organize the curriculum and a bold business request preced
 });
 
 test('CRM pipeline qualification creates the linked sales quotation and persists after reload',async ({page})=>{
+  await page.setViewportSize({width:1440,height:1000});
   await openLesson(page,'crm-opportunity');
   await expect(page.getByTestId('record-opportunity')).toBeVisible();
+  await capture(page,'crm-pipeline-coach');
   // No sale can be opened from Sales before creation of the linked quotation.
   await openApp(page,'sales');
   await openMenu(page,'orders','quotations');
@@ -563,6 +573,7 @@ test('CRM pipeline qualification creates the linked sales quotation and persists
   await expect(state(page,'crmStage')).toContainText(/new/i);
   await action(page,'qualifyOpportunity');
   await expect(state(page,'crmStage')).toContainText(/qualified/i);
+  await capture(page,'crm-qualified-form');
   await action(page,'createQuotationFromOpportunity');
   await salesRecord(page);
   await expect(state(page,'quoteStatus')).toContainText(/draft/i);
@@ -579,7 +590,9 @@ test('CRM pipeline qualification creates the linked sales quotation and persists
 });
 
 test('Purchase RFQ authoring, email, order confirmation and receipt document workflow',async ({page})=>{
+  await page.setViewportSize({width:1440,height:1000});
   await openLesson(page,'purchase-rfq');
+  await capture(page,'purchase-rfq-list-coach');
   await purchaseRecord(page);
   await expect(state(page,'purchaseStatus')).toContainText(/draft|rfq/i);
   await fill(page,'purchaseSupplier','Cedar Components');
@@ -587,6 +600,7 @@ test('Purchase RFQ authoring, email, order confirmation and receipt document wor
   await fill(page,'purchaseUnitPrice',80);
   await action(page,'editPurchase');
   await expect(state(page,'purchaseTotal')).toContainText(/1[,.\s]?600/);
+  await capture(page,'purchase-rfq-form');
   await page.getByTestId('open-send-rfq').click();
   await expect(page.getByRole('dialog')).toBeVisible();
   await page.keyboard.press('Escape');
@@ -686,6 +700,7 @@ test('final full ERP assessment uses CRM, Sales, Inventory, Purchase, receipts a
   await expect(state(page,'invoiceStatus')).toContainText(/paid/i);
   await expect(state(page,'payment')).toContainText(/3[,.\s]?960/);
   await actionCheck(page);
+  await capture(page,'capstone-invoice-completed');
   await navigateProgress(page);
   const downloadPromise=page.waitForEvent('download');
   await page.getByTestId('export-progress').click();
@@ -702,6 +717,7 @@ test('mobile CRM and Purchase remain usable without page overflow',async ({page}
   await page.setViewportSize({width:390,height:844});
   await openLesson(page,'crm-opportunity');
   expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(392);
+  await capture(page,'mobile-crm-pipeline');
   await page.getByTestId('coach-toggle').click();
   await crmRecord(page);
   await action(page,'qualifyOpportunity');
@@ -714,4 +730,5 @@ test('mobile CRM and Purchase remain usable without page overflow',async ({page}
   await runAction(page,{type:'editPurchase',supplier:'Cedar Components',quantity:20,unitPrice:80});
   await expect(state(page,'purchaseTotal')).toContainText(/1[,.\s]?600/);
   expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(392);
+  await capture(page,'mobile-purchase-form');
 });
