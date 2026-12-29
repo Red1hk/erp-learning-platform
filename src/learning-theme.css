@@ -1,0 +1,53 @@
+/* The neutral portal and Odoo practice shell share preferences, not navigation.
+   Dark surfaces retain Odoo's plum and teal identity. */
+:root[data-theme="dark"] {
+  color-scheme:dark; color:#e9e8f0; background:#151821;
+  --text:#e9e8f0;--muted:#a9b1c1;--border:#3a4052;--soft:#222634;
+  --accent:#aeb9fa;--accent-hover:#c6cdfd;--success:#9addbc;--warning:#ffbc9d;
+  --learn-surface:#202430;--learn-panel:#272b39;--learn-text:#e9e8f0;--learn-muted:#bac1d1;
+}
+:root[data-theme="dark"] body {background:#151821;color:#e9e8f0}
+.topbar-end {gap:10px}
+.preference-select select {border:1px solid var(--border);border-radius:6px;background:transparent;padding:6px 4px;min-height:35px;max-width:66px}
+.preference-theme {font-size:23px;line-height:1}
+.portal-return {white-space:nowrap}
+.portal-progress-details {margin-top:24px}
+.portal-history-meta {display:flex;flex-wrap:wrap;gap:12px 24px;margin:0 0 16px;color:var(--muted);font-size:13px}
+.portal-history-meta strong {color:var(--text)}
+.portal-progress-details .progress-list {background:var(--learn-surface,#fff);color:var(--text)}
+.portal-progress-details .secondary {white-space:normal}
+@media(max-width:740px){
+  .topbar-end {gap:5px}.topbar .local-indicator {display:none}.topbar .portal-return {padding:6px 7px;font-size:11px}
+  .topbar .portal-return svg {display:none}.topbar .brand {min-width:0;gap:5px}.topbar .brand strong{font-size:14px}
+  .topbar {padding:0 10px;gap:7px}.topbar-end .icon-btn{width:30px;height:32px}
+  .preference-select select {max-width:53px;font-size:12px;min-height:32px}
+}
+@media(max-width:355px){.topbar .brand-mark{display:none}.topbar .portal-return{font-size:10px}}
+[data-theme="dark"] .app-shell:not(.odoo-shell) {background:#151821;color:var(--text);--accent:#c5a5c0;--accent-hover:#dec0d7}
+[data-theme="dark"] :is(.app-shell,.portal-progress-details) :is(.topbar,.sidebar,.course-overview,.module-section,.record-card,.technical-intro,.progress-summary>div,.task-card,.search-field,.segmented,.import-preview) {background:var(--learn-surface);color:var(--text);border-color:var(--border)}
+[data-theme="dark"] .app-shell:not(.odoo-shell) :is(.module-heading,.list-head,.sidebar-footer,.nav-number,.course-continue,.mission-row,.mission-row.final-mission,.tag,.mode-tag,.open-mission,.secondary,.icon-btn:hover,.sidebar nav button:hover,.segmented button.chosen) {background:var(--learn-panel);color:var(--text);border-color:var(--border)}
+[data-theme="dark"] :is(.app-shell,.portal-progress-details) :is(.sidebar-module-title,.sidebar-module-count,.nav-label,.sidebar nav button,.workspace-title,.local-indicator,.icon-btn,.module-heading h3,.module-heading p,.course-label,.course-intro p,.course-continue span,.course-meta,.mission-name p,.mission-name .mission-prereq,.mission-name .mission-verification,.time,.page-footer,.section-heading p,.page-title p,.lesson-heading p,.breadcrumbs,.tiny,.muted,.progress-list>p,.import-preview p) {color:var(--learn-muted)}
+[data-theme="dark"] .app-shell:not(.odoo-shell) :is(.sidebar nav button.active,.nav-number.done,.tag.success) {background:#344942;color:#aee5c6;border-color:#52675e}
+[data-theme="dark"] .app-shell:not(.odoo-shell) :is(.primary,.course-continue .primary) {background:#79536f;color:#fff;border-color:#79536f}
+[data-theme="dark"] :is(.app-shell,.portal-progress-details) :is(.search-field input,.preference-select select) {background:transparent;color:var(--text)}
+[data-theme="dark"] .portal-progress-details :is(.secondary,.mode-tag) {background:var(--learn-panel);color:var(--text);border-color:var(--border)}
+[data-theme="dark"] .portal-progress-details .tag.success {background:#344942;color:#aee5c6}
+[data-theme="dark"] .portal-progress-details .primary {background:#5a64c4;border-color:#777fd7;color:white}
+[data-theme="dark"] :is(.app-shell,.portal-progress-details) :is(.global-notice.warning,.inline-feedback.warning) {background:#452c25;border-color:#825847;color:#ffdbcd}
+[data-theme="dark"] :is(.app-shell,.portal-progress-details) progress::-webkit-progress-bar {background:#373d4a}
+[data-theme="dark"] .odoo-learning {--text:#eee9ed;--muted:#c0b7bf;--border:#49404a;--erp-border:#49404a;--erp-bg:#211e25;--erp-muted:#beb4bd;--erp-teal:#77cecf;--erp-plum:#9c7292;--erp-plum-dark:#73506b;color:var(--text);background:var(--erp-bg)}
+[data-theme="dark"] .odoo-coach {background:#29242d;color:#eee9ed;border-color:#49404a;--accent:#aa85a1;--accent-hover:#bb97b4}
+[data-theme="dark"] .odoo-coach :is(.coach-heading,.task-card,.guided-steps) {background:#29242d;border-color:#49404a}
+[data-theme="dark"] .odoo-coach :is(h1,h2,h3,.mission-role strong,.checklist strong,.resources summary,.coach-heading .icon-btn) {color:#f0e4ed}
+[data-theme="dark"] .odoo-coach :is(.coach-eyebrow,.criterion-group h3,.coach-meta,.coach-heading p) {color:#d2abd0}
+[data-theme="dark"] .odoo-coach :is(p,.mission-context,.mission-role,.criteria-note,.checklist small,.hints-list,.resources ul,.resources dl,.guided-steps li,.tiny,.muted) {color:#c9c0cb}
+[data-theme="dark"] .odoo-coach .task-card blockquote {background:#3c2e3b;color:#f5e5f1;border-left-color:#bd91b1}
+[data-theme="dark"] .odoo-coach :is(.coach-modes button,.secondary,.tag.indigo,.check-indicator) {background:#38313b;color:#e5d6e2;border-color:#554957}
+[data-theme="dark"] .odoo-coach .coach-modes button.active {background:#6e4c65;color:white}
+[data-theme="dark"] .odoo-coach .check-indicator.passed {background:#21493c;color:#bbf1d8;border-color:#436c5f}
+[data-theme="dark"] .odoo-coach .completion {background:#214238;color:#d1f2df;border-color:#3e6959}
+[data-theme="dark"] .odoo-coach .completion p {color:#bce6cf}
+[data-theme="dark"] .odoo-coach .primary {background:#78536f;color:#fff;border-color:#78536f}
+[data-theme="dark"] .odoo-coach :is(.criterion-group,.coach-reset,.resources details+details) {border-color:#49404a}
+[data-theme="dark"] .odoo-coach .guided-steps li::before {background:#5b4155;color:#f4d8ef;border-color:#795471}
+[data-theme="dark"] .odoo-coach .inline-feedback.success-notice {background:#214238;color:#c5eddb;border-color:#436c5f}
