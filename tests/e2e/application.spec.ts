@@ -606,6 +606,9 @@ test('CRM pipeline qualification creates the linked sales quotation and persists
   await expect(state(page,'crmStage')).toContainText(/qualified/i);
   await expect(page.getByTestId('smart-quotation')).toBeVisible();
   await actionCheck(page);
+  // The completion must reflect a completed storage transaction, not only
+  // optimistic in-memory state. Reload immediately after visible success.
+  await expect(page.getByTestId('progress-save-status')).toHaveAttribute('data-saving','false');
   await page.reload();
   await crmRecord(page);
   await expect(state(page,'crmStage')).toContainText(/qualified/i);

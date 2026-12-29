@@ -85,6 +85,8 @@
   let confirmReset = $state(false)
   let coachOpen = $state(true)
   let writeChain = Promise.resolve()
+  let saving = $state(false)
+  let saveSequence=0
   let lesson = $derived(lessons.find(x=>x.id===lessonId))
   let record = $derived(progress.records.find(r=>r.lessonId===lessonId && r.mode===mode && r.revision===lesson?.revision))
   let business = $derived(record?.state)
@@ -133,7 +135,19 @@
   function save(){
     if(!loaded||!storageReady)return
     const snapshot=$state.snapshot(progress) as ProgressData
-    writeChain=writeChain.then(()=>saveProgress(snapshot)).then(()=>{storageError=''},e=>{storageError=tr("Progress could not be stored on this device. Export a copy to preserve your work.","Impossible d’enregistrer la progression sur cet appareil. Exportez une copie pour conserver votre travail."); console.warn(e)})
+    const sequence=++saveSequence
+    saving=true
+    // IndexedDB resolves only after transaction.oncomplete. Never signal a
+    // durable completion while this or a newer snapshot is still queued.
+    writeChain=writeChain.then(()=>saveProgress(snapshot)).then(()=>{
+      if(sequence===saveSequence){storageError='';saving=false}
+    },e=>{
+      if(sequence===saveSequence){
+        storageError=tr("Progress could not be stored on this device. Export a copy to preserve your work.","Impossible d’enregistrer la progression sur cet appareil. Exportez une copie pour conserver votre travail.")
+        saving=false
+      }
+      console.warn(e)
+    })
   }
   function upsert(r:ProgressRecord){
     const other=progress.records.filter(p=>!(p.lessonId===r.lessonId&&p.mode===r.mode))
@@ -238,6 +252,7 @@
 
 {#snippet progressDetails()}
   <div class="portal-progress-details">
+          <p class="persistence-status" role="status" data-testid="progress-save-status" data-saving={saving}>{saving?tr('Saving progress…','Enregistrement de la progression…'):storageError?tr('Not saved; export a backup','Non enregistrée ; exportez une sauvegarde'):tr('Progress saved on this device','Progression enregistrée sur cet appareil')}</p>
           <div class="portal-history-meta">
             <span><strong>{progress.records.filter(r=>r.completed).length}</strong> {tr('completed practice modes','modes de pratique terminés')}</span>
             <span>{tr('Latest activity','Dernière activité')}: <strong>{latest?new Date(latest.updatedAt).toLocaleDateString(language==='fr'?'fr-FR':'en-GB'):tr('Not started','Non commencée')}</strong></span>
@@ -408,12 +423,12 @@
                     {/each}
                   {:else}
                     <ul class="checklist">{#each checks as check}{@render criterionRow(check)}{/each}</ul>
-                  {/if}<button class="primary full" onclick={checkWork} data-testid="check-work"><Icon name="check" size={17}/> {tr("Check my work","Vérifier mon travail")}</button>{#if feedback?.section==='check'}<div data-testid="feedback" class={['inline-feedback', {'success-notice': feedback.ok, 'warning': !feedback.ok}]} role="status"><Icon name={feedback.ok?'check':'alert'} size={20}/><span>{feedback.message}</span></div>{/if}
-                {#if checked&&record.completed}<div class="completion" role="status" data-testid="lesson-completed"><strong>{tr("Mission complete!","Mission terminée !")}</strong><p>{lesson.recap}</p>{#if record.hintsUsed||record.solutionRevealed}<small>{tr("Completed with assistance.","Terminée avec assistance.")}</small>{:else if mode==='guided'}<small>{tr("Completed in guided practice.","Terminée en pratique guidée.")}</small>{:else}<small>{tr("Completed without revealed hints or solution.","Terminée sans indice ni solution dévoilée.")}</small>{/if}{#if lessons[lessons.indexOf(lesson)+1]}<button class="secondary full" onclick={()=>selectLesson(lessons[lessons.indexOf(lesson!)+1].id)}>{tr("Next mission","Mission suivante")} <Icon name="arrow" size={17}/></button>{:else}<button class="secondary full" onclick={()=>navigate('progress')}>{tr("View progress","Voir la progression")} <Icon name="arrow" size={17}/></button>{/if}</div>{/if}
+                  {/if}<button class="primary full" onclick={checkWork} data-testid="check-work"><Icon name="check" size={17}/> {tr("Check my work","Vérifier mon travail")}</button>{#if feedback?.section==='check'}<div data-testid="feedback" class={['inline-feedback', {'success-notice': feedback.ok, 'warning': !feedback.ok}]} role="status"><Icon name={feedback.ok?'check':'alert'} size={20}/><span>{feedback.ok&&saving?tr('All outcomes met. Saving completion…','Tous les critères sont satisfaits. Enregistrement…'):feedback.message}</span></div>{/if}
+                {#if checked&&record.completed&&!saving}<div class="completion" role="status" data-testid="lesson-completed"><strong>{tr("Mission complete!","Mission terminée !")}</strong>{#if storageError}<small>{tr('Completed in this session only. Export your progress before leaving.','Terminée dans cette session uniquement. Exportez votre progression avant de quitter.')}</small>{/if}<p>{lesson.recap}</p>{#if record.hintsUsed||record.solutionRevealed}<small>{tr("Completed with assistance.","Terminée avec assistance.")}</small>{:else if mode==='guided'}<small>{tr("Completed in guided practice.","Terminée en pratique guidée.")}</small>{:else}<small>{tr("Completed without revealed hints or solution.","Terminée sans indice ni solution dévoilée.")}</small>{/if}{#if lessons[lessons.indexOf(lesson)+1]}<button class="secondary full" onclick={()=>selectLesson(lessons[lessons.indexOf(lesson!)+1].id)}>{tr("Next mission","Mission suivante")} <Icon name="arrow" size={17}/></button>{:else}<button class="secondary full" onclick={()=>navigate('progress')}>{tr("View progress","Voir la progression")} <Icon name="arrow" size={17}/></button>{/if}</div>{/if}
               </section>
               <section class="task-card"><div class="row spread"><h2><Icon name="light" size={19}/> {tr("Hints","Indices")}</h2><span class="tiny">{record.hintsUsed}/{lesson.hints.length}</span></div>{#if record.hintsUsed}<ol class="hints-list">{#each lesson.hints.slice(0,record.hintsUsed) as hint}<li>{hint}</li>{/each}</ol>{:else}<p class="muted">{mode==='challenge'?tr("Try solving this on your own first. Hints are available if you get stuck.","Essayez d’abord seul. Des indices sont disponibles en cas de blocage."):tr("Reveal a hint one step at a time.","Dévoilez les indices un à un.")}</p>{/if}<button class="secondary full" disabled={record.hintsUsed>=lesson.hints.length} data-testid="hint" onclick={revealHint}>{tr("Reveal next hint","Afficher l’indice suivant")}</button><button class="link-button full solution-button" disabled={record.solutionRevealed} onclick={revealSolution}>{tr("Reveal reference solution","Afficher la solution de référence")}</button>{#if record.solutionRevealed}<ol class="hints-list">{#each lesson.solution as item}<li>{item}</li>{/each}</ol>{/if}</section>
               <section class="task-card resources">
-                <div class="coach-meta">{lesson.productVersion} · {lesson.edition} · {tr('Revision','Version')} {lesson.revision} · Simulation · {verificationLabel(lesson)}</div>
+                <p class="persistence-status" role="status" data-testid="progress-save-status" data-saving={saving}>{saving?tr("Saving progress…","Enregistrement de la progression…"):storageError?tr("Not saved; export a backup","Non enregistrée ; exportez une sauvegarde"):tr("Progress saved on this device","Progression enregistrée sur cet appareil")}</p><div class="coach-meta">{lesson.productVersion} · {lesson.edition} · {tr('Revision','Version')} {lesson.revision} · Simulation · {verificationLabel(lesson)}</div>
                 <details><summary>{tr("Assumptions & sources","Hypothèses et sources")}</summary><p class="tiny">{lesson.verification==='real-tested'?tr("Tested in a real environment","Testé en environnement réel"):lesson.verification==='documentation-checked'?tr("Documentation-checked simulation","Simulation vérifiée par la documentation"):tr("Educational simulation","Simulation pédagogique")} · {lesson.productVersion}</p><ul>{#each lesson.assumptions as assumption}<li>{assumption}</li>{/each}</ul>{#each lesson.sources as source}<a href={source.url} target="_blank" rel="noopener noreferrer">{source.title} <Icon name="external" size={13}/></a><p class="tiny">{source.note}</p>{/each}</details>{#if lesson.vocabulary?.length}<details><summary>{tr("Key vocabulary","Vocabulaire essentiel")}</summary><dl>{#each lesson.vocabulary as term}<dt>{term.term}</dt><dd>{term.meaning}</dd>{/each}</dl></details>{/if}
                 <div class="coach-reset">
                   <button class="secondary" data-testid="reset" onclick={()=>confirmReset=true}><Icon name="reset" size={15}/> {tr("Reset mission","Réinitialiser la mission")}</button>
