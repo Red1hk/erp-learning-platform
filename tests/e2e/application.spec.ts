@@ -290,8 +290,9 @@ test('integrated challenge performs sales, partial shipment, backorder and invoi
 test('technical lab reports incorrect rule, syntax failure, valid thresholds and resets the editor',async ({page})=>{
   // Each case starts an isolated WebAssembly worker; permit four bounded runs on slow CI.
   test.setTimeout(90000);
-  await openLesson(page,'discount-approval');
-  await page.getByRole('button',{name:'Technical lab',exact:true}).click();
+  await page.goto('./#/odoo/coding');
+  await page.getByTestId('legacy-python-preview').click();
+  await expect(page).toHaveURL(/#\/lesson\/discount-approval\/technical$/);
   const editor=page.getByRole('textbox',{name:'Python rule editor'});
   await expect(editor).toBeVisible();
   const starter=await editor.inputValue();
@@ -313,8 +314,9 @@ test('technical lab reports incorrect rule, syntax failure, valid thresholds and
 test('custom Python policy previews actual outcomes without grading or modifying the mission record',async ({page})=>{
   // Each case starts an isolated WebAssembly worker; permit four bounded runs on slow CI.
   test.setTimeout(90000);
-  await openLesson(page,'discount-approval');
-  await page.getByRole('button',{name:'Technical lab',exact:true}).click();
+  await page.goto('./#/odoo/coding');
+  await page.getByTestId('legacy-python-preview').click();
+  await expect(page).toHaveURL(/#\/lesson\/discount-approval\/technical$/);
   const editor=page.getByRole('textbox',{name:'Python rule editor'});
   const preview=page.getByRole('button',{name:'Preview policy',exact:true});
   // Deliberately wrong starter demonstrates that expected and actual are independently computed.
