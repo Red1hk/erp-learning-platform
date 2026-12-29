@@ -1,11 +1,13 @@
 # Design references and decisions
 
-The **course catalog and training coach** are independent educational UI. The **Odoo exercise workspace** instead follows Odoo's recognizable app navigation and business-document layout, with unnecessary controls removed. The goal is that a learner understands where a quotation, delivery or invoice lives in Odoo, not only the order-to-cash business logic. This is a simplified independently implemented simulator, not the Odoo web client.
+The **course catalog and training coach** are independent educational UI. The **Odoo exercise workspace** instead follows Odoo's recognizable app navigation and business-document layout, with unnecessary controls removed. The goal is that a learner understands where an opportunity, quotation, purchase order, delivery or invoice lives in Odoo, not only the order-to-cash business logic. This is a simplified independently implemented simulator, not the Odoo web client.
 
 ## Odoo workspace: primary references
 
 | Official reference | Interface pattern applied |
 | --- | --- |
+| [Odoo 20 — CRM](https://www.odoo.com/documentation/20.0/applications/sales/crm.html) and [CRM quotations (SaaS 20.1)](https://www.odoo.com/documentation/saas-20.1/applications/sales/crm/acquire_leads/send_quotes.html) | A grouped Pipeline Kanban view, opportunity form, New Quotation link, Won status; simplified configured stages. |
+| [Odoo 20 — Requests for quotation](https://www.odoo.com/documentation/20.0/applications/inventory_and_mrp/purchase/manage_deals/rfq.html) | Purchase → Orders → Requests for Quotation, vendor and product lines, Send by Email, Confirm Order, receipt smart link after confirmation. |
 | [Odoo 20 — Create quotations](https://www.odoo.com/documentation/20.0/applications/sales/sales/sales_quotations/create_quotations.html) | Sales → Orders → Quotations, selectable list rows, separate form, Customer field, Order Lines tab, product/quantity/unit price/discount columns, Send by Email (compose dialog), Confirm, quotation status. |
 | [Odoo 20 — Discounts](https://www.odoo.com/documentation/20.0/applications/sales/sales/products_prices/prices/discounts.html) | Per-line percentage discount rather than a generic stand-alone pricing form. |
 | [Odoo 20 — One-step receipt and delivery](https://www.odoo.com/documentation/20.0/applications/inventory_and_mrp/inventory/shipping_receiving/daily_operations/receipts_delivery_one_step.html) | Related Delivery smart button on a confirmed sales order, distinct inventory operation document with product line and Validate action, navigation back to the source record. |
@@ -21,11 +23,11 @@ The simulator uses independently written styles and artwork: familiar muted plum
 ## Navigation and training boundaries
 
 - The course catalog, mission selection, progress and limited Python technical lab stay outside the ERP workspace. A collapsible coaching panel sits alongside the business application; it is **not** presented as an Odoo feature.
-- In an exercise the learner navigates by app and menu, opens a record in a list, and works with the corresponding form. Related records may also be reached through smart buttons. Inventory's overview provides a Kanban-style entry point.
-- Guided and independent challenge modes use the same business state and affordances; hints and reference solutions remain explicit learner requests. Completion measures business results, not a prescribed click path.
+- In an exercise the learner navigates by app and menu, opens a record in a list, and works with the corresponding form. Related records may also be reached through smart buttons. CRM’s Pipeline groups opportunity cards by stage, and Inventory’s overview provides a Kanban-style entry point.
+- Guided and independent challenge modes use the same business state and affordances. Guided mode presents the bold business request first, followed by short numbered instructions; independent mode hides those steps. Hints and reference solutions remain explicit learner requests. The final all-module assessment starts independently. Completion measures business results, not a prescribed click path.
 - Custom training controls are distinguished from standard ERP functionality: switching between fictional roles, the company's 10% discount approval rule and approval statuses, and resetting/checking an exercise.
-- Only the scenario's single quotation/order, product, warehouse, customer, summarized delivery/remaining demand and invoice are simulated. Lists therefore do not represent a real database, and document IDs are training records. No full product creation, access control model, purchase workflow, emails, taxes, partial invoicing, separate backorder picking model, bank reconciliation or actual payment occurs.
-- Lesson snapshots and criteria are unchanged by the redesign, so existing local progress remains valid. Users can still export and import their progress without an account.
+- Only the scenario's single opportunity, quotation/order, RFQ/PO, product, warehouse, customer, summarized receipt/delivery/remaining demand and customer invoice are simulated, according to the mission. Lists therefore do not represent a real database, and document IDs are training records. No full product creation, access control model, purchasing multiple products, supplier billing, emails, taxes, partial invoicing, separate backorder picking model, bank reconciliation or actual payment occurs.
+- The seven previous lesson snapshots and criteria are unchanged by the redesign, so existing local progress remains valid. Users can still export and import their progress without an account.
 
 ## Course shell and accessibility references
 
