@@ -1,7 +1,7 @@
 <script lang="ts">
   import { onMount, type Snippet } from 'svelte'
   import { guideGroups, type PortalLanguage, type PortalView, type Translation } from '../content/portal-guide'
-  import './portal.css'
+  import '../portal.css'
 
   type Theme = 'light' | 'dark'
   type ModuleProgress = { id: string; label: string; completed: number; total: number }
