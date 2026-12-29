@@ -2,7 +2,7 @@
   import { onDestroy, untrack } from 'svelte'
   import Icon from './Icon.svelte'
   import type { Language, Theme } from '../lib/i18n'
-  import { getCodingTicket } from '../content/coding-tickets'
+  import { getCodingTicket, odooAddonExample } from '../content/coding-tickets'
   import type { CodingTicket, CodingPrimitive } from '../content/coding-tickets'
   import { runCodingRule, applyCodingOutput, initialCodingRecord, allCodingTestsPassed } from '../lib/codingEngine'
   import type { CodingReport, CodingRecord } from '../lib/codingEngine'
@@ -334,8 +334,17 @@
       {/if}
       <details class="coding-context">
         <summary><Icon name="book" size={17}/>{t('Real Odoo module pattern · read-only reference','Modèle de module Odoo réel · référence en lecture seule')}</summary>
-        <p>{ticket.explanation[language]}</p><p class="coding-context-warning">{t('Illustrative Odoo model code: not executed here and not install-tested.','Exemple de code de modèle Odoo : non exécuté ici et non testé à l’installation.')}</p><pre data-testid="coding-odoo-example">{ticket.odooExample}</pre><p>{t('This restricted browser exercise runs actual Python with comparisons, Boolean operations, simple local variables and arithmetic where supported. It does not execute Odoo ORM, imports, calls, loops, or production modules.','Cet exercice restreint dans le navigateur exécute du vrai Python avec comparaisons, opérateurs booléens, variables locales simples et calculs autorisés. Il n’exécute ni ORM Odoo, ni imports, appels, boucles ou modules de production.')}</p>
-        <a href={ticket.reference.url} target="_blank" rel="noreferrer">{ticket.reference.title} <Icon name="external" size={14}/></a>
+        <p>{ticket.explanation[language]}</p><p class="coding-context-warning">{t('Illustrative Odoo model code: not executed here and not install-tested.','Exemple de code de modèle Odoo : non exécuté ici et non testé à l’installation.')}</p><pre data-testid="coding-odoo-example">{ticket.odooExample}</pre><p>{ticket.odooExampleNote[language]}</p><p>{t('This restricted browser exercise runs actual Python with comparisons, Boolean operations, simple local variables and arithmetic where supported. It does not execute Odoo ORM, imports, calls, loops, or production modules.','Cet exercice restreint dans le navigateur exécute du vrai Python avec comparaisons, opérateurs booléens, variables locales simples et calculs autorisés. Il n’exécute ni ORM Odoo, ni imports, appels, boucles ou modules de production.')}</p>
+        <div class="coding-reference-links"><a href={ticket.reference.url} target="_blank" rel="noreferrer">{ticket.reference.title} <Icon name="external" size={14}/></a><a href={ticket.odooModelSource} target="_blank" rel="noreferrer">{t('Odoo 20 model source','Source du modèle Odoo 20')} <Icon name="external" size={14}/></a></div>
+        <details class="coding-addon">
+          <summary>{t('How a real Odoo add-on is organized','Structure d’un vrai module Odoo')}</summary>
+          <p>{odooAddonExample.description[language]}</p>
+          <div class="coding-addon-grid">
+            <div><h3>{t('Example folder structure','Exemple d’arborescence')}</h3><pre>{odooAddonExample.tree}</pre></div>
+            <div><h3>__manifest__.py</h3><pre>{odooAddonExample.manifest}</pre></div>
+          </div>
+          <div class="coding-reference-links"><a href={odooAddonExample.reference} target="_blank" rel="noreferrer">{t('Odoo add-on architecture','Architecture des modules Odoo')} <Icon name="external" size={14}/></a><a href={odooAddonExample.testReference} target="_blank" rel="noreferrer">{t('Testing on an Odoo server','Tests sur un serveur Odoo')} <Icon name="external" size={14}/></a></div>
+        </details>
       </details>
       <footer class="coding-footer">
         <button type="button" class="coding-text-button" onclick={()=>initialise(ticket)} disabled={!!busy}><Icon name="reset" size={16}/>{t('Restart this ticket','Recommencer ce ticket')}</button>
