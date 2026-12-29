@@ -246,3 +246,116 @@
 @media(max-width:620px){
   .erp-table-wrap{position:relative;background:linear-gradient(to right,white 30%,#fff0),linear-gradient(to left,white 30%,#fff0) 100% 0,radial-gradient(farthest-side at 0 50%,#62707630,transparent),radial-gradient(farthest-side at 100% 50%,#62707630,transparent) 100% 0;background-repeat:no-repeat;background-size:25px 100%,25px 100%,8px 100%,8px 100%;background-attachment:local,local,scroll,scroll;scrollbar-color:#c3b7c1 #f5f5f6}
 }
+
+/* Module-first curriculum: a compact course header, then the actual lesson groups.
+   Training controls share the ERP's plum and teal palette without pretending to be ERP records. */
+.app-shell:not(.odoo-shell){--accent:#714b67;--accent-hover:#57394e}
+.app-shell:not(.odoo-shell) .sidebar nav button.active{color:#714b67;background:#f1e9ef}
+.app-shell:not(.odoo-shell) .sidebar progress::-webkit-progress-value,
+.course-overview progress::-webkit-progress-value{background:#714b67}
+.app-shell:not(.odoo-shell) .sidebar progress::-moz-progress-bar,
+.course-overview progress::-moz-progress-bar{background:#714b67}
+.sidebar-module{display:flex;flex-direction:column;margin-bottom:5px}
+.sidebar-module-title{display:flex;align-items:center;gap:7px;font-size:11px;padding:7px 8px 3px;margin:2px 0;color:#665460;font-weight:650}
+.sidebar-module-count{margin-left:auto;color:#78828a;font-weight:500;font-variant-numeric:tabular-nums}
+.sidebar-module .lesson-nav{margin-left:5px}
+.sidebar nav .lesson-nav .nav-number:not(.done){border-color:#e0dce0;color:#84617b}
+.course-overview{display:grid;grid-template-columns:minmax(0,1fr) minmax(185px,245px);gap:20px;border:1px solid #ded6dc;border-radius:7px;background:#fff;align-items:center;padding:20px 22px;margin-bottom:24px}
+.course-heading{display:flex;gap:12px;align-items:center}
+.course-odoo-icon{width:44px;height:44px;background:#714b67;color:white;border-radius:8px;display:grid;place-items:center;flex-shrink:0}
+.course-heading h2{color:#372c37;font-size:23px;font-weight:650;margin-top:1px;letter-spacing:-.4px}
+.course-label{color:#896e84;font-size:10px;font-weight:700;letter-spacing:.55px}
+.course-intro p{font-size:13px;color:#64636b;margin:10px 0 8px;max-width:620px;line-height:1.5}
+.course-meta{gap:13px;color:#635c64;font-size:12px;margin-top:10px}
+.course-meta span{display:flex;align-items:center;gap:5px}
+.course-continue{border-left:1px solid #e5dfe4;padding-left:20px;display:flex;flex-direction:column;gap:8px;color:#5b4e59;font-size:12px}
+.course-continue strong{font-size:13px;color:#44343e;white-space:nowrap}
+.course-continue .primary{margin-top:5px;min-height:38px}
+.curriculum-title{margin-top:22px;margin-bottom:12px}
+.catalog-page .segmented button.chosen{color:#714b67}
+.catalog-page .search-field:focus-within{outline-color:#714b67}
+.module-curriculum{display:flex;flex-direction:column;gap:17px}
+.module-section{min-width:0;scroll-margin:88px;background:#fff;border:1px solid #dfe1e5;border-radius:7px;overflow:hidden}
+.module-heading{display:flex;gap:13px;align-items:center;padding:13px 16px;background:#fbfbfc;border-bottom:1px solid #dfe1e5}
+.course-module-icon{width:42px;height:42px;display:grid;place-items:center;border-radius:5px;flex-shrink:0;background:#f1e9ef;color:#714b67;border:1px solid #e6dce4}
+.module-crm{background:#f1e5f4;color:#835398;border-color:#e8d8ed}
+.module-sales{background:#f9eddc;color:#99691e;border-color:#f1dfc6}
+.module-purchase{background:#edf2f8;color:#3d6593;border-color:#dce7f3}
+.module-inventory{background:#e5f3f4;color:#087e83;border-color:#cee8e9}
+.module-accounting{background:#e9eeec;color:#4a7465;border-color:#d9e7e1}
+.module-heading-copy{min-width:0}
+.module-heading h3{font-size:17px;letter-spacing:-.2px;color:#3c3b41;line-height:1.25}
+.module-heading p{font-size:12.5px;line-height:1.4;color:#656b73;margin-top:4px}
+.module-completion{margin-left:auto;text-align:right;display:flex;flex-direction:column;flex-shrink:0;color:#68717b;font-size:11px;line-height:1.3}
+.module-completion strong{font-size:15px;color:#4d414a;font-variant-numeric:tabular-nums}
+.module-section .mission-list{border:0;border-radius:0}
+.module-section .list-head{background:white;border-bottom:1px solid #eef0f3;font-size:10px}
+.module-section .mission-row:first-of-type{border-top:0}
+.module-section .mission-number{background:#f4eff3;border-color:#e8e0e6;color:#714b67}
+.module-section .mission-row:hover{background:#fcf9fb}
+.module-section .open-mission:hover{background:#f3e9f0;border-color:#eadce7}
+.assessment-section{border-color:#a994a4}
+.assessment-section .module-heading{background:#f4edf2;border-bottom-color:#e4d8e1}
+.assessment-label{font-size:9.5px;letter-spacing:.6px;font-weight:700;background:#e7d7e2;color:#66445e;padding:3px 5px;border-radius:3px;white-space:nowrap}
+.final-mission{border-left:3px solid #714b67}
+.final-mission .open-mission{background:#714b67;border:1px solid #714b67;color:white;white-space:nowrap}
+.final-mission .open-mission:hover{background:#57394e;border-color:#57394e}
+@media(min-width:1051px){.module-section .list-head,.module-section .mission-row{grid-template-columns:minmax(0,1fr) 88px 104px 100px;gap:12px}}
+@media(max-width:1050px){.module-section .list-head,.module-section .mission-row{grid-template-columns:minmax(0,1fr) 71px 88px 87px;gap:6px}}
+@media(max-width:740px){
+  .course-overview{grid-template-columns:1fr;padding:16px;gap:13px}
+  .course-continue{border-left:0;border-top:1px solid #e7dfe5;padding:13px 0 0}
+  .course-heading h2{font-size:20px}
+  .module-heading{padding:11px 12px;gap:9px}
+  .module-heading h3{font-size:16px}
+  .course-module-icon{width:36px;height:36px}
+  .module-heading p{font-size:11.5px;line-height:1.4}
+  .module-completion span{font-size:10px}
+  .module-section .list-head{display:none}
+  .module-section .mission-row{grid-template-columns:minmax(0,1fr) auto;gap:7px 9px}
+}
+
+/* Mission coach: objective in plain sight, then a short numbered guide. On
+   narrower screens keep natural reading order and never squeeze the statement. */
+.erp-body.coach-visible{grid-template-columns:minmax(0,1fr) 350px}
+.odoo-coach{position:sticky;top:49px;max-height:calc(100dvh - 49px);overflow-y:auto}
+.odoo-coach .coach-heading{padding:12px 15px 11px;background:#f7f4f6}
+.odoo-coach .coach-eyebrow{font-size:10.5px;letter-spacing:.65px;color:#805e76}
+.odoo-coach .coach-heading h1{font-size:18px;font-weight:680;line-height:1.25;color:#47323f;margin:4px 0 9px}
+.odoo-coach .coach-modes{gap:5px}
+.odoo-coach .coach-modes button{font-size:11.5px;min-height:30px}
+.odoo-coach>.task-card{order:initial;padding:13px 15px}
+.odoo-coach .task-card h2{font-size:15.5px;font-weight:700;color:#3f333d;line-height:1.25}
+.odoo-coach #mission-statement{scroll-margin-top:8px}
+.odoo-coach #mission-statement:focus-visible{outline:2px solid var(--erp-teal);outline-offset:-2px}
+.odoo-coach .mission-statement blockquote{padding:11px 12px;margin:9px 0;background:#f7f0f5;border-left:3px solid #875b79;border-radius:0 4px 4px 0;color:#382e37;font-size:14px;line-height:1.5;overflow-wrap:anywhere}
+.odoo-coach blockquote strong{font-weight:650}
+.odoo-coach .mission-role{display:flex;align-items:center;gap:5px;flex-wrap:wrap;color:#635b65;font-size:11.5px;margin-top:7px}
+.odoo-coach .mission-role strong{color:#474048;font-weight:650}
+.odoo-coach .mission-context{font-size:12.5px;line-height:1.45;margin-top:9px;color:#535b64}
+.odoo-coach .guided-steps{background:white}
+.guided-steps ol{list-style:none;counter-reset:guide-step;display:flex;flex-direction:column;gap:8px;margin:11px 0 1px;padding:0}
+.guided-steps li{counter-increment:guide-step;display:flex;gap:9px;align-items:flex-start;color:#3e4549;font-size:13px;line-height:1.42;overflow-wrap:anywhere}
+.guided-steps li::before{content:counter(guide-step);display:grid;place-items:center;width:22px;height:22px;flex-shrink:0;background:#eee3eb;color:#714b67;border-radius:50%;font-size:11.5px;font-weight:750;line-height:1}
+.guided-steps li span{font-weight:600;min-width:0;padding-top:1px}
+.odoo-coach .challenge-note p{font-size:13px;line-height:1.45;margin-top:7px}
+.odoo-coach .criteria-note{font-size:11.5px;color:#697079;margin:6px 0}
+.odoo-coach .criterion-group{border-top:1px solid #e5dce2;padding-top:8px;margin-top:10px}
+.odoo-coach .criterion-group h3{display:flex;align-items:center;gap:6px;color:#714b67;font-size:12.5px;font-weight:700;line-height:1.3}
+.odoo-coach .criterion-group h3 strong{margin-left:auto;font-variant-numeric:tabular-nums}
+.odoo-coach .criterion-group .checklist{margin:8px 0}
+.odoo-coach .checks-card progress{margin-top:6px;height:6px}
+.odoo-coach .checklist{margin:10px 0;gap:7px}
+.odoo-coach .check-indicator{height:18px;width:18px}
+.odoo-coach .checklist strong{font-size:12.5px;line-height:1.35}
+.odoo-coach .checklist small{font-size:11px}
+.odoo-coach .hints-list{font-size:12.5px}
+.odoo-coach .coach-meta{font-size:11px;margin:0 0 10px;color:#746a72}
+.odoo-coach .coach-reset{border-top:1px solid #ebe6ea;margin-top:12px;padding-top:12px}
+.odoo-coach .coach-reset>.secondary{font-size:12px}
+@media(max-width:950px){
+  .erp-body.coach-visible{grid-template-columns:minmax(0,1fr)}
+  .odoo-coach{position:static;max-height:none;overflow:visible;display:flex;border-left:0}
+  .odoo-coach .task-card{width:100%}
+  .odoo-coach #criteria-panel,.odoo-coach #mission-statement{scroll-margin-top:105px}
+}
