@@ -118,3 +118,9 @@
 
 .coding-context .coding-context-warning{font-size:12px;font-weight:650;color:var(--cw-ink)}
 .coding-context pre{padding:15px;border-radius:7px;margin:11px 0 0;background:var(--cw-dark);color:#e9f1ff;line-height:1.55;font:12px/1.6 ui-monospace,SFMono-Regular,Consolas,monospace;white-space:pre;overflow:auto;max-width:100%}
+
+.coding-reference-links{display:flex;align-items:center;flex-wrap:wrap;gap:8px 16px}
+.coding-addon{margin-top:15px;border-top:1px solid var(--cw-border);padding-top:13px}
+.coding-addon-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:15px;margin-top:13px}
+.coding-addon-grid h3{font-size:13px}
+@media(max-width:680px){.coding-addon-grid{grid-template-columns:1fr}}
