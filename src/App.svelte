@@ -272,7 +272,7 @@
                       <div class="list-head"><span>MISSION</span><span>EST. TIME</span><span>STATUS</span><span></span></div>
                       {#each group.visible as l}
                         <article class={['mission-row',{'final-mission':isFinalAssessment(l)}]}>
-                          <div class="mission-name"><span class="mission-number">{String(lessons.indexOf(l)+1).padStart(2,'0')}</span><div><h3>{displayTitle(l)}</h3><p>{l.module} · {l.level}{l.technical?' · Technical exercise':''}</p><p class="mission-prereq">{roles.find(r=>r.id===l.role)?.name} · {l.prerequisites.length?'After '+l.prerequisites.map(id=>{const prior=lessons.find(x=>x.id===id);return prior?displayTitle(prior):id}).join(', '):'No prerequisites'}</p><p class="mission-verification"><Icon name="check" size={12}/>{verificationLabel(l)} · {l.productVersion}</p></div></div>
+                          <div class="mission-name"><span class="mission-number">{String(lessons.indexOf(l)+1).padStart(2,'0')}</span><div><h3>{displayTitle(l)}</h3><p>{l.module} · {l.level}{l.technical?' · Technical exercise':''}</p><p class="mission-prereq">{roles.find(r=>r.id===l.role)?.name} · {isFinalAssessment(l)?'After the previous '+l.prerequisites.length+' missions':l.prerequisites.length?'After '+l.prerequisites.map(id=>{const prior=lessons.find(x=>x.id===id);return prior?displayTitle(prior):id}).join(', '):'No prerequisites'}</p><p class="mission-verification"><Icon name="check" size={12}/>{verificationLabel(l)} · {l.productVersion}</p></div></div>
                           <span class="time"><Icon name="clock" size={14}/> {l.minutes} min</span>
                           <span class={['tag', {'success': isComplete(l), 'working': lessonState(l)==='In progress'}]}>{lessonState(l)}</span>
                           <button class="open-mission" data-testid={'lesson-'+l.id} aria-label={'Open mission: '+l.title} onclick={()=>selectLesson(l.id)}>{isComplete(l)?'Review':isFinalAssessment(l)?'Take test':'Open'} <Icon name="arrow" size={16}/></button>
@@ -333,11 +333,7 @@
                       <h2><Icon name="file" size={17}/> Business request</h2>
                       <blockquote><strong>{lesson.ticket}</strong></blockquote>
                       <p class="mission-role"><span>Starting role</span><strong>{roles.find(r=>r.id===lesson.role)?.name}</strong><span>· {lesson.minutes} min</span></p>
-                      <details class="mission-context">
-                        <summary>Business context</summary>
-                        <p>{lesson.businessContext}</p>
-                        {#if lesson.prerequisites.length}<p>Recommended beforehand: {lesson.prerequisites.map(id=>{const prior=lessons.find(l=>l.id===id);return prior?displayTitle(prior):id}).join(', ')}</p>{/if}
-                      </details>
+                      <p class="mission-context">{lesson.businessContext}</p>
                     </section>
                     {#if mode==='guided'&&lesson.steps?.length}
                       <section class="task-card guided-steps" data-testid="guided-steps">
