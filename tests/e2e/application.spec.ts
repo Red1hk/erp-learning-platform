@@ -1117,7 +1117,7 @@ test('Sales coding ticket reproduces, rejects a bad fix, deploys real Python and
   await actionCheck(page);
   await openCoding(page,'sales-discount');
   const ticket=codingTicket('sales-discount');
-  await expect(page.getByText(ticket.title.en,{exact:true})).toBeVisible();
+  await expect(page.getByRole('heading',{name:ticket.title.en,exact:true})).toBeVisible();
   await expect(page.getByText(ticket.brief.en,{exact:true})).toBeVisible();
   await expect(codingControl(page,'editor')).toHaveValue(ticket.starterCode);
   await reproduceAndReset(page,ticket);
