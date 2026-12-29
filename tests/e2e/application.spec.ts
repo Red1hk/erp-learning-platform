@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
-import { readFile } from 'node:fs/promises';
+import { mkdir, readFile } from 'node:fs/promises';
+import { join } from 'node:path';
 import { lessons, referenceActions } from '../../src/content/lessons';
 import type { Action, Role } from '../../src/lib/contracts';
 
@@ -39,9 +40,9 @@ async function openLesson(page:Page,id:string){
   await page.getByTestId('lesson-'+id).click();
   await expect(page.getByRole('heading',{name:lesson(id).title,exact:true})).toBeVisible();
 }
-type ErpApp = 'sales'|'inventory'|'accounting';
-type ErpMenu = 'orders'|'operations'|'customers';
-type RecordName = 'quotation'|'delivery'|'receipt'|'invoice';
+type ErpApp = 'crm'|'sales'|'purchase'|'inventory'|'accounting';
+type ErpMenu = 'orders'|'operations'|'customers'|'purchase-orders';
+type RecordName = 'opportunity'|'quotation'|'rfq'|'delivery'|'receipt'|'invoice';
 
 async function openApp(page:Page,app:ErpApp){
   await page.getByTestId('nav-apps').click();
@@ -55,6 +56,20 @@ async function openRecord(page:Page,app:ErpApp,menu:ErpMenu,section:string,name:
   await openApp(page,app);
   await openMenu(page,menu,section);
   await page.getByTestId('record-'+name).click();
+}
+async function crmRecord(page:Page){
+  if(await state(page,'crmStage').isVisible()) return;
+  await openApp(page,'crm');
+  await page.getByTestId('nav-pipeline').click();
+  await page.getByTestId('record-opportunity').click();
+}
+async function purchaseRecord(page:Page){
+  if(await state(page,'purchaseStatus').isVisible()) return;
+  await openApp(page,'purchase');
+  await openMenu(page,'purchase-orders','rfqs');
+  const record = page.getByTestId('record-rfq');
+  if(!await record.isVisible()) await openMenu(page,'purchase-orders','purchase-orders');
+  await record.click();
 }
 async function salesRecord(page:Page){
   if(await state(page,'quoteStatus').isVisible()) return;
@@ -83,6 +98,12 @@ async function action(page:Page, name:Action['type']) {
   // Each action is offered on the corresponding ERP document, not from a
   // universal checklist. Simulated email/invoice/payment wizards are explicit.
   switch(name){
+    case 'qualifyOpportunity':
+    case 'createQuotationFromOpportunity':
+    case 'markOpportunityWon': await crmRecord(page); break;
+    case 'editPurchase':
+    case 'sendRfq':
+    case 'confirmPurchase': await purchaseRecord(page); break;
     case 'editQuote':
     case 'sendQuote':
     case 'approveDiscount':
@@ -94,6 +115,7 @@ async function action(page:Page, name:Action['type']) {
     case 'postInvoice':
     case 'registerPayment': await invoiceRecord(page); break;
   }
+  if(name==='sendRfq') await page.getByTestId('open-send-rfq').click();
   if(name==='sendQuote') await page.getByTestId('open-send').click();
   if(name==='createInvoice') await page.getByTestId('open-create-invoice').click();
   await page.getByTestId('action-'+name).click();
@@ -104,6 +126,12 @@ async function fill(page:Page,name:string,value:number|string){
 async function runAction(page:Page,step:Action){
   switch(step.type){
     case 'role': await switchRole(page,step.role); break;
+    case 'editPurchase':
+      await purchaseRecord(page);
+      if(step.supplier!==undefined) await fill(page,'purchaseSupplier',step.supplier);
+      if(step.quantity!==undefined) await fill(page,'purchaseQuantity',step.quantity);
+      if(step.unitPrice!==undefined) await fill(page,'purchaseUnitPrice',step.unitPrice);
+      await action(page,step.type); break;
     case 'editQuote':
       await salesRecord(page);
       if(step.customer!==undefined) await fill(page,'customer', step.customer);
@@ -127,6 +155,13 @@ async function runAction(page:Page,step:Action){
     default: await action(page,step.type);
   }
 }
+async function capture(page:Page,name:string){
+  const dir=process.env.ERP_QA_SCREENSHOTS;
+  if(dir){
+    await mkdir(dir,{recursive:true});
+    await page.screenshot({path:join(dir,name+'.png'),animations:'disabled'});
+  }
+}
 function state(page:Page,key:string){return page.getByTestId('state-'+key);}
 function feedback(page:Page){return page.getByTestId('feedback');}
 async function actionCheck(page:Page){
@@ -147,7 +182,9 @@ test('catalog, simulation trust, keyboard and guided quotation outcome', async (
   const first=page.getByTestId('lesson-quotation');
   await expect(first).toBeVisible();
   const row=page.locator('article').filter({has:first});
-  await expect(row.getByText(/Salesperson.*No prerequisites/i)).toBeVisible();
+  await expect(row.getByText(/Salesperson/i)).toBeVisible();
+  // CRM is now listed as a recommended prerequisite; direct module practice is still possible.
+  await expect(row.getByText(/After.*(?:CRM|opportunity)/i)).toBeVisible();
   await expect(row.getByText(/Documentation-checked.*20\.0/i)).toBeVisible();
   await first.focus();
   await expect(first).toBeFocused();
@@ -457,7 +494,7 @@ for(const id of ['reservation','backorder','invoice-payment']){
     }
     // Completion evaluates the unchanged rubric, not the chosen UI path.
     await actionCheck(page);
-    await expect(page.getByText('Completed without revealed hints or solution.',{exact:true})).toBeVisible();
+    await expect(page.getByText('Completed in guided practice.',{exact:true})).toBeVisible();
   });
 }
 
@@ -485,4 +522,254 @@ test('quotation edits require saving or explicit discard; cancel email leaves dr
   await action(page,'sendQuote');
   await expect(state(page,'quoteStatus')).toContainText(/sent/i);
   await actionCheck(page);
+});
+
+test('module sections organize the curriculum and a bold business request precedes numbered guidance',async ({page})=>{
+  await page.setViewportSize({width:1440,height:1000});
+  await capture(page,'module-catalog');
+  const sections = ['crm','sales','purchase','inventory','accounting','capstone'];
+  for(const section of sections){
+    await expect(page.getByTestId('module-section-'+section)).toBeVisible();
+  }
+  const sectionsInOrder=await page.locator('[data-testid^="module-section-"]').evaluateAll(nodes=>nodes.map(n=>n.getAttribute('data-testid')));
+  expect(sectionsInOrder).toEqual(sections.map(section=>'module-section-'+section));
+  await expect(page.getByTestId('module-section-crm').getByTestId('lesson-crm-opportunity')).toBeVisible();
+  await expect(page.getByTestId('module-section-sales').getByTestId('lesson-quotation')).toBeVisible();
+  await expect(page.getByTestId('module-section-purchase').getByTestId('lesson-purchase-rfq')).toBeVisible();
+  await expect(page.getByTestId('module-section-inventory').getByTestId('lesson-partial-delivery')).toBeVisible();
+  await expect(page.getByTestId('module-section-accounting').getByTestId('lesson-invoice-payment')).toBeVisible();
+  await expect(page.getByTestId('module-section-capstone').getByTestId('lesson-full-erp-capstone')).toBeVisible();
+  expect(await page.locator('[data-testid^="lesson-"]').count()).toBe(lessons.length);
+  const search=page.getByRole('searchbox',{name:'Search missions'});
+  await search.fill('Request and confirm a supplier quotation');
+  await expect(page.getByTestId('lesson-purchase-rfq')).toBeVisible();
+  await expect(page.getByTestId('module-section-crm')).toHaveCount(0);
+  await search.fill('');
+  await expect(page.getByTestId('module-section-crm')).toBeVisible();
+  await openLesson(page,'crm-opportunity');
+  const statement=page.getByTestId('mission-statement');
+  const guidance=page.getByTestId('guided-steps');
+  await expect(statement).toContainText(lesson('crm-opportunity').ticket);
+  await expect(statement.getByText(lesson('crm-opportunity').businessContext,{exact:true})).toBeVisible();
+  await expect(guidance).toBeVisible();
+  expect(await statement.evaluate(node=>{
+    const weight=getComputedStyle(node).fontWeight;
+    return weight==='bold' || Number(weight)>=600 ||
+      Array.from(node.querySelectorAll('strong,b')).some(el=>Number(getComputedStyle(el).fontWeight)>=600);
+  }),'problem statement is visibly emphasized').toBeTruthy();
+  expect(await statement.evaluate((node,selector)=>Boolean(node.compareDocumentPosition(document.querySelector(selector)!) & Node.DOCUMENT_POSITION_FOLLOWING),'[data-testid="guided-steps"]')).toBeTruthy();
+  const numberedList=await guidance.evaluate(el=>el.matches('ol') || Boolean(el.querySelector('ol')));
+  expect(numberedList,'guidance is presented as ordered steps').toBeTruthy();
+  expect(await guidance.locator('li').count()).toBeGreaterThanOrEqual(3);
+  expect(await guidance.locator('li').count()).toBeLessThanOrEqual(6);
+  await page.getByRole('button',{name:'Independent challenge',exact:true}).click();
+  await expect(statement).toBeVisible();
+  await expect(guidance).not.toBeVisible();
+  await expect(page.getByTestId('checks')).toBeVisible();
+  await expect(page.getByText(lesson('crm-opportunity').hints[0],{exact:true})).toHaveCount(0);
+});
+
+test('CRM pipeline qualification creates the linked sales quotation and persists after reload',async ({page})=>{
+  await page.setViewportSize({width:1440,height:1000});
+  await openLesson(page,'crm-opportunity');
+  await expect(page.getByTestId('crm-column-new').getByTestId('record-opportunity')).toBeVisible();
+  await capture(page,'crm-pipeline-coach');
+  // No sale can be opened from Sales before creation of the linked quotation.
+  await openApp(page,'sales');
+  await openMenu(page,'orders','quotations');
+  await expect(page.getByTestId('record-quotation')).toHaveCount(0);
+  await crmRecord(page);
+  await expect(state(page,'crmStage')).toContainText(/new/i);
+  await action(page,'qualifyOpportunity');
+  await expect(state(page,'crmStage')).toContainText(/qualified/i);
+  await capture(page,'crm-qualified-form');
+  await page.getByTestId('nav-pipeline').click();
+  await expect(page.getByTestId('crm-column-qualified').getByTestId('record-opportunity')).toBeVisible();
+  await expect(page.getByTestId('crm-column-new').getByTestId('record-opportunity')).toHaveCount(0);
+  await action(page,'createQuotationFromOpportunity');
+  await salesRecord(page);
+  await expect(state(page,'quoteStatus')).toContainText(/draft/i);
+  await expect(page.getByTestId('smart-opportunity')).toBeVisible();
+  await page.getByTestId('smart-opportunity').click();
+  await expect(state(page,'crmStage')).toContainText(/qualified/i);
+  await expect(page.getByTestId('smart-quotation')).toBeVisible();
+  await actionCheck(page);
+  await page.reload();
+  await crmRecord(page);
+  await expect(state(page,'crmStage')).toContainText(/qualified/i);
+  await expect(page.getByTestId('smart-quotation')).toBeVisible();
+  await expect(page.getByText('Mission complete!',{exact:true})).toBeVisible();
+});
+
+test('Purchase RFQ authoring, email, order confirmation and receipt document workflow',async ({page})=>{
+  await page.setViewportSize({width:1440,height:1000});
+  await openLesson(page,'purchase-rfq');
+  await capture(page,'purchase-rfq-list-coach');
+  await purchaseRecord(page);
+  await expect(state(page,'purchaseStatus')).toContainText(/draft|rfq/i);
+  await fill(page,'purchaseSupplier','Cedar Components');
+  await fill(page,'purchaseQuantity',20);
+  await fill(page,'purchaseUnitPrice',80);
+  await action(page,'editPurchase');
+  await expect(state(page,'purchaseTotal')).toContainText(/1[,.\s]?600/);
+  await capture(page,'purchase-rfq-form');
+  await page.getByTestId('open-send-rfq').click();
+  await expect(page.getByRole('dialog')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('dialog')).not.toBeVisible();
+  await expect(state(page,'purchaseStatus')).toContainText(/draft|rfq/i);
+  await action(page,'sendRfq');
+  await expect(state(page,'purchaseStatus')).toContainText(/sent/i);
+  await action(page,'confirmPurchase');
+  await expect(state(page,'purchaseStatus')).toContainText(/confirmed|purchase order/i);
+  await openApp(page,'purchase');
+  await openMenu(page,'purchase-orders','purchase-orders');
+  await expect(page.getByTestId('record-rfq')).toBeVisible();
+  await page.getByTestId('record-rfq').click();
+  await expect(state(page,'purchaseTotal')).toContainText(/1[,.\s]?600/);
+  await expect(page.getByTestId('smart-receipt')).toBeVisible();
+  await page.getByTestId('smart-receipt').click();
+  await expect(page.getByTestId('smart-purchase')).toBeVisible();
+  await expect(page.getByTestId('action-replenish')).toHaveCount(0);
+  await page.getByTestId('smart-purchase').click();
+  await actionCheck(page);
+  await page.reload();
+  await purchaseRecord(page);
+  await expect(state(page,'purchaseStatus')).toContainText(/confirmed|purchase order/i);
+  await expect(page.getByText('Mission complete!',{exact:true})).toBeVisible();
+});
+
+test('final full ERP assessment uses CRM, Sales, Inventory, Purchase, receipts and Accounting with strict guards',async ({page})=>{
+  test.setTimeout(90000);
+  await page.setViewportSize({width:1440,height:1000});
+  await openLesson(page,'full-erp-capstone');
+  await capture(page,'capstone-start');
+  await expect(page.getByTestId('mission-statement').getByText(lesson('full-erp-capstone').businessContext,{exact:true})).toBeVisible();
+  await expect(page.getByTestId('guided-steps')).not.toBeVisible();
+  const rubricGroups=['crm','sales','purchase','inventory','accounting'];
+  const groupNodes=page.locator('[data-testid^="criteria-module-"]');
+  await expect(groupNodes).toHaveCount(rubricGroups.length);
+  expect(await groupNodes.evaluateAll(nodes=>nodes.map(n=>n.getAttribute('data-testid')))).toEqual(rubricGroups.map(id=>'criteria-module-'+id));
+  await expect(page.locator('[data-testid^="criterion-"]')).toHaveCount(lesson('full-erp-capstone').criteria.length);
+  // The default capstone is independent, not a guided exercise.
+  await expect(page.getByRole('button',{name:'Independent challenge',exact:true})).toHaveAttribute('aria-pressed','true');
+  await expect(page.getByRole('button',{name:'Guided practice',exact:true})).toHaveCount(0);
+  await crmRecord(page);
+  await expect(state(page,'crmStage')).toContainText(/new/i);
+  await action(page,'qualifyOpportunity');
+  await expect(state(page,'crmStage')).toContainText(/qualified/i);
+  await action(page,'createQuotationFromOpportunity');
+  await runAction(page,{type:'editQuote',customer:'Riverside Labs',quantity:30,unitPrice:150,discount:12});
+  await expect(state(page,'quoteTotal')).toContainText(/3[,.\s]?960/);
+  await action(page,'sendQuote');
+  await action(page,'confirmQuote');
+  await expect(state(page,'quoteStatus')).toContainText(/approval/i);
+  await switchRole(page,'manager');
+  await action(page,'approveDiscount');
+  await expect(state(page,'quoteStatus')).toContainText(/approved/i);
+  await switchRole(page,'salesperson');
+  await action(page,'confirmQuote');
+  await expect(state(page,'quoteStatus')).toContainText(/confirmed/i);
+  await page.getByTestId('smart-opportunity').click();
+  await action(page,'markOpportunityWon');
+  await expect(state(page,'crmStage')).toContainText(/won/i);
+  await switchRole(page,'warehouse');
+  await deliveryRecord(page);
+  await expect(state(page,'stock')).toHaveText('12');
+  // An incoming receipt is unavailable or rejected until a purchase order is confirmed.
+  await openApp(page,'inventory');
+  await openMenu(page,'operations','receipts');
+  await expect(page.getByTestId('record-receipt')).toHaveCount(0);
+  await deliveryRecord(page);
+  await expect(state(page,'stock')).toHaveText('12');
+  await action(page,'reserveStock');
+  await runAction(page,{type:'deliverStock',quantity:12});
+  await expect(state(page,'delivered')).toHaveText('12');
+  await expect(state(page,'stock')).toHaveText('0');
+  // Buyer is distinct from the warehouse role; no purchase may be confirmed here.
+  await switchRole(page,'buyer');
+  await runAction(page,{type:'editPurchase',supplier:'Cedar Components',quantity:18,unitPrice:80});
+  await expect(state(page,'purchaseTotal')).toContainText(/1[,.\s]?440/);
+  await action(page,'sendRfq');
+  await expect(state(page,'purchaseStatus')).toContainText(/sent/i);
+  await switchRole(page,'salesperson');
+  const confirm=page.getByTestId('action-confirmPurchase');
+  if(await confirm.count() && await confirm.isEnabled()){
+    await confirm.click();
+    await expect(feedback(page)).toContainText(/buyer|purchase|permission/i);
+  }
+  await expect(state(page,'purchaseStatus')).toContainText(/sent/i);
+  await switchRole(page,'buyer');
+  await action(page,'confirmPurchase');
+  await expect(state(page,'purchaseStatus')).toContainText(/confirmed|purchase order/i);
+  await switchRole(page,'warehouse');
+  await expect(page.getByTestId('smart-receipt')).toBeVisible();
+  await page.getByTestId('smart-receipt').click();
+  // Quantity beyond the ordered amount must not create fictitious stock.
+  await fill(page,'replenishment',19);
+  await action(page,'replenish');
+  await expect(feedback(page)).toContainText(/purchase|ordered|remaining|quantity/i);
+  await expect(state(page,'stock')).toHaveText('0');
+  await runAction(page,{type:'replenish',quantity:18});
+  await expect(state(page,'stock')).toHaveText('18');
+  await deliveryRecord(page);
+  await action(page,'reserveStock');
+  await runAction(page,{type:'deliverStock',quantity:18});
+  await expect(state(page,'delivered')).toHaveText('30');
+  await expect(state(page,'stock')).toHaveText('0');
+  await switchRole(page,'accountant');
+  await action(page,'createInvoice');
+  await invoiceRecord(page);
+  await expect(state(page,'invoiceTotal')).toContainText(/3[,.\s]?960/);
+  await action(page,'postInvoice');
+  await runAction(page,{type:'registerPayment',amount:3960});
+  await expect(state(page,'invoiceStatus')).toContainText(/paid/i);
+  await expect(state(page,'payment')).toContainText(/3[,.\s]?960/);
+  await actionCheck(page);
+  for(const group of rubricGroups){
+    const section=page.getByTestId('criteria-module-'+group);
+    const count=await section.locator('[data-testid^="criterion-"]').count();
+    expect(count).toBeGreaterThan(0);
+    await expect(section.getByRole('heading')).toContainText(count+'/'+count);
+  }
+  await capture(page,'capstone-invoice-completed');
+  await navigateProgress(page);
+  const downloadPromise=page.waitForEvent('download');
+  await page.getByTestId('export-progress').click();
+  const filename=await (await downloadPromise).path();
+  expect(filename).toBeTruthy();
+  const exported=JSON.parse(await readFile(filename!,'utf8'));
+  const record=exported.records.find((r:{lessonId:string,mode:string})=>r.lessonId==='full-erp-capstone'&&r.mode==='challenge');
+  expect(record).toBeTruthy();
+  expect(record.completed).toBe(true);
+  expect(record.state).toMatchObject({crmStage:'won',crmQuotationCreated:true,quoteStatus:'confirmed',purchaseStatus:'confirmed',purchaseSupplier:'Cedar Components',purchaseQuantity:18,purchaseUnitPrice:80,delivered:30,stock:0,reserved:0,replenished:18,deliveredBeforeReceipt:12,invoiceStatus:'paid',invoiceTotal:3960,payment:3960});
+});
+
+test('mobile CRM and Purchase remain usable without page overflow',async ({page})=>{
+  await page.setViewportSize({width:390,height:844});
+  await openLesson(page,'crm-opportunity');
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(392);
+  await capture(page,'mobile-crm-pipeline');
+  await page.getByTestId('coach-toggle').click();
+  await expect(page.getByTestId('coach-panel')).not.toBeVisible();
+  await expect(page.getByTestId('instructions-shortcut')).toBeVisible();
+  await page.getByTestId('instructions-shortcut').click();
+  await expect(page.getByTestId('mission-statement')).toBeFocused();
+  await expect(page.getByTestId('mission-statement')).toBeInViewport();
+  await expect(page.getByTestId('guided-steps')).toBeVisible();
+  await page.getByTestId('coach-toggle').click();
+  await crmRecord(page);
+  await action(page,'qualifyOpportunity');
+  await expect(state(page,'crmStage')).toContainText(/qualified/i);
+  await page.getByTestId('nav-pipeline').click();
+  await expect(page.getByTestId('crm-column-qualified').getByTestId('record-opportunity')).toBeInViewport();
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(392);
+  await navigateCatalog(page);
+  await openLesson(page,'purchase-rfq');
+  await purchaseRecord(page);
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(392);
+  await runAction(page,{type:'editPurchase',supplier:'Cedar Components',quantity:20,unitPrice:80});
+  await expect(state(page,'purchaseTotal')).toContainText(/1[,.\s]?600/);
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(392);
+  await capture(page,'mobile-purchase-form');
 });
