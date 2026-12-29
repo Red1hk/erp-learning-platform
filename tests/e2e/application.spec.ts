@@ -800,7 +800,11 @@ test('welcome portal presents three distinct platform cards and keyboard-accessi
   await expect(cards[1]).toContainText(/SAP/i);
   await expect(cards[2]).toContainText(/Salesforce/i);
   // Planned cards are honest labels, not fabricated running applications.
-  for(const card of cards.slice(1)) await expect(card).toContainText(/planned|coming soon|upcoming/i);
+  for(const card of cards.slice(1)){
+    await expect(card).toContainText(/planned|coming soon|upcoming/i);
+    await expect(card.getByRole('button')).toHaveCount(0);
+    await expect(card.getByRole('link')).toHaveCount(0);
+  }
   // The visual cards also form a three-card stack to the right of the welcome.
   const stack=page.locator('.portal-stack-card');
   await expect(stack).toHaveCount(3);
@@ -826,6 +830,12 @@ test('welcome portal presents three distinct platform cards and keyboard-accessi
   await expect(page.getByTestId('lesson-crm-opportunity')).toBeVisible();
   await expect(page.getByTestId('portal-home')).toHaveCount(0);
   await expect(page.getByTestId('platform-card-sap')).toHaveCount(0);
+  // The library card is a second usable entry point, not decorative.
+  await page.getByTestId('nav-portal').click();
+  await expect(page.getByTestId('portal-home')).toBeVisible();
+  await cards[0].getByRole('button',{name:/Open course/i}).click();
+  await expect(page).toHaveURL(/#\/catalog$/);
+  await expect(page.getByTestId('lesson-crm-opportunity')).toBeVisible();
 });
 
 test('French and dark preferences persist across reload and apply to the Odoo workspace',async ({page})=>{
