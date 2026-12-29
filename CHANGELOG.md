@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.4.0 — Learning portal
+
+- Add a dedicated landing page with welcome carousel and stacked product cards, a standalone progress desk and expandable guide.
+- Separate Odoo practice from the product-neutral learning portal. SAP and Salesforce remain clearly marked as upcoming tracks.
+- Add English/French interface and lesson content, plus accessible light and dark preferences that persist separately from progress.
+- Preserve existing functional lesson IDs, grading rules, practice modes and local progress. No new runtime services or coding exercises.
+
 ## 0.3.0 — Five-module functional path
 
 - Add CRM opportunities and Purchase RFQ/purchase orders with linked quotation and warehouse receipt workflows.

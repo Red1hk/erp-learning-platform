@@ -39,3 +39,10 @@ The simulator uses independently written styles and artwork: familiar muted plum
 | [SAP Fiori Object Page Floorplan](https://www.sap.com/design-system/fiori-design-web/v1-154/page-types/floorplans/object-page) | Retained historical reference for general object-page usability and future SAP design exploration; it is not the Odoo visual target. |
 
 Keep textual statuses alongside color, visible keyboard focus and native form controls, and responsive navigation. The compact ERP layout must not compromise usability on narrow screens. SAP and Salesforce remain planned; their eventual exercise workspaces must follow their own actual product interfaces, rather than reuse Odoo's shell.
+
+
+## Learning portal, v0.4.0
+
+- [SAP Learning Journeys](https://learning.sap.com/learning-journeys?page=1) and [Salesforce Trailhead learning resources](https://trailhead.salesforce.com/content/learn/modules/trailhead-for-companies/get-started-using-trailhead-in-your-company) inform the separation of track selection, modular learning and learner progress. They are design references only; no vendor assets or external runtime are required.
+- [W3C carousel pattern](https://www.w3.org/WAI/ARIA/apg/patterns/carousel/) informs accessible previous/next, direct slide selection, rotation control, hover/focus pausing and reduced-motion support.
+- The product-neutral portal displays track availability; actual Odoo practice keeps its own application navigation, forms and coaching. Every newly shipped feature should update the matching bilingual guide category in `src/content/portal-guide.ts` and be tested in both languages.

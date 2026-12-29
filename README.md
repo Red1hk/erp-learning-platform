@@ -4,9 +4,19 @@ An independent, no-account ERP learning simulator. Practice with a fictional fur
 
 **Educational simulation, not Odoo, SAP or Salesforce software.** No affiliation, endorsement, real company data, or certification. All records are fictional. The current track targets selected Odoo 20.0 navigation, interface conventions, terminology and process concepts across five applications; simplified rules and documentation references are displayed in each mission. Salesforce is a CRM track. SAP and Salesforce orientations are on the roadmap after feedback on the full Odoo learning loop.
 
-## Learning preview (0.3.0)
+## Learning preview (0.4.0)
 
 [Changelog](CHANGELOG.md) · [Architecture](docs/architecture.md) · [Acceptance checklist](docs/acceptance.md) · [Design research](docs/design-reference.md) · [Curriculum and sources](docs/CURRICULUM.md)
+
+## Learning portal
+
+The home page is separate from the product simulator: a welcome carousel, Odoo/SAP/Salesforce track cards, a dedicated progress desk and an expandable guide. Odoo is the only executable track; SAP and Salesforce cards describe planned tracks, never pretend to be active simulators. English/French and light/dark preferences are local, independent of learning progress. The guide is maintained as a bilingual registry; each new learning feature should add or revise the relevant guide entry before release.
+
+- `#/home` (or the bare URL): learning portal.
+- `#/catalog`: Odoo course and module list.
+- `#/lesson/<id>/<mode>`: existing Odoo-style workspace links.
+- `#/progress`: learner progress and backup/restore.
+- `#/guide` (legacy `#/about` alias): growing help library.
 
 ## Practice inside the ERP
 
@@ -21,6 +31,9 @@ Use Node.js 24. Install locked dependencies with `npm ci`, then run `npm run dev
 - `src/lib/contracts.ts`: reusable typed lesson/state/action contract
 - `src/lib/simulation.ts`: deterministic simulated business rules
 - `src/content/lessons.ts`: versioned curriculum, seeds, references and observable success criteria
+- `src/content/lessons-fr.ts`: translated display content, no changes to lesson identity or grading
+- `src/content/portal-guide.ts`: expandable bilingual guide registry
+- `src/lib/i18n.ts`: UI localization and translation of stored feedback without changing raw data
 - `src/lib/progress.ts`: browser-local persistence and import/export
 - `src/components/`: learning workspace and isolated optional coding exercise
 - `tests/`: contract, browser and regression validation
