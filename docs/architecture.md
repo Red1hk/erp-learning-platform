@@ -17,7 +17,7 @@ No external font, tracking, CDN, API, account, real vendor data or live producti
 
 A–B: product/contract decisions and evidence sources. C–D: complete functional/technical learning loop. E: local and CI hardening, Pages deployment and manual learner feedback. Phase F is deferred until feedback. Domain specialist review and an independent learner study remain separate from software validation; do not claim them as completed without evidence.
 
-Version 0.2.0 denotes the revised Odoo-style learning preview, not a verified vendor course. Lesson mode and business state remain separate from presentation navigation; switching between an app, list, Kanban and record form does not change the business state. Only validated domain transactions do.
+Version 0.3.0 denotes the expanded five-module Odoo-style learning preview, not a verified vendor course. Lesson mode and business state remain separate from presentation navigation; switching between an app, list, Kanban and record form does not change the business state. Only validated domain transactions do. Optional CRM and Purchase state extends the previous single-order exercise without changing legacy lesson snapshots. A linked purchase receipt is bounded by the confirmed purchase quantity. CRM-to-Sales and Purchase-to-Inventory links are modeled explicitly; real vendor workflows, taxes, supplier billing and bank reconciliation are outside this checkpoint.
 
 ## Browser policy
 
