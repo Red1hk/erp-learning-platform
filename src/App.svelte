@@ -27,7 +27,7 @@
     document.documentElement.dataset.theme=theme
     try{localStorage.setItem('erp-lab-preferences-v1',JSON.stringify({language,theme}))}catch{}
   })
-  const roleName=(role:Role)=>({salesperson:tr('Salesperson','Commercial'),manager:tr('Sales manager','Responsable commercial'),buyer:tr('Buyer','Acheteur'),warehouse:tr('Warehouse operator','Magasinier'),accountant:tr('Accountant','Comptable')})[role]
+  const roleName=(role:Role)=>({salesperson:tr('Salesperson','Commercial'),manager:tr('Sales manager','Responsable des ventes'),buyer:tr('Buyer','Acheteur'),warehouse:tr('Warehouse operator','Magasinier'),accountant:tr('Accountant','Comptable')})[role]
   const modeName=(m:Mode)=>({guided:tr('Guided practice','Pratique guidée'),challenge:tr('Independent challenge','Défi autonome'),technical:tr('Technical lab','Atelier technique')})[m]
   const levelName=(level:Lesson['level'])=>level==='Beginner'?tr('Beginner','Débutant'):tr('Intermediate','Intermédiaire')
   // The module hierarchy follows the course ordering, not the menu tree of the ERP.
@@ -45,7 +45,7 @@
     crm:{title:'CRM',description:'Qualifier une opportunité client et la relier aux ventes.'},
     sales:{title:'Ventes',description:'Préparer les devis, négocier et gérer les approbations.'},
     purchase:{title:'Achats',description:'Demander des prix fournisseurs et confirmer une commande.'},
-    inventory:{title:'Stock',description:'Réserver, livrer et réceptionner les marchandises.'},
+    inventory:{title:'Inventaire',description:'Réserver, livrer et réceptionner les marchandises.'},
     accounting:{title:'Comptabilité',description:'Facturer les livraisons et enregistrer les paiements clients.'},
     capstone:{title:'Évaluation intégrée',description:'Relier les modules dans un cas ERP complet sans parcours imposé.'}
   }
