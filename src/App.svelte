@@ -68,6 +68,17 @@
   let business = $derived(record?.state)
   let checks = $derived(lesson && business ? evaluate(business,lesson.criteria) : [])
   let passed = $derived(checks.filter(c=>c.passed).length)
+  function capstoneSection(check:CheckResult):SectionId {
+    const id=check.id
+    if(id==='customer'||id.startsWith('crm-'))return 'crm'
+    if(id.startsWith('sales-')||id==='manager-review')return 'sales'
+    if(id.startsWith('purchase-'))return 'purchase'
+    if(['first-shipment','received','delivered','stock','reserved'].includes(id))return 'inventory'
+    if(id.startsWith('invoice-')||id==='payment')return 'accounting'
+    return 'capstone' // Never discard unknown future criteria from the result display.
+  }
+  let capstoneGroups = $derived(moduleSections.map(section=>({...section,checks:checks.filter(check=>capstoneSection(check)===section.id)})).filter(section=>section.checks.length>0))
+
   let completeCount = $derived(lessons.filter(l=>isComplete(l)).length)
   let nextLesson = $derived(lessons.find(l=>!isComplete(l)))
   let filtered = $derived(lessons.filter(l=>(track==='all'||l.platform===track) && (l.title+' '+l.module+' '+l.objective+' '+(moduleOf(l)?.title??'')).toLowerCase().includes(search.trim().toLowerCase())))
@@ -343,7 +354,19 @@
                     {:else if mode==='challenge'}
                       <section class="task-card challenge-note"><h2><Icon name="layers" size={17}/> Independent challenge</h2><p>Choose your own route through the ERP. Use the request and success criteria; guidance stays hidden unless you ask for a hint.</p></section>
                     {/if}
-              <section class="task-card checks-card" data-testid="checks" id="criteria-panel" tabindex="-1"><div class="row spread"><h2>Success criteria</h2><span class="tag indigo">{passed}/{checks.length}</span></div><p class="criteria-note">Your results update as you work. Check when ready.</p><progress value={passed} max={Math.max(1,checks.length)} aria-label="Criteria met"></progress><ul class="checklist">{#each checks as check}<li data-testid={'criterion-'+check.id}><span class={['check-indicator', {'passed': check.passed}]}>{#if check.passed}<Icon name="check" size={13}/>{:else}<span class="pending-dot"></span>{/if}</span><div><strong>{check.label}</strong><small>{check.passed?'Met':'Not yet met'}{#if checked} · {checkDetails(check)}{/if}</small></div></li>{/each}</ul><button class="primary full" onclick={checkWork} data-testid="check-work"><Icon name="check" size={17}/> Check my work</button>{#if feedback?.section==='check'}<div data-testid="feedback" class={['inline-feedback', {'success-notice': feedback.ok, 'warning': !feedback.ok}]} role="status"><Icon name={feedback.ok?'check':'alert'} size={20}/><span>{feedback.message}</span></div>{/if}
+              <section class="task-card checks-card" data-testid="checks" id="criteria-panel" tabindex="-1"><div class="row spread"><h2>Success criteria</h2><span class="tag indigo">{passed}/{checks.length}</span></div><p class="criteria-note">Your results update as you work. Check when ready.</p><progress value={passed} max={Math.max(1,checks.length)} aria-label="Criteria met"></progress>{#snippet criterionRow(check:CheckResult)}
+                    <li data-testid={'criterion-'+check.id}><span class={['check-indicator', {'passed': check.passed}]}>{#if check.passed}<Icon name="check" size={13}/>{:else}<span class="pending-dot"></span>{/if}</span><div><strong>{check.label}</strong><small>{check.passed?'Met':'Not yet met'}{#if checked} · {checkDetails(check)}{/if}</small></div></li>
+                  {/snippet}
+                  {#if isFinalAssessment(lesson)}
+                    {#each capstoneGroups as group}
+                      <section class="criterion-group" data-testid={'criteria-module-'+group.id} aria-labelledby={'criteria-heading-'+group.id}>
+                        <h3 id={'criteria-heading-'+group.id}><Icon name={group.icon} size={15}/><span>{group.title}</span><strong>{group.checks.filter(c=>c.passed).length}/{group.checks.length}</strong></h3>
+                        <ul class="checklist">{#each group.checks as check}{@render criterionRow(check)}{/each}</ul>
+                      </section>
+                    {/each}
+                  {:else}
+                    <ul class="checklist">{#each checks as check}{@render criterionRow(check)}{/each}</ul>
+                  {/if}<button class="primary full" onclick={checkWork} data-testid="check-work"><Icon name="check" size={17}/> Check my work</button>{#if feedback?.section==='check'}<div data-testid="feedback" class={['inline-feedback', {'success-notice': feedback.ok, 'warning': !feedback.ok}]} role="status"><Icon name={feedback.ok?'check':'alert'} size={20}/><span>{feedback.message}</span></div>{/if}
                 {#if checked&&record.completed}<div class="completion" role="status" data-testid="lesson-completed"><strong>Mission complete!</strong><p>{lesson.recap}</p>{#if record.hintsUsed||record.solutionRevealed}<small>Completed with assistance.</small>{:else if mode==='guided'}<small>Completed in guided practice.</small>{:else}<small>Completed without revealed hints or solution.</small>{/if}{#if lessons[lessons.indexOf(lesson)+1]}<button class="secondary full" onclick={()=>selectLesson(lessons[lessons.indexOf(lesson!)+1].id)}>Next mission <Icon name="arrow" size={17}/></button>{:else}<button class="secondary full" onclick={()=>navigate('progress')}>View progress <Icon name="arrow" size={17}/></button>{/if}</div>{/if}
               </section>
               <section class="task-card"><div class="row spread"><h2><Icon name="light" size={19}/> Hints</h2><span class="tiny">{record.hintsUsed}/{lesson.hints.length}</span></div>{#if record.hintsUsed}<ol class="hints-list">{#each lesson.hints.slice(0,record.hintsUsed) as hint}<li>{hint}</li>{/each}</ol>{:else}<p class="muted">{mode==='challenge'?'Try solving this on your own first. Hints are available if you get stuck.':'Reveal a hint one step at a time.'}</p>{/if}<button class="secondary full" disabled={record.hintsUsed>=lesson.hints.length} data-testid="hint" onclick={revealHint}>Reveal next hint</button><button class="link-button full solution-button" disabled={record.solutionRevealed} onclick={revealSolution}>Reveal reference solution</button>{#if record.solutionRevealed}<ol class="hints-list">{#each lesson.solution as item}<li>{item}</li>{/each}</ol>{/if}</section>
