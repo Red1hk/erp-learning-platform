@@ -5,15 +5,19 @@
   import TechnicalLab from './components/TechnicalLab.svelte'
   import OdooWorkspace from './components/OdooWorkspace.svelte'
   import LearningPortal from './components/LearningPortal.svelte'
+  import CodingWorkbench from './components/CodingWorkbench.svelte'
+  import { codingTickets, getCodingTicket } from './content/coding-tickets'
+  import { loadCodingProgress } from './lib/codingProgress'
   import { localizedLessons } from './content/lessons-fr'
   import { t, translateMessage, type Language } from './lib/i18n'
   import './learning-theme.css'
+  import './student-learning.css'
   import { dispatch, evaluate, seedState } from './lib/simulation'
   import { loadProgress, saveProgress, exportProgress, importProgress, mergeProgress } from './lib/progress'
   import type { Action, Lesson, Mode, Role, ProgressData, ProgressRecord, BusinessState, CheckResult } from './lib/contracts'
 
   type Theme='light'|'dark'
-  type Page='home'|'catalog'|'progress'|'guide'|'lesson'
+  type Page='home'|'odoo'|'catalog'|'coding'|'coding-ticket'|'progress'|'guide'|'lesson'
   let language=$state<Language>('en')
   let theme=$state<Theme>('light')
   let preferencesReady=$state(false)
@@ -70,6 +74,21 @@
   let lessonId = $state('')
   let mode = $state<Mode>('guided')
   let page = $state<Page>('home')
+  let ticketId = $state('')
+  let codingCompleted = $state<string[]>([])
+  let codingCompleteCount = $derived(codingTickets.filter(ticket=>codingCompleted.includes(ticket.id)).length)
+  let selectedTicket = $derived(getCodingTicket(ticketId))
+  function selectCoding(id:string){
+    if(!getCodingTicket(id)){navigate('coding');return}
+    page='coding-ticket';ticketId=id;navOpen=false;confirmReset=false
+    const hash='#/odoo/coding/'+encodeURIComponent(id)
+    if(location.hash!==hash)location.hash=hash
+    window.scrollTo({top:0,behavior:'instant'})
+  }
+  function updateCodingProgress(ids:string[]){codingCompleted=ids.filter(id=>codingTickets.some(t=>t.id===id))}
+  function resumeCoding(){const ticket=codingTickets.find(t=>!codingCompleted.includes(t.id))??codingTickets[0]; if(ticket)selectCoding(ticket.id)}
+  const codingModule=(m:string)=>moduleSections.find(s=>s.id===m.toLowerCase())?.title??m
+
   let search = $state('')
   let navOpen = $state(false)
   let loaded = $state(false)
@@ -109,7 +128,7 @@
   let groups = $derived(moduleSections.map(section=>({...section,missions:lessons.filter(l=>sectionOf(l)===section.id),visible:filtered.filter(l=>sectionOf(l)===section.id)})))
   let latest=$derived([...progress.records].filter(r=>lessons.some(l=>l.id===r.lessonId&&l.revision===r.revision)).sort((a,b)=>b.updatedAt-a.updatedAt)[0])
   let portalProgress=$derived({completed:completeCount,total:lessons.length,modules:groups.map(g=>({id:g.id,label:g.title,completed:g.missions.filter(isComplete).length,total:g.missions.length}))})
-  function portalNavigate(to:'home'|'progress'|'guide'|'odoo'){navigate(to==='odoo'?'catalog':to)}
+  function portalNavigate(to:'home'|'progress'|'guide'|'odoo'){navigate(to)}
   function isComplete(l:Lesson){ return progress.records.some(r=>r.lessonId===l.id&&r.revision===l.revision&&r.mode!=='technical'&&r.completed) }
   function displayTitle(l:Lesson){return l.title.replace(/^\d+\s*·\s*/, '')}
   function verificationLabel(l:Lesson){return l.verification==='real-tested'?tr("Verified in real environment","Vérifié en environnement réel"):l.verification==='documentation-checked'?tr("Documentation-checked","Vérifié par la documentation"):tr("Unverified simulation","Simulation non vérifiée")}
@@ -174,15 +193,21 @@
     if(location.hash!==hash)location.hash=hash
     window.scrollTo({top:0,behavior:'instant'})
   }
-  function navigate(to:Exclude<Page,'lesson'>){
+  function navigate(to:Exclude<Page,'lesson'|'coding-ticket'>){
     page=to;navOpen=false;confirmReset=false; if(to==='catalog')search=''
-    const hash=to==='catalog'?'#/catalog':'#/'+to
+    const hash=to==='coding'?'#/odoo/coding':'#/'+to
     if(location.hash!==hash)location.hash=hash
     window.scrollTo({top:0,behavior:'instant'})
   }
   function applyHash(){
     const [seg,id,m]=location.hash.replace(/^#\/?/,'').split('/')
     if(seg==='lesson'&&id){try{const lid=decodeURIComponent(id), mm:Mode=m==='challenge'||m==='technical'?m:'guided';if(page!=='lesson'||lessonId!==lid||mode!==mm||!record)selectLesson(lid,mm)}catch{navigate('catalog')}}
+    else if(seg==='odoo'){
+      if(id==='coding'&&m){try{const ticket=decodeURIComponent(m);if(page!=='coding-ticket'||ticketId!==ticket)selectCoding(ticket)}catch{navigate('coding')}}
+      else if(id==='coding')page='coding'
+      else if(id==='functional')page='catalog'
+      else page='odoo'
+    }
     else if(seg==='progress'||seg==='guide'||seg==='catalog'){page=seg}
     else if(seg==='about'){page='guide'}
     else page='home'
@@ -195,6 +220,7 @@
       if(p.theme==='light'||p.theme==='dark')theme=p.theme
     }catch{}
     preferencesReady=true
+    codingCompleted=loadCodingProgress()
     loadProgress().then(data=>{if(active){progress=data;storageReady=true}},()=>{if(active)storageError=tr("Local progress could not be loaded. You can still practise and export a copy.","Impossible de charger la progression locale. Vous pouvez toujours pratiquer et exporter une copie.")}).finally(()=>{if(active){loaded=true;applyHash()}})
     window.addEventListener('hashchange',applyHash)
     return ()=>{active=false;window.removeEventListener('hashchange',applyHash)}
@@ -258,17 +284,17 @@
             <span>{tr('Latest activity','Dernière activité')}: <strong>{latest?new Date(latest.updatedAt).toLocaleDateString(language==='fr'?'fr-FR':'en-GB'):tr('Not started','Non commencée')}</strong></span>
           </div>
           <section class="record-card progress-list"><div class="section-label"><h2>{tr("Mission history","Historique des missions")}</h2></div>{#each lessons as l}<div class="progress-row"><div><h3>{displayTitle(l)}</h3><span class="small muted">{l.module}</span><div class="row wrap mode-statuses">{#each progress.records.filter(r=>r.lessonId===l.id&&r.revision===l.revision) as r}<button class={['tag mode-tag', {'success': r.completed}]} onclick={()=>selectLesson(l.id,r.mode)}>{language==='en'?r.mode:modeName(r.mode)} · {r.completed?(r.hintsUsed||r.solutionRevealed?tr("Assisted complete","Terminé avec aide"):tr("Complete","Terminé")):tr("In progress","En cours")}</button>{/each}</div></div><button class="secondary" onclick={()=>selectLesson(l.id)}>{tr("Open mission","Ouvrir la mission")} <Icon name="arrow" size={15}/></button></div>{/each}</section>
-          <section class="record-card progress-list"><div class="section-label"><h2>{tr("Transfer progress","Transférer la progression")}</h2></div><p>{tr("Progress is stored in this browser. Export a backup before clearing site data or switching devices. No account or server is used.","La progression est enregistrée dans ce navigateur. Exportez une sauvegarde avant d’effacer les données ou de changer d’appareil. Aucun compte ni serveur.")}</p>{#if progress.records.some(r=>!lessons.some(l=>l.id===r.lessonId&&l.revision===r.revision))}<p class="global-notice warning">{tr("Some records belong to older or unknown mission revisions. They remain in your backup but do not count toward the current curriculum.","Certains résultats concernent des versions anciennes ou inconnues. Ils restent dans la sauvegarde sans compter pour le programme actuel.")}</p>{/if}<div class="row wrap"><button class="secondary" data-testid="export-progress" onclick={exportLocal}><Icon name="download" size={18}/> {tr("Export progress","Exporter la progression")}</button><button class="secondary" onclick={()=>importInput?.click()}><Icon name="upload" size={18}/> {tr("Import progress","Importer la progression")}</button><input type="file" accept=".json,application/json" class="sr-only" data-testid="import-progress" aria-label={tr("Import progress JSON","Importer la progression JSON")} bind:this={importInput} onchange={readImport}/></div>
+          <section class="record-card progress-list"><div class="section-label"><h2>{tr("Transfer progress","Transférer la progression")}</h2></div><p>{tr("Functional progress is stored in this browser. Export a functional backup before clearing site data or switching devices. Coding completion is stored separately on this device. No account or server is used.","La progression fonctionnelle est enregistrée dans ce navigateur. Exportez une sauvegarde avant d’effacer les données ou de changer d’appareil. La réussite en programmation est conservée séparément sur cet appareil. Aucun compte ni serveur.")}</p>{#if progress.records.some(r=>!lessons.some(l=>l.id===r.lessonId&&l.revision===r.revision))}<p class="global-notice warning">{tr("Some records belong to older or unknown mission revisions. They remain in your backup but do not count toward the current curriculum.","Certains résultats concernent des versions anciennes ou inconnues. Ils restent dans la sauvegarde sans compter pour le programme actuel.")}</p>{/if}<div class="row wrap"><button class="secondary" data-testid="export-progress" onclick={exportLocal}><Icon name="download" size={18}/> {tr("Export progress","Exporter la progression")}</button><button class="secondary" onclick={()=>importInput?.click()}><Icon name="upload" size={18}/> {tr("Import progress","Importer la progression")}</button><input type="file" accept=".json,application/json" class="sr-only" data-testid="import-progress" aria-label={tr("Import progress JSON","Importer la progression JSON")} bind:this={importInput} onchange={readImport}/></div>
             {#if importError}<div class="inline-feedback warning" role="alert">{translateMessage(language,importError)}</div>{/if}
             {#if importCandidate}<div class="import-preview"><h3>{tr('Import preview:','Aperçu de l’import :')} {importName}</h3><p>{importCandidate.records.length} {tr('records','résultats')}. {importCandidate.records.filter(r=>r.completed).length} {tr('marked complete','terminés')}. {importCandidate.records.filter(r=>!lessons.some(l=>l.id===r.lessonId&&l.revision===r.revision)).length} {tr('outdated/unknown revisions','versions anciennes/inconnues')}.</p><p>{tr("Merge keeps the newer record for each mission/mode. Replace discards your current local records and uses the backup.","La fusion conserve le résultat le plus récent pour chaque mission/mode. Le remplacement utilise la sauvegarde à la place des résultats locaux.")}</p><div class="row wrap"><button class="primary" onclick={()=>acceptImport('newest')}>{tr("Merge newest","Fusionner les plus récents")}</button><button class="secondary" onclick={()=>acceptImport('replace')}>{tr("Replace local progress","Remplacer la progression locale")}</button><button class="link-button" onclick={()=>importCandidate=null}>{tr("Cancel","Annuler")}</button></div></div>{/if}
           </section>
   </div>
 {/snippet}
 {#if loaded&&(page==='home'||page==='progress'||page==='guide')}
-  <LearningPortal view={page} {language} {theme} onNavigate={portalNavigate} onLanguageChange={setLanguage} onThemeChange={setTheme} progress={portalProgress} {progressDetails} storageError={storageError} onResume={()=>nextLesson?selectLesson(nextLesson.id):navigate('catalog')}/>
+  <LearningPortal view={page} {language} {theme} codingProgress={{completed:codingCompleteCount,total:codingTickets.length}} onCoding={()=>navigate('coding')} onNavigate={portalNavigate} onLanguageChange={setLanguage} onThemeChange={setTheme} progress={portalProgress} {progressDetails} storageError={storageError} onResume={()=>nextLesson?selectLesson(nextLesson.id):navigate('catalog')}/>
 {:else}
 <a class="skip" href="#main" onclick={(e)=>{e.preventDefault();document.getElementById('main')?.focus()}}>{tr("Skip to main content","Aller au contenu principal")}</a>
-<div class={['app-shell', {'odoo-shell': page==='lesson'&&mode!=='technical'}]}>
+<div class={['app-shell','learning-path-shell', {'odoo-shell': page==='lesson'&&mode!=='technical'}]} data-learning-view={page}>
   {#if page!=='lesson'||mode==='technical'}
   <header class="topbar">
     <button class="icon-btn mobile-toggle" aria-label={tr("Toggle navigation","Afficher la navigation")} aria-expanded={navOpen} onclick={()=>navOpen=!navOpen}><Icon name="menu"/></button>
@@ -277,7 +303,7 @@
       <span><strong>Odoo Lab</strong><small>{tr("Practice workspace","Espace pratique")}</small></span>
     </button>
     <div class="topbar-divider"></div>
-    <span class="workspace-title">{tr("Odoo learning workspace","Espace pédagogique Odoo")}</span>
+    <span class="workspace-title">{page==='coding'||page==='coding-ticket'?tr("Odoo Coding","Programmation Odoo"):page==='odoo'?tr("Odoo learning paths","Parcours Odoo"):tr("Odoo Functional","Odoo fonctionnel")}</span>
     <div class="topbar-end">
       <button class="secondary portal-return" onclick={()=>navigate('home')} data-testid="nav-portal"><Icon name="home" size={15}/> {tr('Portal','Portail')}</button>
       <label class="preference-select"><span class="sr-only">{tr('Language','Langue')}</span><select aria-label={tr('Language','Langue')} value={language} onchange={e=>setLanguage(e.currentTarget.value as Language)}><option value="en">EN</option><option value="fr">FR</option></select></label>
@@ -286,9 +312,20 @@
   <aside class={['sidebar', {'open': navOpen}]} aria-label={tr("Main navigation","Navigation principale")}>
     <nav>
       <button onclick={()=>navigate('home')}><Icon name="back" size={18}/> {tr("Learning portal","Portail pédagogique")}</button>
+      <button class={{active:page==='odoo'}} data-testid="nav-odoo-paths" onclick={()=>navigate('odoo')}><Icon name="layers" size={18}/> {tr("Odoo learning paths","Parcours Odoo")}</button>
       <p class="nav-label">{tr("WORKSPACE","ESPACE DE TRAVAIL")}</p>
-      <button class={[{'active': page==='catalog'}]} onclick={()=>navigate('catalog')}><Icon name="home" size={18}/> {tr("Learning paths","Parcours pédagogiques")}</button>
+      <button class={{active:page==='catalog'||(page==='lesson'&&mode!=='technical')}} onclick={()=>navigate('catalog')}><Icon name="layers" size={18}/> {tr("Functional","Fonctionnel")}</button>
+      <button class={{active:page==='coding'||page==='coding-ticket'}} data-testid="nav-coding" onclick={()=>navigate('coding')}><Icon name="code" size={18}/> {tr("Coding","Programmation")}</button>
       <button onclick={()=>navigate('progress')}><Icon name="chart" size={18}/> {tr("My progress","Ma progression")}</button>
+      {#if page==='coding'||page==='coding-ticket'}
+      <p class="nav-label tracks-heading">{tr("DEVELOPMENT TICKETS","ATELIERS DE DÉVELOPPEMENT")}</p>
+      {#each codingTickets as ticket,i}
+        <button class={['lesson-nav',{'active':page==='coding-ticket'&&ticketId===ticket.id}]} onclick={()=>selectCoding(ticket.id)}>
+          <span class={['nav-number',{'done':codingCompleted.includes(ticket.id)}]}>{#if codingCompleted.includes(ticket.id)}<Icon name="check" size={13}/>{:else}{String(i+1).padStart(2,'0')}{/if}</span>
+          <span>{ticket.title[language]}</span>
+        </button>
+      {/each}
+      {:else if page!=='odoo'}
       <p class="nav-label tracks-heading">{tr("CURRICULUM","PROGRAMME")}</p>
       {#each groups as group}
         {#if group.missions.length}
@@ -303,12 +340,18 @@
           </section>
         {/if}
       {/each}
+      {/if}
       <p class="nav-label tracks-heading">{tr("RESOURCES","RESSOURCES")}</p>
       <button onclick={()=>navigate('guide')}><Icon name="book" size={18}/> {tr("About & help","Guide et aide")}</button>
     </nav>
     <section class="sidebar-footer">
+      {#if page==='coding'||page==='coding-ticket'}
+      <div class="row spread"><span class="muted small">{tr('Coding path','Parcours programmation')}</span><strong class="small">{codingCompleteCount}/{codingTickets.length}</strong></div>
+      <progress value={codingCompleteCount} max={Math.max(codingTickets.length,1)} aria-label={tr("Coding progress","Progression en programmation")}></progress>
+      {:else}
       <div class="row spread"><span class="muted small">{tr("Odoo learning path","Parcours Odoo")}</span><strong class="small">{completeCount}/{lessons.length}</strong></div>
       <progress value={completeCount} max={Math.max(lessons.length,1)} aria-label={tr("Odoo learning path progress","Progression du parcours Odoo")}></progress>
+      {/if}
       <p>{tr("Progress stays on this device.","La progression reste sur cet appareil.")}</p>
     </section>
   </aside>
@@ -319,10 +362,61 @@
       <div class="loading" role="status">{tr("Loading your workspace…","Chargement de votre espace…")}</div>
     {:else}
       {#if storageError}<div class="global-notice warning" role="alert"><Icon name="alert"/> {translateMessage(language,storageError)} <button onclick={exportLocal}>{tr("Export progress","Exporter la progression")}</button></div>{/if}
-      {#if page==='catalog'}
-        <div class="page-wrap catalog-page">
+      {#if page==='odoo'}
+        <div class="page-wrap odoo-paths-page" data-testid="odoo-path-selector">
+          <div class="eyebrow">{tr('ODOO LEARNING LAB','FORMATION ODOO')}</div>
+          <div class="page-title"><div><h1>{tr('Choose your learning path','Choisissez votre parcours')}</h1><p>{tr('Learn to operate an ERP or learn to extend its business rules. Both paths can be practised independently.','Apprenez à utiliser un ERP ou à étendre ses règles métier. Les deux parcours sont indépendants.')}</p></div></div>
+          <section class="learning-path-selector" aria-label={tr('Odoo paths','Parcours Odoo')}>
+            <article class="learning-path-card" data-path="functional" data-testid="functional-path">
+              <div class="path-kicker">01 · {tr('BUSINESS OPERATIONS','PROCESSUS MÉTIER')}</div>
+              <div class="path-icon"><Icon name="layers" size={34}/></div>
+              <h2>{tr('Functional','Fonctionnel')}</h2>
+              <p>{tr('Work as a business user. Qualify opportunities, prepare quotations, buy, deliver and invoice in realistic Odoo-style forms.','Travaillez comme utilisateur métier. Qualifiez les opportunités, préparez les devis, achetez, livrez et facturez dans des formulaires inspirés d’Odoo.')}</p>
+              <div class="path-meta"><span>{lessons.length} {tr('missions','missions')}</span><span>{tr('5 modules + final assessment','5 modules + évaluation finale')}</span></div>
+              <progress value={completeCount} max={Math.max(1,lessons.length)} aria-label={tr('Functional progress','Progression fonctionnelle')}></progress>
+              <span class="path-progress-caption">{completeCount}/{lessons.length} {tr('completed','terminées')}</span>
+              <button class="primary path-action" data-testid="start-functional" onclick={()=>navigate('catalog')}>{tr('Open functional path','Ouvrir le parcours fonctionnel')} <Icon name="arrow" size={18}/></button>
+            </article>
+            <article class="learning-path-card" data-path="coding" data-testid="coding-path">
+              <div class="path-kicker">02 · {tr('DEVELOPMENT','DÉVELOPPEMENT')}</div>
+              <div class="path-icon"><Icon name="code" size={38}/></div>
+              <h2>{tr('Coding','Programmation')}</h2>
+              <p>{tr('Work as a developer. Reproduce business bugs, write small Python rules, test them, deploy inside the simulation and retest the actual record.','Travaillez comme développeur. Reproduisez des anomalies métier, écrivez des règles Python, testez-les, déployez-les dans la simulation et revérifiez le document.')}</p>
+              <div class="path-meta"><span>{codingTickets.length} {tr('coding tickets','ateliers de code')}</span><span>{tr('Python · Odoo concepts','Python · Concepts Odoo')}</span></div>
+              <progress value={codingCompleteCount} max={Math.max(1,codingTickets.length)} aria-label={tr('Coding progress','Progression en programmation')}></progress>
+              <span class="path-progress-caption">{codingCompleteCount}/{codingTickets.length} {tr('completed','terminés')}</span>
+              <button class="primary path-action" data-testid="start-coding" onclick={()=>navigate('coding')}>{tr('Open coding path','Ouvrir le parcours programmation')} <Icon name="arrow" size={18}/></button>
+            </article>
+          </section>
+          <div class="learning-path-note" role="note"><Icon name="light" size={20}/><div><strong>{tr('New to ERP? Start with Functional.','Vous découvrez les ERP ? Commencez par le fonctionnel.')}</strong><p>{tr('Understand the workflow first, then explore how developers customize it. You can switch paths at any time.','Comprenez d’abord le processus, puis découvrez comment les développeurs le personnalisent. Changez de parcours à tout moment.')}</p></div></div>
+        </div>
+      {:else if page==='coding'}
+        <div class="page-wrap coding-catalog" data-testid="coding-catalog">
+          <div class="breadcrumbs"><button onclick={()=>navigate('odoo')}><Icon name="back" size={16}/> {tr('Odoo learning paths','Parcours Odoo')}</button><Icon name="chevron" size={14}/><span>{tr('Coding','Programmation')}</span></div>
+          <div class="page-title"><div><div class="eyebrow">{tr('ODOO DEVELOPMENT PATH','PARCOURS DÉVELOPPEMENT ODOO')}</div><h1>{tr('Coding workshops','Ateliers de programmation')}</h1><p>{tr('Solve a business ticket. Test your rule, deploy it into the sandbox, then confirm that the business record changes correctly.','Résolvez un ticket métier. Testez votre règle, déployez-la dans le bac à sable puis vérifiez que le document change correctement.')}</p></div><button class="primary" onclick={resumeCoding}>{codingCompleteCount===0?tr('Start coding','Commencer'):tr('Continue coding','Continuer')} <Icon name="arrow" size={17}/></button></div>
+          <div class="learning-path-note"><Icon name="light" size={20}/><div><strong>{tr('Local Python, simulated deployment','Python local, déploiement simulé')}</strong><p>{tr('These are restricted browser exercises inspired by Odoo development. They do not execute the real Odoo ORM or modify functional missions.','Ces exercices limités dans le navigateur s’inspirent du développement Odoo. Ils n’exécutent pas l’ORM réel et ne modifient pas les missions fonctionnelles.')}</p></div></div>
+          <div class="section-heading"><div><h2>{tr('Development tickets','Tickets de développement')}</h2><p>{codingCompleteCount}/{codingTickets.length} {tr('completed','terminés')}</p></div></div>
+          <section class="coding-ticket-grid" aria-label={tr('Coding workshops','Ateliers de programmation')}>
+            {#each codingTickets as ticket,i}
+              <article class="coding-ticket-card" data-testid={'coding-ticket-'+ticket.id} data-completed={codingCompleted.includes(ticket.id)}>
+                <div class="row spread"><span class="ticket-module">{codingModule(ticket.module)}</span><span class="tiny">{String(i+1).padStart(2,'0')}</span></div>
+                <h2>{ticket.title[language]}</h2>
+                <p class="ticket-description">{ticket.description[language]}</p>
+                <div class="ticket-meta"><span class={['tag',{'success':codingCompleted.includes(ticket.id)}]}>{codingCompleted.includes(ticket.id)?tr('Completed','Terminé'):tr('Practice','Pratique')}</span><span class="tiny">{ticket.cases.length} {tr('test cases','cas de test')}</span></div>
+                <button class="primary ticket-action" onclick={()=>selectCoding(ticket.id)}>{codingCompleted.includes(ticket.id)?tr('Review ticket','Revoir le ticket'):tr('Open ticket','Ouvrir le ticket')} <Icon name="arrow" size={16}/></button>
+              </article>
+            {/each}
+          </section>
+        </div>
+      {:else if page==='coding-ticket'&&selectedTicket}
+        <div class="page-wrap coding-ticket-page">
+          {#key ticketId}<CodingWorkbench {ticketId} {language} {theme} onBack={()=>navigate('coding')} onProgress={updateCodingProgress}/>{/key}
+        </div>
+      {:else if page==='catalog'}
+        <div class="page-wrap catalog-page" data-testid="functional-catalog">
+          <div class="breadcrumbs"><button onclick={()=>navigate('odoo')}><Icon name="back" size={16}/> {tr('Odoo learning paths','Parcours Odoo')}</button><Icon name="chevron" size={14}/><span>{tr('Functional','Fonctionnel')}</span></div>
           <div class="eyebrow">{tr("PRACTICAL BUSINESS EDUCATION","FORMATION PRATIQUE EN ENTREPRISE")}</div>
-          <div class="page-title"><div><h1>{tr("Learning paths","Parcours pédagogiques")}</h1><p>{tr("Build real business process skills in a safe, interactive simulation.","Développez vos compétences métier dans une simulation interactive et sûre.")}</p></div><button class="secondary" onclick={()=>navigate('progress')}><Icon name="chart" size={17}/> {tr("My progress","Ma progression")}</button></div>
+          <div class="page-title"><div><h1>{tr("Learning paths","Parcours pédagogiques")}</h1><p>{tr("Functional path · Build real business process skills in a safe, interactive simulation.","Parcours fonctionnel · Développez vos compétences métier dans une simulation interactive et sûre.")}</p></div><button class="secondary" onclick={()=>navigate('progress')}><Icon name="chart" size={17}/> {tr("My progress","Ma progression")}</button></div>
           <section class="course-overview" aria-label={tr("Odoo learning path","Parcours Odoo")}>
             <div class="course-intro">
               <div class="course-heading"><span class="course-odoo-icon"><Icon name="layers" size={25}/></span><div><span class="course-label">{tr("ODOO 20.0 · TRAINING SIMULATION","ODOO 20.0 · SIMULATION PÉDAGOGIQUE")}</span><h2>{tr("Odoo · Business operations","Odoo · Processus métier")}</h2></div></div>
@@ -351,7 +445,7 @@
                       <div class="list-head"><span>{tr("MISSION","MISSION")}</span><span>{tr("EST. TIME","DURÉE")}</span><span>{tr("STATUS","STATUT")}</span><span></span></div>
                       {#each group.visible as l}
                         <article class={['mission-row',{'final-mission':isFinalAssessment(l)}]}>
-                          <div class="mission-name"><span class="mission-number">{String(lessons.indexOf(l)+1).padStart(2,'0')}</span><div><h3>{displayTitle(l)}</h3><p>{l.module} · {levelName(l.level)}{l.technical?tr(' · Technical exercise',' · Exercice technique'):''}</p><p class="mission-prereq">{roleName(l.role)} · {isFinalAssessment(l)?tr('After the previous '+l.prerequisites.length+' missions','Après les '+l.prerequisites.length+' missions précédentes'):l.prerequisites.length?tr('After ','Après ')+l.prerequisites.map(id=>{const prior=lessons.find(x=>x.id===id);return prior?displayTitle(prior):id}).join(', '):tr("No prerequisites","Aucun prérequis")}</p><p class="mission-verification"><Icon name="check" size={12}/>{verificationLabel(l)} · {l.productVersion}</p></div></div>
+                          <div class="mission-name"><span class="mission-number">{String(lessons.indexOf(l)+1).padStart(2,'0')}</span><div><h3>{displayTitle(l)}</h3><p>{l.module} · {levelName(l.level)}{l.technical?tr(' · Python preview',' · Aperçu Python'):''}</p><p class="mission-prereq">{roleName(l.role)} · {isFinalAssessment(l)?tr('After the previous '+l.prerequisites.length+' missions','Après les '+l.prerequisites.length+' missions précédentes'):l.prerequisites.length?tr('After ','Après ')+l.prerequisites.map(id=>{const prior=lessons.find(x=>x.id===id);return prior?displayTitle(prior):id}).join(', '):tr("No prerequisites","Aucun prérequis")}</p><p class="mission-verification"><Icon name="check" size={12}/>{verificationLabel(l)} · {l.productVersion}</p></div></div>
                           <span class="time"><Icon name="clock" size={14}/> {l.minutes} min</span>
                           <span class={['tag', {'success': isComplete(l), 'working': lessonState(l)===tr("In progress","En cours")}]}>{lessonState(l)}</span>
                           <button class="open-mission" data-testid={'lesson-'+l.id} aria-label={tr('Open mission: ','Ouvrir la mission : ')+l.title} onclick={()=>selectLesson(l.id)}>{isComplete(l)?tr("Review","Revoir"):isFinalAssessment(l)?tr("Take test","Passer le test"):tr("Open","Ouvrir")} <Icon name="arrow" size={16}/></button>
