@@ -1,10 +1,12 @@
 <script lang="ts">
   import { onDestroy } from 'svelte'
+  import { workspaceText, type WorkspaceLanguage } from '../lib/workspaceLocale'
   import type { Lesson } from '../lib/contracts'
   import { runPythonRule, PYTHON_TIMEOUT_MS } from '../lib/pythonRunner'
   import { ruleCases, starterCode, solutionCode, MAX_SOURCE, makePreviewCase } from '../lib/pythonRule'
   import type { PythonReport } from '../lib/pythonRule'
-  let { lesson, oncomplete, onhint, onsolution }: { lesson:Lesson; oncomplete:()=>void; onhint?:()=>void; onsolution?:()=>void } = $props()
+  let { lesson, oncomplete, onhint, onsolution, language = 'en' }: { lesson:Lesson; oncomplete:()=>void; onhint?:()=>void; onsolution?:()=>void; language?:WorkspaceLanguage } = $props()
+  const tr = (english:string) => workspaceText(language, english)
   let code = $state(starterCode)
   let report = $state<PythonReport | null>(null)
   let running = $state(false)
@@ -16,7 +18,7 @@
   let previewCase = $derived(makePreviewCase({discount:previewDiscount, threshold:previewThreshold, role:previewRole}))
   let previewResult = $derived(previewReport?.kind === 'results' ? previewReport.results[0] : null)
   let busy = $derived(running || previewRunning)
-  const outcome = (approval:boolean)=>approval ? 'Approval required' : 'Allowed to confirm'
+  const outcome = (approval:boolean)=>tr(approval ? 'Approval required' : 'Allowed to confirm')
   const errorTitles = {syntax:'Syntax error',unsupported:'Unsupported code',runtime:'Execution error',timeout:'Timeout',cancelled:'Cancelled'} as const
   let active = $state(false)
   let hintLevel = $state(0)
@@ -87,43 +89,43 @@
 <section class="technical-lab" aria-labelledby="python-heading">
   <header class="lab-top">
     <div>
-      <div class="lab-kicker"><span class="lab-dot"></span> TECHNICAL EXERCISE <span class="lab-version">PYTHON · LOCAL</span></div>
-      <h2 id="python-heading">Implement the discount approval rule</h2>
-      <p>Translate the business requirement into a reusable function for the simulated <strong>{lesson.productVersion}</strong> sales workflow.</p>
+      <div class="lab-kicker"><span class="lab-dot"></span> {tr("TECHNICAL EXERCISE")} <span class="lab-version">{tr("PYTHON · LOCAL")}</span></div>
+      <h2 id="python-heading">{tr("Implement the discount approval rule")}</h2>
+      <p>{tr("Translate the business requirement into a reusable function for the simulated")} <strong>{lesson.productVersion}</strong>{language === "fr" ? "." : " sales workflow."}</p>
     </div>
-    <span class="lab-chip">Optional lab</span>
+    <span class="lab-chip">{tr("Optional lab")}</span>
   </header>
   <div class="lab-rule">
-    <h3>Business requirement</h3>
-    <p>A salesperson needs manager approval only when the discount is <strong>strictly above</strong> the configured threshold. A manager does not need additional approval. Return a Boolean for each record. The threshold can change.</p>
-    <p class="lab-note">Educational customization, not a built-in Odoo feature. This exercise runs real Python on a small rule, not the Odoo server or ORM.</p>
+    <h3>{tr("Business requirement")}</h3>
+    <p>{tr("A salesperson needs manager approval only when the discount is")} <strong>{tr("strictly above")}</strong> {tr("the configured threshold. A manager does not need additional approval. Return a Boolean for each record. The threshold can change.")}</p>
+    <p class="lab-note">{tr("Educational customization, not a built-in Odoo feature. This exercise runs real Python on a small rule, not the Odoo server or ORM.")}</p>
   </div>
   <div class="lab-grid">
     <div class="lab-editor">
       <div class="lab-file"><span aria-hidden="true">⌘</span> approval_rule.py <small>{code.length} / {MAX_SOURCE}</small></div>
-      <label class="sr-only" for="rule-editor">Python rule editor</label>
-      <textarea id="rule-editor" aria-label="Python rule editor" rows="12" wrap="off" maxlength={MAX_SOURCE} spellcheck="false" autocapitalize="off" autocomplete="off" bind:value={code} disabled={busy} oninput={edit}></textarea>
+      <label class="sr-only" for="rule-editor">{tr("Python rule editor")}</label>
+      <textarea id="rule-editor" aria-label={tr("Python rule editor")} rows="12" wrap="off" maxlength={MAX_SOURCE} spellcheck="false" autocapitalize="off" autocomplete="off" bind:value={code} disabled={busy} oninput={edit}></textarea>
       <div class="lab-actions">
         <button type="button" class="lab-run" onclick={run} disabled={busy || !code.trim()}>
-          <span aria-hidden="true">▷</span> {running ? 'Running tests…' : 'Run tests'}
+          <span aria-hidden="true">▷</span> {tr(running ? 'Running tests…' : 'Run tests')}
         </button>
-        {#if busy}<button type="button" class="lab-secondary" onclick={cancel}>Cancel</button>{/if}
-        <button type="button" class="lab-secondary" onclick={reset}>Reset code</button>
-        <span class="lab-engine">Python/WebAssembly · no upload</span>
+        {#if busy}<button type="button" class="lab-secondary" onclick={cancel}>{tr("Cancel")}</button>{/if}
+        <button type="button" class="lab-secondary" onclick={reset}>{tr("Reset code")}</button>
+        <span class="lab-engine">{tr("Python/WebAssembly · no upload")}</span>
       </div>
     </div>
     <aside class="lab-cases">
       <div class="lab-case-head">
-        <h3>Test cases</h3>
-        <span class={["lab-counter",{ complete: allPassed }]}>{passCount}/{ruleCases.length} passed</span>
+        <h3>{tr("Test cases")}</h3>
+        <span class={["lab-counter",{ complete: allPassed }]}>{passCount}/{ruleCases.length} {tr('passed')}</span>
       </div>
       <div class="lab-table-wrap">
         <table>
-          <thead><tr><th>Case</th><th>Expected</th><th>Actual</th></tr></thead>
+          <thead><tr><th>{tr("Case")}</th><th>{tr("Expected")}</th><th>{tr("Actual")}</th></tr></thead>
           <tbody>
             {#each ruleCases as test,index (test.name)}
               <tr>
-                <td><strong>{test.name}</strong><small>{test.discount}% · {test.role} · limit {test.threshold}%</small></td>
+                <td><strong>{tr(test.name)}</strong><small>{test.discount}% · {tr(test.role)} · {tr('limit')} {test.threshold}%</small></td>
                 <td>{test.expected ? 'True' : 'False'}</td>
                 <td class={{'case-pass':results[index]?.passed,'case-fail':results[index] && !results[index].passed}}>{results[index] ? (results[index].passed ? '✓ ' : '✕ ') + results[index].actual : '—'}</td>
               </tr>
@@ -133,13 +135,13 @@
       </div>
       <div class="lab-status" role="status" aria-live="polite">
         {#if running}
-          <p>Starting bundled Python and checking your rule. The first run may take a few seconds.</p>
+          <p>{tr("Starting bundled Python and checking your rule. The first run may take a few seconds.")}</p>
         {:else if report?.kind === 'results'}
-          <p class={{'status-pass':allPassed,'status-fail':!allPassed}}>{allPassed ? 'All 6 tests passed.' : `${passCount} of 6 tests passed. Review the expected and actual values, then try again.`}</p>
+          <p class={{'status-pass':allPassed,'status-fail':!allPassed}}>{allPassed ? tr('All 6 tests passed.') : language==='fr' ? `${passCount} tests sur 6 réussis. Comparez les valeurs attendues et obtenues, puis réessayez.` : `${passCount} of 6 tests passed. Review the expected and actual values, then try again.`}</p>
         {:else if report}
-          <p class="status-fail"><strong>{errorTitles[report.kind]}:</strong> {report.message}</p>
+          <p class="status-fail"><strong>{tr(errorTitles[report.kind])}:</strong> {report.message}</p>
         {:else if !active}
-          <p>Run the tests to see your results. All six must pass.</p>
+          <p>{tr("Run the tests to see your results. All six must pass.")}</p>
         {/if}
       </div>
     </aside>
@@ -148,50 +150,50 @@
   <section class="policy-preview" aria-labelledby="preview-heading">
     <div class="preview-head">
       <div>
-        <h3 id="preview-heading">Preview policy on a quotation</h3>
-        <p>Try your rule on a different customer quotation. Only the educational discount policy is evaluated; the functional mission and six graded tests are unchanged.</p>
+        <h3 id="preview-heading">{tr("Preview policy on a quotation")}</h3>
+        <p>{tr("Try your rule on a different customer quotation. Only the educational discount policy is evaluated; the functional mission and six graded tests are unchanged.")}</p>
       </div>
-      <span class="lab-chip">Independent preview</span>
+      <span class="lab-chip">{tr("Independent preview")}</span>
     </div>
     <div class="preview-controls">
-      <label>Quotation discount (%)<input type="number" min="0" max="100" step="any" bind:value={previewDiscount} oninput={editPreview} disabled={busy}/></label>
-      <label>Approval threshold (%)<input type="number" min="0" max="100" step="any" bind:value={previewThreshold} oninput={editPreview} disabled={busy}/></label>
-      <label>Quotation role<select bind:value={previewRole} onchange={editPreview} disabled={busy}><option value="salesperson">Salesperson</option><option value="manager">Manager</option></select></label>
-      <button type="button" class="lab-run" disabled={busy || !previewCase || !code.trim()} onclick={previewPolicy}>{previewRunning ? 'Evaluating quotation…' : 'Preview policy'}</button>
+      <label>{tr("Quotation discount (%)")}<input type="number" min="0" max="100" step="any" bind:value={previewDiscount} oninput={editPreview} disabled={busy}/></label>
+      <label>{tr("Approval threshold (%)")}<input type="number" min="0" max="100" step="any" bind:value={previewThreshold} oninput={editPreview} disabled={busy}/></label>
+      <label>{tr("Quotation role")}<select bind:value={previewRole} onchange={editPreview} disabled={busy}><option value="salesperson">{tr("Salesperson")}</option><option value="manager">{tr("Manager")}</option></select></label>
+      <button type="button" class="lab-run" disabled={busy || !previewCase || !code.trim()} onclick={previewPolicy}>{tr(previewRunning ? 'Evaluating quotation…' : 'Preview policy')}</button>
     </div>
     <div class="preview-output" aria-live="polite">
       {#if !previewCase}
-        <p class="status-fail">Enter both percentages between 0 and 100.</p>
+        <p class="status-fail">{tr("Enter both percentages between 0 and 100.")}</p>
       {:else}
         <div class="preview-comparison">
-          <div><span class="preview-label">Expected company policy</span><strong data-testid="policy-expected">{outcome(previewCase.expected)}</strong></div>
-          <div><span class="preview-label">Your deployed rule (preview)</span><strong data-testid="policy-actual" class={{'status-pass':previewResult?.passed,'status-fail':previewResult && !previewResult.passed}}>{previewResult ? (previewResult.actual==='True' ? outcome(true) : previewResult.actual==='False' ? outcome(false) : previewResult.actual) : 'Not evaluated'}</strong></div>
+          <div><span class="preview-label">{tr("Expected company policy")}</span><strong data-testid="policy-expected">{outcome(previewCase.expected)}</strong></div>
+          <div><span class="preview-label">{tr("Your deployed rule (preview)")}</span><strong data-testid="policy-actual" class={{'status-pass':previewResult?.passed,'status-fail':previewResult && !previewResult.passed}}>{previewResult ? (previewResult.actual==='True' ? outcome(true) : previewResult.actual==='False' ? outcome(false) : previewResult.actual) : tr('Not evaluated')}</strong></div>
         </div>
         {#if previewRunning}
-          <p>Running the actual Python rule on this quotation…</p>
+          <p>{tr("Running the actual Python rule on this quotation…")}</p>
         {:else if previewResult}
-          <p class={{'status-pass':previewResult.passed,'status-fail':!previewResult.passed}}>{previewResult.passed ? 'Your rule matches the company policy.' : previewResult.actual==='True' || previewResult.actual==='False' ? 'Your rule changes the intended business outcome. Review the conditions.' : 'Your rule did not produce a valid decision.'}</p>
+          <p class={{'status-pass':previewResult.passed,'status-fail':!previewResult.passed}}>{tr(previewResult.passed ? 'Your rule matches the company policy.' : previewResult.actual==='True' || previewResult.actual==='False' ? 'Your rule changes the intended business outcome. Review the conditions.' : 'Your rule did not produce a valid decision.')}</p>
         {:else if previewReport && previewReport.kind !== 'results'}
-          <p class="status-fail"><strong>{errorTitles[previewReport.kind]}:</strong> {previewReport.message}</p>
+          <p class="status-fail"><strong>{tr(errorTitles[previewReport.kind])}:</strong> {previewReport.message}</p>
         {/if}
-        <p>{previewCase.role==='manager' ? 'A manager is exempt from further approval, whatever the discount.' : previewCase.expected ? 'The salesperson exceeds the configured threshold; approval is required before confirming.' : 'The salesperson is at or below the threshold; this rule permits confirmation.'}</p>
-        <p class="lab-note">Preview only: no quotation, stock, invoice or progress record is modified.</p>
+        <p>{tr(previewCase.role==='manager' ? 'A manager is exempt from further approval, whatever the discount.' : previewCase.expected ? 'The salesperson exceeds the configured threshold; approval is required before confirming.' : 'The salesperson is at or below the threshold; this rule permits confirmation.')}</p>
+        <p class="lab-note">{tr("Preview only: no quotation, stock, invoice or progress record is modified.")}</p>
       {/if}
     </div>
   </section>
   <footer class="lab-bottom">
     <div class="lab-help">
-      <h3>Need a hint?</h3>
-      {#if hintLevel > 0}<ol>{#each hints.slice(0,hintLevel) as hint}<li>{hint}</li>{/each}</ol>{/if}
-      {#if hintLevel < hints.length}<button type="button" class="lab-secondary" onclick={()=>{hintLevel++;onhint?.()}}>Reveal hint {hintLevel+1}</button>{/if}
+      <h3>{tr("Need a hint?")}</h3>
+      {#if hintLevel > 0}<ol>{#each hints.slice(0,hintLevel) as hint}<li>{tr(hint)}</li>{/each}</ol>{/if}
+      {#if hintLevel < hints.length}<button type="button" class="lab-secondary" onclick={()=>{hintLevel++;onhint?.()}}>{tr('Reveal hint')} {hintLevel+1}</button>{/if}
       {#if hintLevel === hints.length}
-        <details ontoggle={(event)=>{if (event.currentTarget.open) onsolution?.()}}><summary>Show reference solution</summary><pre>{solutionCode}</pre></details>
+        <details ontoggle={(event)=>{if (event.currentTarget.open) onsolution?.()}}><summary>{tr("Show reference solution")}</summary><pre>{solutionCode}</pre></details>
       {/if}
     </div>
     <div class="lab-limits">
-      <h3>Supported Python</h3>
-      <p>One function with <code>if</code>/<code>else</code>, comparisons, Boolean operators, simple local variables and <code>return</code>. Imports, calls, loops and attribute access are intentionally disabled. Tests use six separate records.</p>
-      <a href="https://www.odoo.com/documentation/20.0/developer/reference/backend/orm.html" target="_blank" rel="noreferrer">Read the real Odoo ORM reference ↗</a>
+      <h3>{tr("Supported Python")}</h3>
+      <p>{tr("One function with")} <code>if</code>/<code>else</code>{tr(", comparisons, Boolean operators, simple local variables and")} <code>return</code>{tr(". Imports, calls, loops and attribute access are intentionally disabled. Tests use six separate records.")}</p>
+      <a href="https://www.odoo.com/documentation/20.0/developer/reference/backend/orm.html" target="_blank" rel="noreferrer">{tr("Read the real Odoo ORM reference ↗")}</a>
     </div>
   </footer>
 </section>
@@ -250,4 +252,15 @@
   .preview-comparison strong{font-size:.9rem;overflow-wrap:anywhere}
   @media(max-width:600px){.preview-controls,.preview-comparison{grid-template-columns:1fr}.preview-head{flex-wrap:wrap}}
   @media(max-width:820px){.lab-grid,.lab-bottom{grid-template-columns:1fr}.technical-lab{padding:.75rem}.lab-top{flex-wrap:wrap}}
+
+  :global([data-theme="dark"]) .technical-lab{--lab-text:#e7eaf0;--lab-muted:#b0bbcb;--lab-border:#454d5a;--lab-accent:#98c6f2;background:#272d37;color-scheme:dark;color:var(--lab-text)}
+  :global([data-theme="dark"]) .technical-lab :is(.lab-chip,.lab-counter,.lab-rule,.lab-file,th,pre,.preview-output,.lab-secondary,.preview-controls input,.preview-controls select){background:#343c48;color:var(--lab-text)}
+  :global([data-theme="dark"]) .technical-lab .lab-chip{color:var(--lab-muted)}
+  :global([data-theme="dark"]) .technical-lab .lab-counter.complete{background:#244637;color:#b0e9c5}
+  :global([data-theme="dark"]) .technical-lab :is(.case-pass,.status-pass){color:#a4e6be}
+  :global([data-theme="dark"]) .technical-lab :is(.case-fail,.status-fail){color:#ffbaba}
+  :global([data-theme="dark"]) .technical-lab :is(.lab-limits code,.lab-limits a){color:var(--lab-accent)}
+  :global([data-theme="dark"]) .technical-lab textarea{background:#141b27;color:#edf5fc}
+  @media(max-width:980px){.preview-controls{grid-template-columns:1fr 1fr}.preview-controls .lab-run{white-space:normal}}
+  @media(max-width:600px){.preview-controls{grid-template-columns:1fr}}
 </style>
