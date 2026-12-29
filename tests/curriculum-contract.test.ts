@@ -3,14 +3,20 @@ import { lessons, referenceActions, tracks } from '../src/content/lessons';
 import { dispatch, evaluate, seedState } from '../src/lib/simulation';
 import type { Action, BusinessState } from '../src/lib/contracts';
 
-describe('Odoo initial curriculum release gate', () => {
+describe('Odoo module curriculum release gate', () => {
   it('has a coherent versioned curriculum with explicit scope and actionable lesson content', () => {
-    expect(lessons.length).toBeGreaterThanOrEqual(6);
+    expect(lessons.map(l=>l.id)).toEqual([
+      'crm-opportunity','quotation','discount-approval','purchase-rfq','reservation','partial-delivery',
+      'backorder','invoice-payment','independent-challenge','full-erp-capstone',
+    ]);
+    expect(lessons.map(l=>l.section)).toEqual(['crm','sales','sales','purchase','inventory','inventory','inventory','accounting','capstone','capstone']);
+    expect(Object.keys(referenceActions).sort()).toEqual(lessons.map(l=>l.id).sort());
     const previous = new Set<string>();
     for (const lesson of lessons) {
       expect(previous.has(lesson.id), 'duplicate lesson id: ' + lesson.id).toBe(false);
       expect(Number.isInteger(lesson.revision)).toBe(true);
-      expect(lesson.revision).toBeGreaterThan(0);
+      expect(lesson.revision).toBe(1);
+      expect(lesson.title).toMatch(new RegExp('^'+String(previous.size+1).padStart(2,'0')+' · '));
       expect(lesson.platform).toBe('odoo');
       expect(lesson.productVersion).toMatch(/20\.0/);
       expect(lesson.verification).not.toBe('real-tested');
@@ -20,6 +26,14 @@ describe('Odoo initial curriculum release gate', () => {
       expect(lesson.objective.trim().length).toBeGreaterThan(10);
       expect(lesson.criteria.length).toBeGreaterThan(0);
       expect(new Set(lesson.criteria.map(c=>c.id)).size).toBe(lesson.criteria.length);
+      expect(lesson.steps?.length).toBeGreaterThanOrEqual(3);
+      expect(lesson.steps?.length).toBeLessThanOrEqual(6);
+      for (const step of lesson.steps ?? []) {
+        expect(step.trim().length).toBeGreaterThan(10);
+        expect(step.length).toBeLessThan(180);
+        expect(lesson.hints.includes(step)).toBe(false);
+        expect(lesson.solution.includes(step)).toBe(false);
+      }
       expect(lesson.hints.length).toBeGreaterThanOrEqual(2);
       expect(lesson.solution.length).toBeGreaterThan(0);
       expect(lesson.recap.trim().length).toBeGreaterThan(0);
@@ -65,6 +79,41 @@ describe('Odoo initial curriculum release gate', () => {
     expect(run(early).map(result=>result.id)).toEqual(['first-shipment']);
     const split:Action[] = [...path.slice(0,firstDelivery),{type:'deliverStock',quantity:4},
       {type:'deliverStock',quantity:10},...path.slice(firstDelivery+1)];
+    expect(run(split)).toEqual([]);
+    expect(run(path)).toEqual([]);
+  });
+
+  it('full ERP assessment rejects approval and shipment shortcuts despite otherwise settled invoice', () => {
+    const capstone=lessons.find(l=>l.id==='full-erp-capstone')!;
+    const path=referenceActions[capstone.id]!;
+    const run=(actions:Action[])=>{
+      let state=seedState(capstone);
+      for(const action of actions){
+        const result=dispatch(state,action,capstone);
+        expect(result.ok,JSON.stringify(action)+': '+result.message).toBe(true);
+        state=result.state;
+      }
+      return evaluate(state,capstone.criteria).filter(c=>!c.passed).map(c=>c.id);
+    };
+    // The engine permits direct manager confirmation; the full assessment's explicit
+    // request/review workflow is a separate state-based evidence criterion.
+    const request=path.findIndex(a=>a.type==='confirmQuote');
+    const won=path.findIndex(a=>a.type==='markOpportunityWon');
+    const bypass:Action[]=[...path.slice(0,request),{type:'role',role:'manager'},{type:'confirmQuote'},
+      {type:'role',role:'salesperson'},...path.slice(won)];
+    expect(run(bypass)).toEqual(['manager-review']);
+    const initialReserve=path.findIndex(a=>a.type==='reserveStock');
+    const buyer=path.findIndex(a=>a.type==='role'&&a.role==='buyer');
+    const receipt=path.findIndex(a=>a.type==='replenish');
+    const accountant=path.findIndex(a=>a.type==='role'&&a.role==='accountant');
+    // A learner could purchase first and receive all 18 units before shipping.
+    // That is disallowed by the case's timing criterion, even when all 30 are invoiced.
+    const early:Action[]=[...path.slice(0,initialReserve), ...path.slice(buyer,receipt+1),
+      {type:'reserveStock'},{type:'deliverStock',quantity:30},...path.slice(accountant)];
+    expect(run(early)).toEqual(['first-shipment']);
+    const firstDelivery=path.findIndex(a=>a.type==='deliverStock');
+    const split:Action[]=[...path.slice(0,firstDelivery),{type:'deliverStock',quantity:5},
+      {type:'deliverStock',quantity:7},...path.slice(firstDelivery+1)];
     expect(run(split)).toEqual([]);
     expect(run(path)).toEqual([]);
   });
