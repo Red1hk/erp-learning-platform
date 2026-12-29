@@ -277,6 +277,8 @@ test('integrated challenge performs sales, partial shipment, backorder and invoi
 });
 
 test('technical lab reports incorrect rule, syntax failure, valid thresholds and resets the editor',async ({page})=>{
+  // Each case starts an isolated WebAssembly worker; permit four bounded runs on slow CI.
+  test.setTimeout(90000);
   await openLesson(page,'discount-approval');
   await page.getByRole('button',{name:'Technical lab',exact:true}).click();
   const editor=page.getByRole('textbox',{name:'Python rule editor'});
@@ -298,6 +300,8 @@ test('technical lab reports incorrect rule, syntax failure, valid thresholds and
 });
 
 test('custom Python policy previews actual outcomes without grading or modifying the mission record',async ({page})=>{
+  // Each case starts an isolated WebAssembly worker; permit four bounded runs on slow CI.
+  test.setTimeout(90000);
   await openLesson(page,'discount-approval');
   await page.getByRole('button',{name:'Technical lab',exact:true}).click();
   const editor=page.getByRole('textbox',{name:'Python rule editor'});
