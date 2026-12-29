@@ -1,5 +1,6 @@
 <script lang="ts">
   import { onMount, type Snippet } from 'svelte'
+  import GuidePreview from './GuidePreview.svelte'
   import { guideGroups, type PortalLanguage, type PortalView, type Translation } from '../content/portal-guide'
   import '../portal.css'
 
@@ -15,19 +16,21 @@
     onThemeChange: (theme: Theme) => void
     progress: Progress
     onResume?: () => void
+    codingProgress?: { completed: number; total: number }
+    onCoding?: () => void
     progressDetails?: Snippet
     storageError?: string
     loaded?: boolean
   }
 
-  let { view, language, theme, onNavigate, onLanguageChange, onThemeChange, progress, onResume, progressDetails, storageError, loaded = true }: Props = $props()
+  let { view, language, theme, onNavigate, onLanguageChange, onThemeChange, progress, onResume, codingProgress, onCoding, progressDetails, storageError, loaded = true }: Props = $props()
   const tr = (en: string, fr: string) => language === 'fr' ? fr : en
   const pick = (value: Translation) => value[language]
   const t = (en: string, fr: string): Translation => ({ en, fr })
   const slides = [
-    { eyebrow: t('LEARN THROUGH PRACTICE', 'APPRENDRE PAR LA PRATIQUE'), title: t('Welcome to ERP Learning Lab.', 'Bienvenue dans ERP Learning Lab.'), copy: t('Understand how businesses work, one realistic mission at a time. Start with Odoo and build skills that carry across enterprise platforms.', 'Comprenez le fonctionnement d’une entreprise à travers des missions réalistes. Commencez par Odoo et développez des compétences transférables entre plateformes.') },
-    { eyebrow: t('BUILD YOUR CONFIDENCE', 'GAGNER EN AUTONOMIE'), title: t('Don’t just read. Do it.', 'Ne lisez pas seulement. Pratiquez.'), copy: t('Prepare quotations, reserve stock, manage purchases and register payments. Learn inside a realistic workspace with guidance when you need it.', 'Préparez des devis, réservez du stock, gérez les achats et enregistrez les règlements. Apprenez dans un espace réaliste avec des étapes claires.') },
-    { eyebrow: t('ONE LEARNING JOURNEY', 'UN PARCOURS DE FORMATION'), title: t('Different platforms. One goal.', 'Plusieurs plateformes. Un objectif.'), copy: t('Learn the business logic first and discover distinct enterprise interfaces as the library grows. Odoo is ready; SAP and Salesforce are planned.', 'Apprenez les processus métier, puis découvrez différentes interfaces à mesure que la bibliothèque grandit. Odoo est prêt ; SAP et Salesforce sont prévus.') }
+    { eyebrow: t('LEARN THROUGH PRACTICE', 'APPRENDRE PAR LA PRATIQUE'), title: t('Welcome to ERP Learning Lab.', 'Bienvenue dans ERP Learning Lab.'), copy: t('Learn business operations and development by practising in a realistic ERP simulation.', 'Apprenez les processus métier et le développement dans une simulation ERP réaliste.') },
+    { eyebrow: t('BUILD YOUR CONFIDENCE', 'GAGNER EN AUTONOMIE'), title: t('Don’t just read. Do it.', 'Ne lisez pas seulement. Pratiquez.'), copy: t('Take on practical business missions and see how each decision changes the record.', 'Résolvez des missions métier et observez l’effet de chaque décision.') },
+    { eyebrow: t('ONE LEARNING JOURNEY', 'UN PARCOURS DE FORMATION'), title: t('Different platforms. One goal.', 'Plusieurs plateformes. Un objectif.'), copy: t('Odoo is available now. Learn at your own pace as new platforms arrive.', 'Odoo est disponible. Apprenez à votre rythme, puis explorez les futures plateformes.') }
   ]
   const platforms = [
     { id: 'odoo', name: 'Odoo', category: t('Integrated business suite', 'Suite de gestion intégrée'), description: t('Work across CRM, sales, purchases, stock and accounting, then connect them in one assessment.', 'Travaillez sur le CRM, les ventes, les achats, le stock et la comptabilité, puis combinez-les dans une évaluation.'), available: true, color: '#875a7b', short: 'o' },
@@ -44,7 +47,22 @@
   let showcase = $derived(slides[slide]!)
   let percentage = $derived(progress.total ? Math.min(100, Math.max(0, Math.round(progress.completed * 100 / progress.total))) : 0)
   const chooseSlide = (n: number) => { slide = (n + slides.length) % slides.length }
-  const jumpGuide = (id: string) => { const el = document.getElementById('portal-guide-' + id); el?.focus({ preventScroll: true }); el?.scrollIntoView({ block: 'start', behavior: 'instant' }) }
+  const guideTopics=guideGroups.flatMap(group=>group.bricks.map(brick=>({group,brick})))
+  let topicIndex=$state(0)
+  let currentTopic=$derived(guideTopics[topicIndex]!)
+  let codingPercentage=$derived(codingProgress?.total?Math.min(100,Math.max(0,Math.round(codingProgress.completed*100/codingProgress.total))):0)
+  function setTopic(index:number){
+    topicIndex=Math.max(0,Math.min(guideTopics.length-1,index))
+    requestAnimationFrame(()=>{
+      const heading=document.getElementById('current-guide-heading')
+      const top=document.querySelector('.portal-top')?.getBoundingClientRect().bottom??0
+      if(heading && (heading.getBoundingClientRect().top<top+8||heading.getBoundingClientRect().top>window.innerHeight-100)){
+        heading.scrollIntoView({block:'start',behavior:'instant'})
+      }
+    })
+  }
+  function selectTopic(id:string){const i=guideTopics.findIndex(({brick})=>brick.id===id);if(i>=0)setTopic(i)}
+
 
   onMount(() => {
     const mq = window.matchMedia('(prefers-reduced-motion: reduce)')
@@ -89,7 +107,7 @@
     </div>
   </header>
 
-  <main class="portal-content" id="portal-main" tabindex="-1">
+  <main class={['portal-content',view==='home'&&'portal-home-main']} id="portal-main" tabindex="-1">
     {#if view === 'home'}
       <section class="portal-hero" aria-roledescription="carousel" aria-label={tr('Welcome to ERP Learning Lab', 'Bienvenue dans ERP Learning Lab')}
         onpointerenter={() => pausedForPointer = true} onpointerleave={() => pausedForPointer = false}
@@ -101,8 +119,7 @@
               {#key slide}<div class="portal-slide" data-testid="carousel-active-platform"><h1>{pick(showcase.title)}</h1><p>{pick(showcase.copy)}</p></div>{/key}
             </div>
             <div class="portal-hero-actions">
-              <button data-testid="portal-nav-odoo" class="portal-primary" onclick={() => onNavigate('odoo')}>{tr('Explore Odoo', 'Découvrir Odoo')} <span aria-hidden="true">↗</span></button>
-              <button class="portal-secondary" onclick={() => onNavigate('guide')}>{tr('How it works', 'Comment ça marche')}</button>
+              <button data-testid="portal-nav-odoo" class="portal-primary" onclick={() => onNavigate('odoo')}>{tr('Start learning', 'Commencer à apprendre')} <span aria-hidden="true">↗</span></button>
             </div>
             <div class="portal-carousel">
               <div class="portal-carousel-dots" aria-label={tr('Slides', 'Diapositives')}>
@@ -114,55 +131,36 @@
               {#if !prefersReduced}<button class="portal-carousel-arrow portal-play" onclick={() => { playing = !playing }} aria-label={playing ? tr('Pause carousel', 'Mettre le carrousel en pause') : tr('Play carousel', 'Lancer le carrousel')}>{playing ? 'Ⅱ' : '▶'}</button>{/if}
             </div>
           </div>
-          <div class="portal-card-stage" aria-hidden="true">
-            <div class="portal-orbit orbit-one"></div><div class="portal-orbit orbit-two"></div><div class="portal-cross cross-one">+</div><div class="portal-cross cross-two">+</div>
+          <div class="portal-card-stage" aria-label={tr('Available platforms and roadmap', 'Plateformes disponibles et à venir')}>
+            <div class="portal-card-glow" aria-hidden="true"></div>
             <div class="portal-stack">
-              <div class="portal-stack-card card-salesforce">
-                <div class="stack-meta"><span>03 / CRM</span><span>{tr('PLANNED', 'PRÉVU')}</span></div>
-                <div class="stack-brand">Salesforce</div>
-                <div class="stack-wire stack-wire-crm"><div></div><div></div><div></div></div>
-                <span class="stack-bottom">Sales Cloud</span>
-              </div>
-              <div class="portal-stack-card card-sap">
-                <div class="stack-meta"><span>02 / ERP</span><span>{tr('PLANNED', 'PRÉVU')}</span></div>
-                <div class="stack-brand">SAP</div>
-                <div class="stack-wire stack-wire-grid"><div></div><div></div><div></div><div></div></div>
-                <span class="stack-bottom">S/4HANA</span>
-              </div>
-              <div class="portal-stack-card card-odoo">
-                <div class="stack-meta"><span>01 / ERP</span><span class="stack-available">{tr('LIVE', 'ACTIF')}</span></div>
-                <div class="stack-brand">odoo</div>
-                <div class="stack-wire stack-wire-flow">
-                  {#each (language === 'fr' ? ['CRM','VTE','ACH','STK','CPT'] : ['CRM','SALE','PO','WH','ACC']) as short, index}<div><span>{index + 1}</span><small>{short}</small></div>{/each}
+              <article class="portal-stack-card card-salesforce" data-testid="platform-card-salesforce">
+                <div class="stack-card-content">
+                  <div class="stack-meta"><span>03 / CRM</span><span>{tr('COMING SOON', 'À VENIR')}</span></div>
+                  <h2 class="stack-brand">Salesforce</h2>
+                  <span class="stack-bottom">Sales Cloud</span>
                 </div>
-                <div class="stack-foot"><span>{tr('FUNCTIONAL TRACK', 'PARCOURS FONCTIONNEL')}</span><span>{progress.total} {tr('missions', 'missions')}</span></div>
-              </div>
+                <div class="stack-art stack-wire-crm" aria-hidden="true"><div><i></i><i></i></div><div><i></i><i></i><i></i></div><div><i></i><i></i></div></div>
+              </article>
+              <article class="portal-stack-card card-sap" data-testid="platform-card-sap">
+                <div class="stack-card-content">
+                  <div class="stack-meta"><span>02 / ERP</span><span>{tr('COMING SOON', 'À VENIR')}</span></div>
+                  <h2 class="stack-brand">SAP</h2>
+                  <span class="stack-bottom">S/4HANA</span>
+                </div>
+                <div class="stack-art stack-wire-grid" aria-hidden="true"><div></div><div></div><div></div><div></div><div></div><div></div></div>
+              </article>
+              <article class="portal-stack-card card-odoo" data-testid="platform-card-odoo">
+                <div class="stack-card-content">
+                  <div class="stack-meta"><span>01 / ERP</span><span class="stack-available">{tr('AVAILABLE', 'DISPONIBLE')}</span></div>
+                  <h2 class="stack-brand">Odoo</h2>
+                  <span class="stack-bottom">{tr('Functional + coding', 'Fonctionnel + développement')}</span>
+                </div>
+                <div class="stack-art stack-odoo-art" aria-hidden="true"><svg viewBox="0 0 150 96" fill="none"><path d="M22 50h28m16 0h21m15 0h26M58 43V25m38 34v18" stroke="currentColor" stroke-width="1.8" stroke-dasharray="3 3"/><rect x="3" y="39" width="24" height="24" rx="5" fill="currentColor" opacity=".7"/><rect x="48" y="39" width="24" height="24" rx="5" fill="currentColor" opacity=".9"/><rect x="88" y="39" width="24" height="24" rx="5" fill="currentColor" opacity=".75"/><rect x="123" y="39" width="24" height="24" rx="5" stroke="currentColor" stroke-width="2"/><rect x="48" y="4" width="24" height="24" rx="5" stroke="currentColor" stroke-width="2"/><rect x="88" y="72" width="24" height="20" rx="5" fill="currentColor" opacity=".55"/><path d="m9 51 5 5 8-10m33 5 4 4 8-10m28 6 4 4 8-10" stroke="#392646" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+              </article>
             </div>
-            <span class="portal-stage-caption">{tr('THREE PLATFORMS · DISTINCT WORKSPACES', 'TROIS PLATEFORMES · ESPACES DISTINCTS')}</span>
           </div>
         </div>
-      </section>
-      <section class="portal-platform-section">
-        <div class="portal-section-head"><div><p class="portal-kicker">01 — {tr('THE LIBRARY', 'LA BIBLIOTHÈQUE')}</p><h2>{tr('Choose your platform', 'Choisissez votre plateforme')}</h2><p>{tr('Each has its own learning path and workspace.', 'Chacune dispose de son propre parcours et espace de travail.')}</p></div><span class="portal-count">{tr('1 available', '1 disponible')} · {tr('2 planned', '2 prévues')}</span></div>
-        <div class="portal-platform-grid">
-          {#each platforms as platform}
-            <article data-testid={'platform-card-' + platform.id} class="portal-platform-card platform-{platform.id}">
-              <div class="portal-platform-head"><span class="portal-platform-mark" style:--platform-color={platform.color}>{platform.short}</span><span class={["portal-status", platform.available && "available"]}><span></span>{platform.available ? tr('Available', 'Disponible') : tr('Coming soon', 'À venir')}</span></div>
-              <div><h3>{platform.name}</h3><p class="portal-platform-category">{pick(platform.category)}</p><p class="portal-platform-description">{pick(platform.description)}</p></div>
-              {#if platform.available}<div class="portal-platform-foot"><span>{progress.total} {tr('missions', 'missions')} · 5 {tr('modules', 'modules')}</span><button onclick={() => onNavigate('odoo')}>{tr('Open course', 'Ouvrir le cours')} <span aria-hidden="true">→</span></button></div>
-              {:else}<div class="portal-platform-foot planned-foot"><span>{tr('In the roadmap', 'Au programme')}</span><span aria-hidden="true">—</span></div>{/if}
-            </article>
-          {/each}
-        </div>
-      </section>
-      <section class="portal-how">
-        <div><p class="portal-kicker">02 — {tr('YOUR LEARNING LOOP', 'VOTRE PARCOURS')}</p><h2>{tr('Learn by solving a business request.', 'Apprenez en résolvant un problème métier.')}</h2></div>
-        <div class="portal-loop">
-          <div><span>01</span><strong>{tr('Read the request', 'Lire l’énoncé')}</strong><p>{tr('Start from a realistic business situation.', 'Partez d’une situation professionnelle réaliste.')}</p></div>
-          <div><span>02</span><strong>{tr('Practise in the ERP', 'Pratiquer dans l’ERP')}</strong><p>{tr('Make decisions in the simulated workspace.', 'Prenez des décisions dans l’espace simulé.')}</p></div>
-          <div><span>03</span><strong>{tr('Check your results', 'Vérifier ses résultats')}</strong><p>{tr('Review outcomes, improve and move on.', 'Examinez les résultats, corrigez et poursuivez.')}</p></div>
-        </div>
-        <button class="portal-text-action" onclick={() => onNavigate('guide')}>{tr('Read the learning guide', 'Lire le guide de formation')} <span aria-hidden="true">→</span></button>
       </section>
     {:else if view === 'progress'}
       <div class="portal-page-heading"><p class="portal-kicker">{tr('YOUR LEARNING JOURNEY', 'VOTRE PARCOURS')}</p><h1>{tr('My progress', 'Ma progression')}</h1><p>{tr('Track your completed functional missions independently of the ERP workspaces.', 'Suivez vos missions fonctionnelles terminées indépendamment des espaces ERP.')}</p></div>
@@ -181,6 +179,13 @@
           {/each}
         </div>
       </section>
+      {#if codingProgress}
+        <section data-testid="portal-coding-progress" class="portal-progress-overview portal-coding-overview">
+          <div class="portal-progress-summary"><span class="portal-stat-mark portal-code-mark" aria-hidden="true">&lt;/&gt;</span><div><span class="portal-label">{tr('ODOO DEVELOPMENT','DÉVELOPPEMENT ODOO')}</span><h2>{tr('Coding tickets','Tickets de développement')}</h2><p>{tr('Fix and test business rules in an isolated simulation.','Corrigez et testez des règles métier dans une simulation indépendante.')}</p></div></div>
+          <div class="portal-progress-meter"><strong>{codingPercentage}%</strong><span>{codingProgress.completed}/{codingProgress.total} {tr('completed','terminés')}</span><progress aria-label={tr('Coding progress','Progression du développement')} value={codingProgress.completed} max={codingProgress.total||1}></progress></div>
+          <button class="portal-dark-primary" onclick={()=>onCoding?onCoding():onNavigate('odoo')}>{tr('Continue coding','Continuer le développement')} <span aria-hidden="true">→</span></button>
+        </section>
+      {/if}
       <section class="portal-roadmap-progress">
         {#each platforms.filter(platform => !platform.available) as platform}
           <article class="portal-roadmap-item"><span class="portal-platform-mark platform-{platform.id}" style:--platform-color={platform.color}>{platform.short}</span><div><strong>{platform.name}</strong><span>{tr('No missions yet', 'Aucune mission pour le moment')}</span></div><span class="portal-status">{tr('Coming soon', 'À venir')}</span></article>
@@ -188,26 +193,43 @@
       </section>
       {#if progressDetails}<div class="portal-progress-detail">{@render progressDetails()}</div>{/if}
     {:else}
-      <div class="portal-page-heading"><p class="portal-kicker">{tr('LEARNING HANDBOOK', 'MANUEL DE FORMATION')}</p><h1>{tr('Your guide to ERP Lab', 'Votre guide ERP Lab')}</h1><p>{tr('A growing handbook for every part of the platform. Open a section to see exactly what to do.', 'Un manuel évolutif pour chaque partie de la plateforme. Ouvrez une rubrique pour savoir quoi faire.')}</p></div>
+      <div class="portal-page-heading guide-page-head"><p class="portal-kicker">{tr('QUICK WALKTHROUGH', 'PRISE EN MAIN')}</p><h1>{tr('Your guide to ERP Lab', 'Votre guide ERP Lab')}</h1><p>{tr('Choose a topic and learn what the highlighted control does.', 'Choisissez un sujet et découvrez à quoi sert la commande mise en évidence.')}</p></div>
       <div class="portal-guide-layout">
-        <aside class="portal-guide-sidebar"><h2>{tr('On this page', 'Sur cette page')}</h2><nav aria-label={tr('Guide sections', 'Rubriques du guide')}>{#each guideGroups as group, i}<button onclick={() => jumpGuide(group.id)}><span>{String(i + 1).padStart(2,'0')}</span>{pick(group.title)}</button>{/each}</nav><p>{tr('New platform features will receive their own guide entries as they become available.', 'Les nouvelles fonctionnalités auront leurs propres rubriques à mesure de leur disponibilité.')}</p></aside>
-        <div class="portal-guide-main">
-          {#each guideGroups as group, i}
-            <section data-testid={'guide-section-' + group.id} id={'portal-guide-' + group.id} tabindex="-1" class="portal-guide-group">
-              <div class="portal-guide-heading"><span>{String(i + 1).padStart(2, '0')}</span><div><h2>{pick(group.title)}</h2><p>{pick(group.intro)}</p></div></div>
-              <div class="portal-guide-bricks">
+        <aside class="portal-guide-sidebar">
+          <h2>{tr('Topics', 'Sujets')}</h2>
+          <label class="guide-mobile-selector">{tr('Choose a topic','Choisir un sujet')}
+            <select value={currentTopic.brick.id} aria-label={tr('Guide topic','Sujet du guide')} onchange={e=>selectTopic(e.currentTarget.value)}>
+              {#each guideGroups as group}
+                <optgroup label={pick(group.title)}>{#each group.bricks as brick}<option value={brick.id}>{pick(brick.title)}</option>{/each}</optgroup>
+              {/each}
+            </select>
+          </label>
+          <nav class="guide-topic-nav" aria-label={tr('Guide topics', 'Sujets du guide')}>
+            {#each guideGroups as group}
+              <section data-testid={'guide-section-'+group.id} class="guide-topic-group">
+                <h3>{pick(group.title)}</h3>
                 {#each group.bricks as brick}
-                  <details data-testid={'guide-brick-' + brick.id} class="portal-guide-brick">
-                    <summary><span><strong>{pick(brick.title)}</strong><small>{pick(brick.description)}</small></span><span class="portal-guide-chevron" aria-hidden="true">+</span></summary>
-                    <div class="portal-guide-detail"><ol>{#each brick.steps as step}<li>{pick(step)}</li>{/each}</ol>{#if brick.destination}<button class="portal-text-action" onclick={() => onNavigate(brick.destination!)}>{brick.destination === 'odoo' ? tr('Open Odoo', 'Ouvrir Odoo') : tr('View progress', 'Voir la progression')} <span aria-hidden="true">→</span></button>{/if}</div>
-                  </details>
+                  <button data-testid={'guide-brick-'+brick.id} class={currentTopic.brick.id===brick.id?'selected':''} aria-current={currentTopic.brick.id===brick.id?'step':undefined} onclick={()=>selectTopic(brick.id)}>{pick(brick.title)}</button>
                 {/each}
-              </div>
-            </section>
-          {/each}
-        </div>
+              </section>
+            {/each}
+          </nav>
+        </aside>
+        <section class="guide-lesson-panel" aria-label={tr('Current guide topic','Sujet actuel du guide')}>
+          <div id="current-guide-heading" class="guide-lesson-heading">
+            <span class="guide-lesson-label">{pick(currentTopic.group.title)}</span>
+            <span class="guide-counter">{String(topicIndex+1).padStart(2,'0')} / {String(guideTopics.length).padStart(2,'0')}</span>
+            <h2 data-testid="guide-current-topic" aria-live="polite">{pick(currentTopic.brick.title)}</h2>
+          </div>
+          <GuidePreview scene={currentTopic.brick.scene} {language} index={topicIndex}/>
+          <div class="guide-lesson-navigation">
+            <button class="guide-step-button" data-testid="guide-prev" disabled={topicIndex===0} onclick={()=>setTopic(topicIndex-1)}>← {tr('Previous','Précédent')}</button>
+            <progress aria-label={tr('Guide position','Position dans le guide')} max={guideTopics.length} value={topicIndex+1}></progress>
+            <button class="guide-step-button guide-next" data-testid="guide-next" disabled={topicIndex===guideTopics.length-1} onclick={()=>setTopic(topicIndex+1)}>{tr('Next','Suivant')} →</button>
+          </div>
+        </section>
       </div>
     {/if}
   </main>
-  <footer class="portal-footer"><div><strong>ERP Lab</strong><p>{tr('Independent educational simulation. No vendor affiliation.', 'Simulation pédagogique indépendante. Sans affiliation aux éditeurs.')}</p></div><span>{tr('Local progress · No account required', 'Progression locale · Aucun compte requis')}</span></footer>
+  {#if view!=='home'}<footer class="portal-footer"><div><strong>ERP Lab</strong><p>{tr('Independent educational simulation. No vendor affiliation.', 'Simulation pédagogique indépendante. Sans affiliation aux éditeurs.')}</p></div><span>{tr('Local progress · No account required', 'Progression locale · Aucun compte requis')}</span></footer>{/if}
 </div>
