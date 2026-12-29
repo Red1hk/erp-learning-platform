@@ -2,66 +2,91 @@
   import { untrack } from 'svelte'
   import type { Snippet } from 'svelte'
   import type { Action, BusinessState, Lesson, Role } from '../lib/contracts'
-  import { quoteTotal } from '../lib/simulation'
+  import { quoteTotal, purchaseTotal as procurementTotal } from '../lib/simulation'
   import Icon from './Icon.svelte'
+  import '../odoo-modules.css'
 
-  type Module = 'sales' | 'inventory' | 'accounting'
-  type Screen = 'quotations' | 'orders' | 'overview' | 'deliveries' | 'receipts' | 'invoices' | 'quotation' | 'delivery' | 'receipt' | 'invoice' | 'launcher'
+  type Module = 'crm' | 'sales' | 'purchase' | 'inventory' | 'accounting'
+  type Screen = 'pipeline' | 'opportunity' | 'rfqs' | 'purchaseOrders' | 'purchaseOrder' | 'quotations' | 'orders' | 'overview' | 'deliveries' | 'receipts' | 'invoices' | 'quotation' | 'delivery' | 'receipt' | 'invoice' | 'launcher'
   type Feedback = { ok:boolean; message:string; section?:string } | null
   let { business, lesson, feedback, run, coachOpen, toggleCoach, openCatalog, openProgress, onCheck, passed, totalChecks, coach }: {
     business: BusinessState; lesson: Lesson; feedback: Feedback; run: (action:Action)=>boolean; coachOpen:boolean; toggleCoach:()=>void; openCatalog:()=>void; openProgress:()=>void; onCheck:()=>void; passed:number; totalChecks:number; coach:Snippet
   } = $props()
-  const moduleNames = {sales:'Sales',inventory:'Inventory',accounting:'Accounting'}
-  const roles: {id:Role;name:string}[] = [{id:'salesperson',name:'Salesperson'}, {id:'manager',name:'Sales manager'}, {id:'warehouse',name:'Warehouse operator'}, {id:'accountant',name:'Accountant'}]
+  const moduleNames = {crm:'CRM',sales:'Sales',purchase:'Purchase',inventory:'Inventory',accounting:'Accounting'}
+  const apps: Module[] = ['crm','sales','purchase','inventory','accounting']
+  const crmStages = [{id:'new',label:'New'}, {id:'qualified',label:'Qualified'}, {id:'won',label:'Won'}] as const
+  const purchaseStatus = {draft:'RFQ',sent:'RFQ Sent',confirmed:'Purchase Order'}
+  const roles: {id:Role;name:string}[] = [{id:'salesperson',name:'Salesperson'}, {id:'manager',name:'Sales manager'}, {id:'buyer',name:'Purchase buyer'}, {id:'warehouse',name:'Warehouse operator'}, {id:'accountant',name:'Accountant'}]
   const quoteStatus = {draft:'Draft quotation',sent:'Quotation sent',approval:'Awaiting approval',approved:'Discount approved',confirmed:'Sales Order confirmed'}
   const invoiceStatus = {none:'No invoice',draft:'Draft',posted:'Posted',paid:'Paid'}
-  const screens: Record<Screen,string> = {quotations:'Quotations',orders:'Orders',overview:'Inventory Overview',deliveries:'Delivery Orders',receipts:'Receipts',invoices:'Invoices',quotation:'Sales order',delivery:'Delivery order',receipt:'Receipt',invoice:'Customer Invoice',launcher:'Applications'}
+  const screens: Record<Screen,string> = {pipeline:'Pipeline',opportunity:'Opportunity',rfqs:'Requests for Quotation',purchaseOrders:'Purchase Orders',purchaseOrder:'Purchase Order',quotations:'Quotations',orders:'Orders',overview:'Inventory Overview',deliveries:'Delivery Orders',receipts:'Receipts',invoices:'Invoices',quotation:'Sales order',delivery:'Delivery order',receipt:'Receipt',invoice:'Customer Invoice',launcher:'Applications'}
   // Intentional one-transaction sandbox: identifiers are stable fictional references.
   const seq = () => (lesson.title.match(/^\d+/)?.[0]??'01').padStart(5,'0')
   let documentId = $derived('S'+seq())
   let deliveryId = $derived('WH/OUT/'+seq())
   let receiptId = $derived('WH/IN/'+seq())
   let invoiceId = $derived('INV/2026/'+seq())
-  let module = $state<Module>(untrack(()=>business.role==='warehouse'?'inventory':business.role==='accountant'?'accounting':'sales'))
-  let screen = $state<Screen>(untrack(()=>business.role==='warehouse'?'overview':business.role==='accountant'?'invoices':'quotations'))
+  let purchaseId = $derived('P'+seq())
+  const initialModule = untrack(()=>business.role==='buyer'?'purchase':business.role==='warehouse'?'inventory':business.role==='accountant'?'accounting':business.crmStage!==undefined&&!business.crmQuotationCreated?'crm':'sales') as Module
+  let module = $state<Module>(initialModule)
+  let screen = $state<Screen>(initialModule==='crm'?'pipeline':initialModule==='purchase'?'rfqs':initialModule==='inventory'?'overview':initialModule==='accounting'?'invoices':'quotations')
   let backScreen = $state<Screen>('quotations')
-  let menu = $state<'orders'|'operations'|'customers'|'user'|null>(null)
+  let purchaseBackScreen = $state<Screen>('rfqs')
+  let menu = $state<'orders'|'purchaseOrders'|'operations'|'customers'|'user'|null>(null)
   let view = $state<'list'|'kanban'>('list')
   let filter = $state('')
   let quoteTab = $state<'lines'|'other'>('lines')
-  let modal = $state<'send'|'invoice'|'payment'|null>(null)
+  let modal = $state<'send'|'rfq'|'invoice'|'payment'|null>(null)
   let customerDraft = $state(untrack(()=>business.customer))
   let quantityDraft = $state<number|undefined>(untrack(()=>business.quantity))
   let priceDraft = $state<number|undefined>(untrack(()=>business.unitPrice))
   let discountDraft = $state<number|undefined>(untrack(()=>business.discount))
+  let supplierDraft = $state(untrack(()=>business.purchaseSupplier??''))
+  let purchaseQuantityDraft = $state<number|undefined>(untrack(()=>business.purchaseQuantity))
+  let purchasePriceDraft = $state<number|undefined>(untrack(()=>business.purchaseUnitPrice))
   let deliveryQty = $state<number|undefined>(untrack(()=>business.reserved>0?business.reserved:1))
-  let replenishmentQty = $state<number|undefined>(untrack(()=>Math.max(1,business.quantity-business.delivered-business.stock)))
+  let replenishmentQty = $state<number|undefined>(untrack(()=>Math.max(1,business.purchaseStatus==='confirmed'?(business.purchaseQuantity??0)-business.replenished:business.quantity-business.delivered-business.stock)))
   let paymentAmount = $state<number|undefined>(untrack(()=>Math.max(0,Math.round((business.invoiceTotal-business.payment)*100)/100)))
   let localAlert = $state('')
   let feedbackArmed = $state(false)
   let deliveryStatus = $derived(business.delivered===business.quantity?'Done':business.reserved>0?'Ready':'Waiting')
-  let receiptStatus = $derived(business.replenished>0?'Done':'Ready')
+  let receiptStatus = $derived(business.purchaseStatus==='confirmed'?(business.replenished>=(business.purchaseQuantity??0)?'Done':'Ready'):business.replenished>0?'Done':'Ready')
+  let receiptDemand = $derived(business.purchaseStatus==='confirmed'?Math.max(0,(business.purchaseQuantity??0)-business.replenished):Math.max(0,business.quantity-business.delivered-business.stock))
+  let receiptExists = $derived(business.purchaseStatus!==undefined?business.purchaseStatus==='confirmed':lesson.actions.includes('replenish'))
+  let quoteExists = $derived(business.crmStage===undefined||business.crmQuotationCreated===true)
+  let opportunityName = $derived(business.customer+' — '+business.product)
+  let purchaseTotal = $derived(procurementTotal(business))
+  let purchaseDraftTotal = $derived(purchaseQuantityDraft!==undefined&&purchasePriceDraft!==undefined&&Number.isSafeInteger(purchaseQuantityDraft)&&purchaseQuantityDraft>0&&Number.isFinite(purchasePriceDraft)&&purchasePriceDraft>=0?procurementTotal({...business,purchaseQuantity:purchaseQuantityDraft,purchaseUnitPrice:purchasePriceDraft}):null)
+  let purchaseEditable = $derived(lesson.actions.includes('editPurchase')&&business.purchaseStatus!==undefined&&business.purchaseStatus!=='confirmed')
+  let purchaseDirty = $derived(supplierDraft!==business.purchaseSupplier||purchaseQuantityDraft!==business.purchaseQuantity||purchasePriceDraft!==business.purchaseUnitPrice)
+  let crmStageLabel = $derived(crmStages.find(x=>x.id===business.crmStage)?.label??'')
+  let opportunityMatches = $derived(business.crmStage!==undefined&&[opportunityName,crmStageLabel,business.customer,business.product].some(x=>x.toLowerCase().includes(filter.toLowerCase().trim())))
   let remaining = $derived(Math.max(0,business.quantity-business.delivered))
   let due = $derived(Math.max(0,Math.round((business.invoiceTotal-business.payment)*100)/100))
   let dirty = $derived(customerDraft!==business.customer || quantityDraft!==business.quantity || priceDraft!==business.unitPrice || discountDraft!==business.discount)
   let editable = $derived(lesson.actions.includes('editQuote')&&business.quoteStatus!=='confirmed')
   let canReceive = $derived(lesson.actions.includes('replenish'))
-  let currentList = $derived(screen==='quotation'?backScreen:screen==='delivery'?'deliveries':screen==='receipt'?'receipts':screen==='invoice'?'invoices':screen)
-  let isForm = $derived(['quotation','delivery','receipt','invoice'].includes(screen))
-  let rowExists = $derived(screen==='quotations' || (screen==='orders'&&business.quoteStatus==='confirmed') || (screen==='deliveries'&&business.quoteStatus==='confirmed') || (screen==='receipts'&&canReceive) || (screen==='invoices'&&business.invoiceStatus!=='none'))
-  let listId = $derived(screen==='deliveries'?deliveryId:screen==='receipts'?receiptId:screen==='invoices'?invoiceId:documentId)
-  let listStatus = $derived(screen==='deliveries'?deliveryStatus:screen==='receipts'?receiptStatus:screen==='invoices'?invoiceStatus[business.invoiceStatus]:quoteStatus[business.quoteStatus])
-  let listRecord = $derived(screen==='deliveries'?'delivery':screen==='receipts'?'receipt':screen==='invoices'?'invoice':'quotation')
-  let matches = $derived(rowExists&&[listId,business.customer,business.product,listStatus].some(x=>x.toLowerCase().includes(filter.toLowerCase().trim())))
-  let formId = $derived(screen==='quotation'?documentId:screen==='delivery'?deliveryId:screen==='receipt'?receiptId:invoiceId)
+  let currentList = $derived(screen==='quotation'?backScreen:screen==='purchaseOrder'?purchaseBackScreen:screen==='opportunity'?'pipeline':screen==='delivery'?'deliveries':screen==='receipt'?'receipts':screen==='invoice'?'invoices':screen)
+  let isForm = $derived(['quotation','opportunity','purchaseOrder','delivery','receipt','invoice'].includes(screen))
+  let rowExists = $derived((screen==='quotations'&&quoteExists) || (screen==='rfqs'&&business.purchaseStatus!==undefined) || (screen==='purchaseOrders'&&business.purchaseStatus==='confirmed') || (screen==='orders'&&business.quoteStatus==='confirmed') || (screen==='deliveries'&&business.quoteStatus==='confirmed') || (screen==='receipts'&&receiptExists) || (screen==='invoices'&&business.invoiceStatus!=='none'))
+  let listId = $derived(screen==='rfqs'||screen==='purchaseOrders'?purchaseId:screen==='deliveries'?deliveryId:screen==='receipts'?receiptId:screen==='invoices'?invoiceId:documentId)
+  let listStatus = $derived(screen==='rfqs'||screen==='purchaseOrders'?purchaseStatus[business.purchaseStatus??'draft']:screen==='deliveries'?deliveryStatus:screen==='receipts'?receiptStatus:screen==='invoices'?invoiceStatus[business.invoiceStatus]:quoteStatus[business.quoteStatus])
+  let listRecord = $derived(screen==='rfqs'||screen==='purchaseOrders'?'rfq':screen==='deliveries'?'delivery':screen==='receipts'?'receipt':screen==='invoices'?'invoice':'quotation')
+  let matches = $derived(rowExists&&[listId,business.customer,business.product,listStatus,business.purchaseSupplier??''].some(x=>x.toLowerCase().includes(filter.toLowerCase().trim())))
+  let formId = $derived(screen==='opportunity'?opportunityName:screen==='purchaseOrder'?purchaseId:screen==='quotation'?documentId:screen==='delivery'?deliveryId:screen==='receipt'?receiptId:invoiceId)
+
+  let purchaseList = $derived(screen==='rfqs'||screen==='purchaseOrders')
+  let listPartner = $derived(purchaseList||screen==='receipts'?(business.purchaseSupplier??'Supplier'):business.customer)
+  let listAmount = $derived(purchaseList?money(purchaseTotal):screen==='deliveries'?String(business.quantity):screen==='receipts'?String(business.purchaseStatus==='confirmed'?business.purchaseQuantity??0:business.replenished):screen==='invoices'?money(business.invoiceTotal):money(quoteTotal(business)))
 
   function money(v:number,currency=business.currency){
     try{return new Intl.NumberFormat('en',{style:'currency',currency}).format(v)}catch{return v.toFixed(2)+' '+currency}
   }
   function initFields(){
     customerDraft=business.customer;quantityDraft=business.quantity;priceDraft=business.unitPrice;discountDraft=business.discount
+    supplierDraft=business.purchaseSupplier??'';purchaseQuantityDraft=business.purchaseQuantity;purchasePriceDraft=business.purchaseUnitPrice
     deliveryQty=business.reserved>0?business.reserved:1
-    replenishmentQty=Math.max(1,business.quantity-business.delivered-business.stock)
+    replenishmentQty=Math.max(1,business.purchaseStatus==='confirmed'?(business.purchaseQuantity??0)-business.replenished:business.quantity-business.delivered-business.stock)
     paymentAmount=due
   }
   let dialogEl = $state<HTMLDialogElement>()
@@ -74,6 +99,10 @@
   function discardGuard(){
     if(screen==='quotation'&&editable&&dirty){
       if(!window.confirm('Discard unsaved changes to this quotation?'))return false
+      initFields()
+    }
+    if(screen==='purchaseOrder'&&purchaseEditable&&purchaseDirty){
+      if(!window.confirm('Discard unsaved changes to this request for quotation?'))return false
       initFields()
     }
     return true
@@ -91,12 +120,24 @@
     if(!discardGuard())return
     module=nextModule;screen=next;menu=null;filter='';modal=null;quoteTab='lines';clearFeedback()
   }
-  function openApp(app:Module){navigate(app==='sales'?'quotations':app==='inventory'?'overview':'invoices',app)}
+  function openApp(app:Module){navigate(app==='crm'?'pipeline':app==='sales'?'quotations':app==='purchase'?'rfqs':app==='inventory'?'overview':'invoices',app)}
   function openRecord(){
     if(screen==='quotations'||screen==='orders'){backScreen=screen;navigate('quotation','sales')}
+    else if(screen==='rfqs'||screen==='purchaseOrders'){purchaseBackScreen=screen;navigate('purchaseOrder','purchase')}
+    else if(screen==='pipeline')navigate('opportunity','crm')
     else if(screen==='deliveries')navigate('delivery','inventory')
     else if(screen==='receipts')navigate('receipt','inventory')
     else if(screen==='invoices')navigate('invoice','accounting')
+  }
+  function smartOpportunity(){navigate('opportunity','crm')}
+  function smartQuotation(){backScreen=business.quoteStatus==='confirmed'?'orders':'quotations';navigate('quotation','sales')}
+  function smartPurchase(){purchaseBackScreen=business.purchaseStatus==='confirmed'?'purchaseOrders':'rfqs';navigate('purchaseOrder','purchase')}
+  function smartReceipt(){navigate('receipt','inventory')}
+  function createLinkedQuote(){if(apply({type:'createQuotationFromOpportunity'})){smartQuotation();feedbackArmed=true;queueMicrotask(focusRecord)}}
+  function savePurchase(e:SubmitEvent){
+    e.preventDefault()
+    if(purchaseQuantityDraft===undefined||purchasePriceDraft===undefined){localAlert='Enter a valid quantity and unit price.';return}
+    apply({type:'editPurchase',supplier:supplierDraft,quantity:purchaseQuantityDraft,unitPrice:purchasePriceDraft})
   }
   function smartDelivery(){navigate('delivery','inventory')}
   function smartInvoice(){navigate('invoice','accounting')}
@@ -115,6 +156,7 @@
   }
   function submitModal(){
     if(modal==='send'){if(apply({type:'sendQuote'}))finishModal()}
+    else if(modal==='rfq'){if(apply({type:'sendRfq'}))finishModal()}
     else if(modal==='invoice'){if(apply({type:'createInvoice'})){finishModal(false);navigate('invoice','accounting');feedbackArmed=true;queueMicrotask(focusRecord)}}
     else if(modal==='payment'){
       if(paymentAmount===undefined){localAlert='Enter an amount first.';return}
@@ -126,13 +168,13 @@
     if(qty===undefined){localAlert='Enter a quantity first.';return}
     apply({type:kind,quantity:qty})
   }
-  function showModal(kind:'send'|'invoice'|'payment'){
+  function showModal(kind:'send'|'rfq'|'invoice'|'payment'){
     clearFeedback();modalOpener=document.activeElement instanceof HTMLElement?document.activeElement:null;modal=kind
     if(kind==='payment')paymentAmount=due
   }
   function finishModal(restore=true){dialogEl?.close();modal=null;if(restore){const opener=modalOpener;queueMicrotask(()=>{if(opener?.isConnected)opener.focus();else focusRecord()})}}
   function closeModal(){finishModal();clearFeedback()}
-  function statusBadgeClass(status:string){return ['Done','Ready','Paid','Sales Order confirmed','Posted','Discount approved'].includes(status)?'odoo-badge ok':status==='Waiting'||status==='Awaiting approval'?'odoo-badge warn':'odoo-badge'}
+  function statusBadgeClass(status:string){return ['Done','Ready','Paid','Sales Order confirmed','Posted','Discount approved','Won','Purchase Order'].includes(status)?'odoo-badge ok':status==='Waiting'||status==='Awaiting approval'?'odoo-badge warn':'odoo-badge'}
   function focusRecord(){const node=document.getElementById('business-record');node?.focus({preventScroll:true});node?.scrollIntoView({block:'start'})}
 </script>
 
@@ -147,7 +189,13 @@
     <span class="erp-module-name">{screen==='launcher'?'Applications':moduleNames[module]}</span>
     {#if screen!=='launcher'}
       <nav class="erp-menu" aria-label="ERP modules">
-        {#if module==='sales'}
+        {#if module==='crm'}
+          <button data-testid="nav-pipeline" onclick={()=>navigate('pipeline','crm')}>Pipeline</button>
+        {:else if module==='purchase'}
+          <div class="erp-dropdown"><button data-testid="menu-purchase-orders" aria-expanded={menu==='purchaseOrders'} onclick={()=>menu=menu==='purchaseOrders'?null:'purchaseOrders'}>Orders <span aria-hidden="true">▾</span></button>
+            {#if menu==='purchaseOrders'}<div class="erp-menu-items"><button data-testid="nav-rfqs" onclick={()=>navigate('rfqs','purchase')}>Requests for Quotation</button><button data-testid="nav-purchase-orders" onclick={()=>navigate('purchaseOrders','purchase')}>Purchase Orders</button></div>{/if}
+          </div>
+        {:else if module==='sales'}
           <div class="erp-dropdown"><button data-testid="menu-orders" aria-expanded={menu==='orders'} onclick={()=>menu=menu==='orders'?null:'orders'}>Orders <span aria-hidden="true">▾</span></button>
             {#if menu==='orders'}<div class="erp-menu-items"><button data-testid="nav-quotations" onclick={()=>navigate('quotations','sales')}>Quotations</button><button data-testid="nav-orders" onclick={()=>navigate('orders','sales')}>Orders</button></div>{/if}
           </div>
@@ -180,9 +228,25 @@
         <div class="erp-launcher">
           <div class="erp-launcher-head"><h2>Atlas Seating</h2><span>Training database</span></div>
           <div class="erp-app-grid">
-            <button data-testid="app-sales" onclick={()=>openApp('sales')}><span class="erp-tile sales-tile"><Icon name="chart" size={34}/></span>Sales</button>
-            <button data-testid="app-inventory" onclick={()=>openApp('inventory')}><span class="erp-tile inventory-tile"><Icon name="box" size={34}/></span>Inventory</button>
-            <button data-testid="app-accounting" onclick={()=>openApp('accounting')}><span class="erp-tile accounting-tile"><Icon name="wallet" size={34}/></span>Accounting</button>
+            {#each apps as app}
+              <button data-testid={'app-'+app} onclick={()=>openApp(app)}>
+                <span class={'erp-tile '+app+'-tile'}>
+                  <svg width="47" height="47" viewBox="0 0 48 48" aria-hidden="true">
+                    {#if app==='crm'}
+                      <path d="M5 7h38L31 23v13l-13 7V23z" fill="#987292"/><path d="M5 7h23L19 23z" fill="#e4a3ae"/><path d="M31 23v13l-13 7V23z" fill="#725476"/><circle cx="38" cy="8" r="5" fill="#d8bc75"/>
+                    {:else if app==='sales'}
+                      <path d="M4 37h40v6H4z" fill="#855f80"/><path d="M7 24h9v13H7z" fill="#c998be"/><path d="M19 15h9v22h-9z" fill="#a77f9d"/><path d="M31 5h10v32H31z" fill="#765675"/>
+                    {:else if app==='purchase'}
+                      <path d="M7 14h34l-3 21H11z" fill="#69a8a6"/><path d="M7 14h16l1 21H11z" fill="#a8cdb9"/><path d="M1 7h8l6 27h22" fill="none" stroke="#287f83" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/><circle cx="18" cy="41" r="4" fill="#526a78"/><circle cx="33" cy="41" r="4" fill="#526a78"/>
+                    {:else if app==='inventory'}
+                      <path d="M4 13 24 3l20 10v24L24 46 4 37z" fill="#a6bc8d"/><path d="M4 13 24 23v23L4 37z" fill="#e0bc78"/><path d="M24 23 44 13v24L24 46z" fill="#648d79"/><path d="m12 9 20 10v10l-7-4v-9L5 7" fill="#fff3" opacity=".78"/>
+                    {:else}
+                      <rect x="8" y="4" width="32" height="40" rx="5" fill="#7e6685"/><rect x="8" y="4" width="32" height="12" rx="4" fill="#b59ab8"/><rect x="13" y="21" width="8" height="6" rx="1.4" fill="#fff" opacity=".9"/><rect x="26" y="21" width="8" height="6" rx="1.4" fill="#fff" opacity=".9"/><rect x="13" y="32" width="8" height="6" rx="1.4" fill="#fff" opacity=".9"/><rect x="26" y="32" width="8" height="6" rx="1.4" fill="#82c7b6"/>
+                    {/if}
+                  </svg>
+                </span>{moduleNames[app]}
+              </button>
+            {/each}
           </div>
           <p>Only apps in this training database are shown.</p>
         </div>
@@ -190,20 +254,39 @@
         <div class="erp-control"><h2>Inventory Overview</h2></div>
         {@render alert()}
         <div class="erp-overview">
-          <article class="erp-operation"><div><h3>Receipts</h3><span>Atlas Seating</span></div><button class="erp-btn primary" data-testid="card-receipts" onclick={()=>navigate('receipts','inventory')}>{canReceive&&business.replenished===0?'1':'0'} To Process</button><button class="erp-btn outline" onclick={()=>navigate('receipts','inventory')}>All transfers <Icon name="arrow" size={15}/></button><p><span class="odoo-badge">{business.replenished} received</span></p></article>
+          <article class="erp-operation"><div><h3>Receipts</h3><span>Atlas Seating</span></div><button class="erp-btn primary" data-testid="card-receipts" onclick={()=>navigate('receipts','inventory')}>{receiptExists&&receiptStatus!=='Done'?'1':'0'} To Process</button><button class="erp-btn outline" onclick={()=>navigate('receipts','inventory')}>All transfers <Icon name="arrow" size={15}/></button><p><span class="odoo-badge">{business.replenished} received</span></p></article>
           <article class="erp-operation"><div><h3>Delivery Orders</h3><span>Atlas Seating</span></div><button class="erp-btn primary" data-testid="card-deliveries" onclick={()=>navigate('deliveries','inventory')}>{business.quoteStatus==='confirmed'&&remaining>0?'1':'0'} To Process</button><button class="erp-btn outline" onclick={()=>navigate('deliveries','inventory')}>All transfers <Icon name="arrow" size={15}/></button><p><span class="odoo-badge">{business.reserved} reserved · {business.delivered} delivered</span></p></article>
         </div>
-      {:else if !isForm}
-        <div class="erp-control erp-list-control">{#if screen==='quotations'&&editable&&business.quoteStatus==='draft'}<button class="erp-btn primary" data-testid="new-quotation" title="Open the existing seeded training draft" onclick={openRecord}>New</button>{/if}<h2>{screens[screen]}</h2><div class="erp-search"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="10" cy="10" r="6.5"/><path d="m15 15 5 5"/></svg><input aria-label="Search records" placeholder="Search…" bind:value={filter}/>{#if filter}<button aria-label="Clear search" onclick={()=>filter=''}>×</button>{/if}</div><div class="erp-list-tail"><span>{matches?'1-1 / 1':'0 / 0'}</span><div class="erp-view-switch" aria-label="View type"><button data-testid="view-list" aria-label="List view" aria-pressed={view==='list'} onclick={()=>view='list'}><Icon name="menu" size={17}/></button><button data-testid="view-kanban" aria-label="Kanban view" aria-pressed={view==='kanban'} onclick={()=>view='kanban'}><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="3" y="4" width="7" height="6" rx=".7"/><rect x="14" y="4" width="7" height="11" rx=".7"/><rect x="3" y="13" width="7" height="7" rx=".7"/></svg></button></div></div></div>
+      {:else if screen==='pipeline'}
+        <div class="erp-control erp-list-control">
+          <h2>Pipeline</h2><div class="erp-search"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="10" cy="10" r="6.5"/><path d="m15 15 5 5"/></svg><input aria-label="Search opportunities" placeholder="Search…" bind:value={filter}/>{#if filter}<button aria-label="Clear search" onclick={()=>filter=''}>×</button>{/if}</div><span class="crm-pipeline-filter"><Icon name="user" size={14}/> My pipeline</span>
+        </div>
         {@render alert()}
-        {#if screen==='quotations'&&editable&&business.quoteStatus==='draft'}<div class="erp-list-note">This training database has one preloaded draft. New or the record number opens it.</div>{/if}
+        {#if business.crmStage===undefined}<div class="erp-list-note">No CRM opportunity is attached to this scenario.</div>{/if}
+        <div class="crm-pipeline" data-testid="crm-pipeline" aria-label="Opportunity pipeline">
+          {#each crmStages as stage}
+            <section aria-label={stage.label} data-testid={'crm-column-'+stage.id}>
+              <header><div><h3>{stage.label}</h3><span>{opportunityMatches&&business.crmStage===stage.id?1:0}</span></div><div class="crm-stage-meter"><span class={{filled:opportunityMatches&&business.crmStage===stage.id}}></span></div></header>
+              {#if opportunityMatches&&business.crmStage===stage.id}
+                <button class="erp-kanban-card crm-opportunity-card" data-testid="record-opportunity" onclick={openRecord}><strong>{opportunityName}</strong><span>{business.customer}</span><small>{business.crmQuotationCreated?money(quoteTotal(business))+' · Linked quotation':'Unquoted opportunity'}</small><footer><span><Icon name="user" size={14}/> Sales team</span><span>{stage.label}</span></footer></button>
+              {/if}
+            </section>
+          {/each}
+        </div>
+      {:else if !isForm}
+        <div class="erp-control erp-list-control">{#if screen==='rfqs'&&purchaseEditable&&business.purchaseStatus==='draft'}<button class="erp-btn primary" data-testid="new-rfq" title="Open the existing seeded training RFQ" onclick={openRecord}>New</button>{/if}{#if screen==='quotations'&&quoteExists&&editable&&business.quoteStatus==='draft'}<button class="erp-btn primary" data-testid="new-quotation" title="Open the existing seeded training draft" onclick={openRecord}>New</button>{/if}<h2>{screens[screen]}</h2><div class="erp-search"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="10" cy="10" r="6.5"/><path d="m15 15 5 5"/></svg><input aria-label="Search records" placeholder="Search…" bind:value={filter}/>{#if filter}<button aria-label="Clear search" onclick={()=>filter=''}>×</button>{/if}</div><div class="erp-list-tail"><span>{matches?'1-1 / 1':'0 / 0'}</span><div class="erp-view-switch" aria-label="View type"><button data-testid="view-list" aria-label="List view" aria-pressed={view==='list'} onclick={()=>view='list'}><Icon name="menu" size={17}/></button><button data-testid="view-kanban" aria-label="Kanban view" aria-pressed={view==='kanban'} onclick={()=>view='kanban'}><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="3" y="4" width="7" height="6" rx=".7"/><rect x="14" y="4" width="7" height="11" rx=".7"/><rect x="3" y="13" width="7" height="7" rx=".7"/></svg></button></div></div></div>
+        {@render alert()}
+        {#if screen==='rfqs'&&rowExists}<div class="purchase-overview" aria-label="Purchase status summary">
+          <div><strong>{business.purchaseStatus==='draft'?1:0}</strong><span>To Send</span></div><div><strong>{business.purchaseStatus==='sent'?1:0}</strong><span>Sent</span></div><div><strong>{business.purchaseStatus==='confirmed'?1:0}</strong><span>Purchase Orders</span></div>
+        </div>{/if}
+        {#if screen==='quotations'&&quoteExists&&editable&&business.quoteStatus==='draft'}<div class="erp-list-note">This training database has one preloaded draft. New or the record number opens it.</div>{/if}
         {#if view==='list'}
-          <div class="erp-table-wrap"><table class="erp-list-table"><thead><tr><th>Number</th><th>{screen==='receipts'?'Contact':'Customer'}</th><th>Product</th><th class="numeric">{screen==='deliveries'||screen==='receipts'?'Quantity':'Total'}</th><th>Status</th></tr></thead><tbody>
-            {#if matches}<tr><td><button class="erp-record-link" data-testid={'record-'+listRecord} onclick={openRecord}>{listId}</button></td><td>{screen==='receipts'?'Supplier':business.customer}</td><td>{business.product}</td><td class="numeric">{screen==='deliveries'?business.quantity:screen==='receipts'?business.replenished:screen==='invoices'?money(business.invoiceTotal):money(quoteTotal(business))}</td><td><span class={statusBadgeClass(listStatus)}>{listStatus}</span></td></tr>
+          <div class="erp-table-wrap"><table class="erp-list-table"><thead><tr><th>Number</th><th>{purchaseList?'Vendor':screen==='receipts'?'Contact':'Customer'}</th><th>Product</th><th class="numeric">{screen==='deliveries'||screen==='receipts'?'Quantity':'Total'}</th><th>Status</th></tr></thead><tbody>
+            {#if matches}<tr><td><button class="erp-record-link" data-testid={'record-'+listRecord} onclick={openRecord}>{listId}</button></td><td>{listPartner}</td><td>{business.product}</td><td class="numeric">{listAmount}</td><td><span class={statusBadgeClass(listStatus)}>{listStatus}</span></td></tr>
             {:else}<tr><td colspan="5"><div class="erp-empty"><Icon name="file" size={35}/><h3>{filter?'No matching records':'No records yet'}</h3><p>{filter?'Try another search term.':'Records will appear when they exist in the training database.'}</p></div></td></tr>{/if}
           </tbody></table></div>
         {:else}
-          <div class="erp-kanban"><section><h3>{matches?listStatus:'Records'} <span>{matches?1:0}</span></h3>{#if matches}<button class="erp-kanban-card" data-testid={'record-'+listRecord} onclick={openRecord}><strong>{listId}</strong><span>{screen==='receipts'?'Supplier':business.customer}</span><span>{business.product}</span><small>{listStatus}</small></button>{:else}<p class="muted">No records</p>{/if}</section></div>
+          <div class="erp-kanban"><section><h3>{matches?listStatus:'Records'} <span>{matches?1:0}</span></h3>{#if matches}<button class="erp-kanban-card" data-testid={'record-'+listRecord} onclick={openRecord}><strong>{listId}</strong><span>{listPartner}</span><span>{business.product}</span><small>{listStatus}</small></button>{:else}<p class="muted">No records</p>{/if}</section></div>
         {/if}
       {:else}
         <div class="erp-control erp-form-control"><div class="erp-breadcrumb"><button onclick={()=>navigate(currentList,module)}>{screens[currentList]}</button><span aria-hidden="true">/</span><strong>{formId}</strong></div><span class="erp-pagination">1 / 1</span></div>
@@ -215,11 +298,19 @@
               {#if lesson.actions.includes('approveDiscount')&&business.quoteStatus==='approval'}<button class="erp-btn outline" data-testid="action-approveDiscount" onclick={()=>apply({type:'approveDiscount'})} title="Training database custom discount approval">Approve Discount</button>{/if}
               {#if lesson.actions.includes('createInvoice')&&business.quoteStatus==='confirmed'&&business.invoiceStatus==='none'}<button class="erp-btn primary" data-testid="open-create-invoice" onclick={()=>showModal('invoice')}>Create Invoice</button>{/if}
               {#if editable}<button class="erp-btn outline" type="submit" form="erp-quote-form" data-testid="action-editQuote">Save</button><button class="erp-btn ghost" onclick={()=>{initFields();clearFeedback()}}>Discard</button>{/if}
+            {:else if screen==='opportunity'}
+              {#if business.crmStage==='new'&&lesson.actions.includes('qualifyOpportunity')}<button class="erp-btn primary" data-testid="action-qualifyOpportunity" onclick={()=>apply({type:'qualifyOpportunity'})}>Qualify</button>{/if}
+              {#if business.crmStage==='qualified'&&!business.crmQuotationCreated&&lesson.actions.includes('createQuotationFromOpportunity')}<button class="erp-btn primary" data-testid="action-createQuotationFromOpportunity" onclick={createLinkedQuote}>New Quotation</button>{/if}
+              {#if business.crmStage==='qualified'&&business.quoteStatus==='confirmed'&&lesson.actions.includes('markOpportunityWon')}<button class="erp-btn primary" data-testid="action-markOpportunityWon" onclick={()=>apply({type:'markOpportunityWon'})}>Mark Won</button>{/if}
+            {:else if screen==='purchaseOrder'}
+              {#if lesson.actions.includes('sendRfq')&&business.purchaseStatus==='draft'}<button class="erp-btn primary" data-testid="open-send-rfq" disabled={purchaseDirty} onclick={()=>showModal('rfq')}>Send by Email</button>{/if}
+              {#if lesson.actions.includes('confirmPurchase')&&business.purchaseStatus!=='confirmed'}<button class="erp-btn primary" data-testid="action-confirmPurchase" disabled={purchaseDirty} onclick={()=>apply({type:'confirmPurchase'})}>Confirm Order</button>{/if}
+              {#if purchaseEditable}<button class="erp-btn outline" type="submit" form="erp-purchase-form" data-testid="action-editPurchase">Save</button><button class="erp-btn ghost" onclick={()=>{initFields();clearFeedback()}}>Discard</button>{/if}
             {:else if screen==='delivery'}
               {#if lesson.actions.includes('reserveStock')&&remaining>0}<button class="erp-btn outline" title="Reserve available stock" data-testid="action-reserveStock" onclick={()=>apply({type:'reserveStock'})}>Reserve</button>{/if}
               {#if lesson.actions.includes('deliverStock')&&remaining>0}<button class="erp-btn primary" data-testid="action-deliverStock" onclick={()=>quantityAction('deliverStock')}>Validate</button>{/if}
             {:else if screen==='receipt'}
-              {#if canReceive}<button class="erp-btn primary" data-testid="action-replenish" onclick={()=>quantityAction('replenish')}>Validate</button>{/if}
+              {#if canReceive&&receiptExists&&(business.purchaseStatus===undefined||receiptStatus!=='Done')}<button class="erp-btn primary" data-testid="action-replenish" onclick={()=>quantityAction('replenish')}>Validate</button>{/if}
             {:else if screen==='invoice'}
               {#if lesson.actions.includes('postInvoice')&&business.invoiceStatus==='draft'}<button class="erp-btn primary" data-testid="action-postInvoice" onclick={()=>apply({type:'postInvoice'})}>Confirm</button>{/if}
               {#if lesson.actions.includes('registerPayment')&&business.invoiceStatus==='posted'}<button class="erp-btn primary" data-testid="open-payment" onclick={()=>showModal('payment')}>Pay</button>{/if}
@@ -227,6 +318,10 @@
           </div>
           {#if screen==='quotation'}
             <div class="erp-statusbar" aria-label="Quotation status"><span class={{current:business.quoteStatus==='draft'}}>Quotation</span><span class={{current:business.quoteStatus==='sent'||business.quoteStatus==='approval'||business.quoteStatus==='approved'}}>Quotation Sent</span><span class={{current:business.quoteStatus==='confirmed'}}>Sales Order</span></div>
+          {:else if screen==='opportunity'}
+            <div class="erp-statusbar" aria-label="Opportunity stage">{#each crmStages as stage}<span class={{current:business.crmStage===stage.id}}>{stage.label}</span>{/each}</div>
+          {:else if screen==='purchaseOrder'}
+            <div class="erp-statusbar" aria-label="Purchase status"><span class={{current:business.purchaseStatus==='draft'}}>RFQ</span><span class={{current:business.purchaseStatus==='sent'}}>RFQ Sent</span><span class={{current:business.purchaseStatus==='confirmed'}}>Purchase Order</span></div>
           {:else if screen==='delivery'||screen==='receipt'}
             <div class="erp-statusbar" aria-label="Transfer status"><span class={{current:screen==='delivery'&&deliveryStatus==='Waiting'}}>Waiting</span><span class={{current:screen==='delivery'?deliveryStatus==='Ready':receiptStatus==='Ready'}}>Ready</span><span class={{current:screen==='delivery'?deliveryStatus==='Done':receiptStatus==='Done'}}>Done</span></div>
           {:else}
@@ -239,11 +334,17 @@
             <div class="erp-smart-row">
               {#if screen==='quotation'&&business.quoteStatus==='confirmed'}<button data-testid="smart-delivery" onclick={smartDelivery}><Icon name="box" size={24}/><span><strong>1</strong> Delivery</span></button>{/if}
               {#if screen==='quotation'&&business.invoiceStatus!=='none'}<button data-testid="smart-invoice" onclick={smartInvoice}><Icon name="file" size={23}/><span><strong>1</strong> Invoices</span></button>{/if}
-              {#if screen!=='quotation'}<button data-testid="smart-order" onclick={sourceOrder}><Icon name="file" size={23}/><span><strong>1</strong> Sales Order</span></button>{/if}
+              {#if screen==='quotation'&&business.crmQuotationCreated}<button data-testid="smart-opportunity" onclick={smartOpportunity}><Icon name="user" size={23}/><span><strong>1</strong> Opportunity</span></button>{/if}
+              {#if screen==='opportunity'&&business.crmQuotationCreated}<button data-testid="smart-quotation" onclick={smartQuotation}><Icon name="file" size={23}/><span><strong>1</strong> {business.quoteStatus==='confirmed'?'Orders':'Quotations'}</span></button>{/if}
+              {#if screen==='purchaseOrder'&&receiptExists}<button data-testid="smart-receipt" onclick={smartReceipt}><Icon name="box" size={23}/><span><strong>1</strong> Receipt</span></button>{/if}
+              {#if screen==='receipt'&&business.purchaseStatus==='confirmed'}<button data-testid="smart-purchase" onclick={smartPurchase}><Icon name="file" size={23}/><span><strong>1</strong> Purchase Order</span></button>{/if}
+              {#if screen==='delivery'||screen==='invoice'||(screen==='receipt'&&business.purchaseStatus===undefined)}<button data-testid="smart-order" onclick={sourceOrder}><Icon name="file" size={23}/><span><strong>1</strong> Sales Order</span></button>{/if}
             </div>
             <div class="erp-doc-heading">
-              <span>{screen==='quotation'?(business.quoteStatus==='confirmed'?'Sales Order':'Quotation'):screen==='delivery'?'Delivery Order':screen==='receipt'?'Receipt':'Customer Invoice'}</span><h1>{formId}</h1>{#if screen==='delivery'&&business.delivered>0&&remaining>0}<span class="erp-backorder-tag">Backorder · {remaining} units remaining</span>{/if}
+              <span>{screen==='opportunity'?'Opportunity':screen==='purchaseOrder'?(business.purchaseStatus==='confirmed'?'Purchase Order':'Request for Quotation'):screen==='quotation'?(business.quoteStatus==='confirmed'?'Sales Order':'Quotation'):screen==='delivery'?'Delivery Order':screen==='receipt'?'Receipt':'Customer Invoice'}</span><h1>{formId}</h1>{#if screen==='opportunity'&&business.crmStage==='won'}<span class="crm-won-ribbon">Won</span>{/if}{#if screen==='delivery'&&business.delivered>0&&remaining>0}<span class="erp-backorder-tag">Backorder · {remaining} units remaining</span>{/if}
               {#if screen==='quotation'}<span data-testid="state-quoteStatus" class={statusBadgeClass(quoteStatus[business.quoteStatus])}>{quoteStatus[business.quoteStatus]}</span>
+              {:else if screen==='opportunity'}<span data-testid="state-crmStage" class={statusBadgeClass(crmStageLabel)}>{crmStageLabel}</span>
+              {:else if screen==='purchaseOrder'}<span data-testid="state-purchaseStatus" class={statusBadgeClass(purchaseStatus[business.purchaseStatus??'draft'])}>{purchaseStatus[business.purchaseStatus??'draft']}</span>
               {:else if screen==='invoice'}<span data-testid="state-invoiceStatus" class={statusBadgeClass(invoiceStatus[business.invoiceStatus])}>{invoiceStatus[business.invoiceStatus]}</span>
               {:else}<span class={statusBadgeClass(screen==='delivery'?deliveryStatus:receiptStatus)}>{screen==='delivery'?deliveryStatus:receiptStatus}</span>{/if}
             </div>
@@ -264,11 +365,28 @@
                 </div>
                 <div class="erp-other-info" hidden={quoteTab!=='other'}><h3>Sales</h3><dl><div><dt>Approval threshold (training policy)</dt><dd>{business.threshold}%</dd></div><div><dt>Invoicing Policy</dt><dd>Delivered quantities</dd></div></dl></div>
               </form>
+            {:else if screen==='opportunity'}
+              <div class="crm-revenue"><span>Quotation amount</span><strong>{business.crmQuotationCreated?money(quoteTotal(business)):'—'}</strong></div>
+              <div class="erp-sheet-fields"><div><span>Customer</span><strong>{business.customer}</strong></div><div><span>Salesperson</span><strong>Sales team</strong></div><div><span>Sales Team</span><strong>Sales</strong></div><div><span>Product interest</span><strong>{business.product}</strong></div></div>
+              <div class="erp-tabs"><span class="active">Internal Notes</span></div>
+              <p class="crm-record-note">{business.crmQuotationCreated?'A quotation is linked to this opportunity.':business.crmStage==='qualified'?'The opportunity is qualified and can be quoted.':'This opportunity is new.'}</p>
+            {:else if screen==='purchaseOrder'}
+              <form id="erp-purchase-form" onsubmit={savePurchase}>
+                <div class="erp-sheet-fields"><label><span>Vendor</span>{#if purchaseEditable}<input aria-label="Vendor" data-testid="field-purchaseSupplier" bind:value={supplierDraft} required maxlength="160"/>{:else}<strong>{business.purchaseSupplier}</strong>{/if}</label><div><span>Buyer</span><strong>Purchase team</strong></div><div><span>Currency</span><strong>{business.currency}</strong></div><div><span>Deliver To</span><strong>WH/Stock: Receipts</strong></div></div>
+                <div class="erp-tabs"><span class="active">Products</span></div>
+                <div class="erp-table-wrap erp-line-grid"><table><thead><tr><th>Product</th><th class="numeric">Quantity</th>{#if business.purchaseStatus==='confirmed'}<th class="numeric">Received</th>{/if}<th class="numeric">Unit Price</th><th class="numeric">Amount</th></tr></thead><tbody><tr><td>{business.product}</td>
+                  <td class="numeric">{#if purchaseEditable}<input aria-label="Purchase quantity" data-testid="field-purchaseQuantity" type="number" min="1" step="1" bind:value={purchaseQuantityDraft} required/>{:else}<span data-testid="state-purchaseQuantity">{business.purchaseQuantity}</span>{/if}</td>
+                  {#if business.purchaseStatus==='confirmed'}<td class="numeric">{business.replenished}</td>{/if}
+                  <td class="numeric">{#if purchaseEditable}<input aria-label="Purchase unit price" data-testid="field-purchaseUnitPrice" type="number" min="0" step=".01" bind:value={purchasePriceDraft} required/>{:else}<span data-testid="state-purchaseUnitPrice">{money(business.purchaseUnitPrice??0)}</span>{/if}</td>
+                  <td class="numeric">{purchaseEditable?(purchaseDraftTotal===null?'—':money(purchaseDraftTotal)):money(purchaseTotal)}</td>
+                </tr></tbody></table></div>
+                <div class="erp-amounts"><div><span>Untaxed Amount</span><strong>{purchaseEditable?(purchaseDraftTotal===null?'—':money(purchaseDraftTotal)):money(purchaseTotal)}</strong></div><div class="erp-total"><span>Total</span><strong data-testid="state-purchaseTotal">{purchaseEditable?(purchaseDraftTotal===null?'—':money(purchaseDraftTotal)):money(purchaseTotal)}</strong></div>{#if purchaseEditable&&purchaseDirty}<span class="erp-unsaved">Preview · saved: {money(purchaseTotal)}</span>{/if}</div>
+              </form>
             {:else if screen==='delivery'||screen==='receipt'}
-              <div class="erp-sheet-fields"><div><span>{screen==='delivery'?'Delivery Address':'Receive From'}</span><strong>{screen==='delivery'?business.customer:'Supplier'}</strong></div><div><span>Operation Type</span><strong>{screen==='delivery'?'Atlas Seating: Delivery Orders':'Atlas Seating: Receipts'}</strong></div><div><span>Source Document</span><button class="erp-record-link" onclick={sourceOrder}>{documentId}</button></div><div><span>{screen==='delivery'?'Source Location':'Destination Location'}</span><strong>WH/Stock</strong></div></div>
+              <div class="erp-sheet-fields"><div><span>{screen==='delivery'?'Delivery Address':'Receive From'}</span><strong>{screen==='delivery'?business.customer:(business.purchaseSupplier??'Supplier')}</strong></div><div><span>Operation Type</span><strong>{screen==='delivery'?'Atlas Seating: Delivery Orders':'Atlas Seating: Receipts'}</strong></div><div><span>Source Document</span><button class="erp-record-link" onclick={screen==='receipt'&&business.purchaseStatus==='confirmed'?smartPurchase:sourceOrder}>{screen==='receipt'&&business.purchaseStatus==='confirmed'?purchaseId:documentId}</button></div><div><span>{screen==='delivery'?'Source Location':'Destination Location'}</span><strong>WH/Stock</strong></div></div>
               <div class="erp-tabs"><span class="active">Operations</span></div>
-              <div class="erp-table-wrap erp-line-grid"><table><thead><tr><th>Product</th><th class="numeric">Demand</th>{#if screen==='delivery'}<th class="numeric">Reserved</th>{/if}<th class="numeric">Quantity</th></tr></thead><tbody><tr><td>{business.product}</td><td class="numeric">{screen==='delivery'?remaining:Math.max(0,business.quantity-business.delivered-business.stock)}</td>{#if screen==='delivery'}<td class="numeric">{business.reserved}</td>{/if}
-                <td class="numeric">{#if screen==='delivery'&&lesson.actions.includes('deliverStock')&&remaining>0}<input aria-label="Delivery quantity" data-testid="field-delivery" type="number" min="1" step="1" bind:value={deliveryQty}/>{:else if screen==='receipt'&&canReceive}<input aria-label="Receipt quantity" data-testid="field-replenishment" type="number" min="1" step="1" bind:value={replenishmentQty}/>{:else}{screen==='delivery'?business.delivered:business.replenished}{/if}</td></tr></tbody></table></div>
+              <div class="erp-table-wrap erp-line-grid"><table><thead><tr><th>Product</th><th class="numeric">Demand</th>{#if screen==='delivery'}<th class="numeric">Reserved</th>{/if}<th class="numeric">Quantity</th></tr></thead><tbody><tr><td>{business.product}</td><td class="numeric">{screen==='delivery'?remaining:receiptDemand}</td>{#if screen==='delivery'}<td class="numeric">{business.reserved}</td>{/if}
+                <td class="numeric">{#if screen==='delivery'&&lesson.actions.includes('deliverStock')&&remaining>0}<input aria-label="Delivery quantity" data-testid="field-delivery" type="number" min="1" step="1" bind:value={deliveryQty}/>{:else if screen==='receipt'&&canReceive&&(business.purchaseStatus===undefined||receiptStatus!=='Done')}<input aria-label="Receipt quantity" data-testid="field-replenishment" type="number" min="1" step="1" bind:value={replenishmentQty}/>{:else}{screen==='delivery'?business.delivered:business.replenished}{/if}</td></tr></tbody></table></div>
               <p class="erp-transfer-note">Training simplification: transfers and backorders are represented by this single cumulative record.</p><div class="erp-inventory-summary"><div><span>On Hand</span><strong data-testid="state-stock">{business.stock}</strong></div><div><span>Reserved</span><strong data-testid="state-reserved">{business.reserved}</strong></div><div><span>Delivered</span><strong data-testid="state-delivered">{business.delivered}</strong></div><div><span>Remaining</span><strong>{remaining}</strong></div>{#if screen==='receipt'}<div><span>Received to date</span><strong>{business.replenished}</strong></div>{/if}</div>
             {:else}
               <div class="erp-sheet-fields"><div><span>Customer</span><strong>{business.customer}</strong></div><div><span>Journal</span><strong>Customer Invoices ({business.currency})</strong></div><div><span>Source</span><button class="erp-record-link" onclick={sourceOrder}>{documentId}</button></div><div><span>Payment Status</span><strong>{business.invoiceStatus==='paid'?'Paid':business.payment>0?'Partial':'Not Paid'}</strong></div></div>
@@ -290,14 +408,15 @@
 
   {#if modal}
     <dialog class="erp-modal" bind:this={dialogEl} aria-labelledby="erp-modal-title" oncancel={e=>{e.preventDefault();closeModal()}}>
-        <div class="erp-modal-heading"><h2 id="erp-modal-title">{modal==='send'?'Compose Email':modal==='invoice'?'Create Invoices':'Register Payment'}</h2><button aria-label="Close dialog" class="icon-btn" onclick={closeModal}><Icon name="x" size={19}/></button></div>
+        <div class="erp-modal-heading"><h2 id="erp-modal-title">{modal==='send'||modal==='rfq'?'Compose Email':modal==='invoice'?'Create Invoices':'Register Payment'}</h2><button aria-label="Close dialog" class="icon-btn" onclick={closeModal}><Icon name="x" size={19}/></button></div>
         <div class="erp-modal-content">
           {#if modal==='send'}<div class="erp-dialog-field"><span>Recipients</span><strong>{business.customer}</strong></div><div class="erp-dialog-field"><span>Subject</span><strong>Quotation {documentId}</strong></div><p>Dear {business.customer},<br/>Please find your quotation for {business.product} ({money(quoteTotal(business))}).</p><p class="muted">Simulated email only. Nothing is sent externally.</p>
+          {:else if modal==='rfq'}<div class="erp-dialog-field"><span>Recipients</span><strong>{business.purchaseSupplier}</strong></div><div class="erp-dialog-field"><span>Subject</span><strong>Request for Quotation {purchaseId}</strong></div><p>Dear {business.purchaseSupplier},<br/>Please find the request for {business.purchaseQuantity} × {business.product} ({money(purchaseTotal)}).</p><p class="muted">Simulated vendor email only. Nothing is sent externally.</p>
           {:else if modal==='invoice'}<div class="erp-dialog-field"><span>Create Invoice</span><strong>Regular invoice</strong></div><p>Use the delivered quantity to create the customer invoice.</p><div class="erp-dialog-field"><span>Delivered</span><strong>{business.delivered} / {business.quantity}</strong></div>
           {:else}<div class="erp-dialog-field"><span>Journal</span><strong>Bank</strong></div><div class="erp-dialog-field"><span>Payment Method</span><strong>Manual</strong></div><label class="erp-dialog-field"><span>Amount ({business.currency})</span><input data-testid="field-payment" type="number" min=".01" step=".01" bind:value={paymentAmount}/></label><p class="muted">Amount due: {money(due)}</p>{/if}
           {@render alert()}
         </div>
-        <div class="erp-modal-footer"><button class="erp-btn primary" data-testid={'action-'+(modal==='send'?'sendQuote':modal==='invoice'?'createInvoice':'registerPayment')} onclick={submitModal}>{modal==='send'?'Send':modal==='invoice'?'Create Draft Invoice':'Create Payment'}</button><button class="erp-btn outline" onclick={closeModal}>Cancel</button></div>
+        <div class="erp-modal-footer"><button class="erp-btn primary" data-testid={'action-'+(modal==='send'?'sendQuote':modal==='rfq'?'sendRfq':modal==='invoice'?'createInvoice':'registerPayment')} onclick={submitModal}>{modal==='send'||modal==='rfq'?'Send':modal==='invoice'?'Create Draft Invoice':'Create Payment'}</button><button class="erp-btn outline" onclick={closeModal}>Cancel</button></div>
     </dialog>
   {/if}
 </div>
