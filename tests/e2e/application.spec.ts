@@ -550,6 +550,7 @@ test('module sections organize the curriculum and a bold business request preced
   const statement=page.getByTestId('mission-statement');
   const guidance=page.getByTestId('guided-steps');
   await expect(statement).toContainText(lesson('crm-opportunity').ticket);
+  await expect(statement.getByText(lesson('crm-opportunity').businessContext,{exact:true})).toBeVisible();
   await expect(guidance).toBeVisible();
   expect(await statement.evaluate(node=>{
     const weight=getComputedStyle(node).fontWeight;
@@ -643,7 +644,13 @@ test('final full ERP assessment uses CRM, Sales, Inventory, Purchase, receipts a
   await page.setViewportSize({width:1440,height:1000});
   await openLesson(page,'full-erp-capstone');
   await capture(page,'capstone-start');
+  await expect(page.getByTestId('mission-statement').getByText(lesson('full-erp-capstone').businessContext,{exact:true})).toBeVisible();
   await expect(page.getByTestId('guided-steps')).not.toBeVisible();
+  const rubricGroups=['crm','sales','purchase','inventory','accounting'];
+  const groupNodes=page.locator('[data-testid^="criteria-module-"]');
+  await expect(groupNodes).toHaveCount(rubricGroups.length);
+  expect(await groupNodes.evaluateAll(nodes=>nodes.map(n=>n.getAttribute('data-testid')))).toEqual(rubricGroups.map(id=>'criteria-module-'+id));
+  await expect(page.locator('[data-testid^="criterion-"]')).toHaveCount(lesson('full-erp-capstone').criteria.length);
   // The default capstone is independent, not a guided exercise.
   await expect(page.getByRole('button',{name:'Independent challenge',exact:true})).toHaveAttribute('aria-pressed','true');
   await expect(page.getByRole('button',{name:'Guided practice',exact:true})).toHaveCount(0);
@@ -719,6 +726,12 @@ test('final full ERP assessment uses CRM, Sales, Inventory, Purchase, receipts a
   await expect(state(page,'invoiceStatus')).toContainText(/paid/i);
   await expect(state(page,'payment')).toContainText(/3[,.\s]?960/);
   await actionCheck(page);
+  for(const group of rubricGroups){
+    const section=page.getByTestId('criteria-module-'+group);
+    const count=await section.locator('[data-testid^="criterion-"]').count();
+    expect(count).toBeGreaterThan(0);
+    await expect(section.getByRole('heading')).toContainText(count+'/'+count);
+  }
   await capture(page,'capstone-invoice-completed');
   await navigateProgress(page);
   const downloadPromise=page.waitForEvent('download');
@@ -737,6 +750,13 @@ test('mobile CRM and Purchase remain usable without page overflow',async ({page}
   await openLesson(page,'crm-opportunity');
   expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(392);
   await capture(page,'mobile-crm-pipeline');
+  await page.getByTestId('coach-toggle').click();
+  await expect(page.getByTestId('coach-panel')).not.toBeVisible();
+  await expect(page.getByTestId('instructions-shortcut')).toBeVisible();
+  await page.getByTestId('instructions-shortcut').click();
+  await expect(page.getByTestId('mission-statement')).toBeFocused();
+  await expect(page.getByTestId('mission-statement')).toBeInViewport();
+  await expect(page.getByTestId('guided-steps')).toBeVisible();
   await page.getByTestId('coach-toggle').click();
   await crmRecord(page);
   await action(page,'qualifyOpportunity');
