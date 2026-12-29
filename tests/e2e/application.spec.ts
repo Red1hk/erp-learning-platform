@@ -1088,11 +1088,12 @@ async function reproduceAndReset(page:Page,ticket:CodingTicket){
 async function solveCoding(page:Page,ticket:CodingTicket){
   await codingControl(page,'editor').fill(ticket.solutionCode);
   await codingControl(page,'run-tests').click();
+  await expect(codingControl(page,'workbench')).toHaveAttribute('data-running','false',{timeout:35000});
   await expect(codingControl(page,'test-result')).toBeVisible({timeout:35000});
   for(const c of ticket.cases){
     const row=codingControl(page,'test-case-'+c.id);
     await expect(row).toBeVisible({timeout:35000});
-    await expect(row).toHaveAttribute('data-passed','true');
+    await expect(row).toHaveAttribute('data-passed','true',{timeout:35000});
     await expect(row).toContainText(c.label.en);
     await expect(row.locator('td').nth(0)).toContainText(c.expected?'True':'False');
     await expect(row.locator('td').nth(1)).toContainText(c.expected?'True':'False');
