@@ -77,3 +77,11 @@ Playwright exercises the production bundle served under a project-site subpath, 
 - Typecheck: **0 errors, 0 warnings**; Vitest: **124/124**; production browser tests: **13/13** (58.7 s). All seven business missions remain achievable, including the independent end-to-end order-to-cash challenge. Tests exercise actual module navigation, record search, list/Kanban mode, smart links, dialogs and cancellation, protection of unsaved drafts, role restrictions, mobile layout, optional coaching, local persistence, and two real browser-local Python scenarios. Network and console error guards remain enabled.
 - Actual 1440×1000 desktop and 390×844 mobile screenshots reviewed: quotation and invoice forms, app launcher, Inventory Overview and delivery form. Mobile line tables scroll inside their own container. No generic all-in-one record view remains in functional missions.
 - This validates the simplified training interface; no live Odoo installation or independent learner study was performed. GitHub Pages build/deployment is a separate CI gate.
+
+## 0.3.0 functional expansion gate
+
+- CRM and Purchase have distinct, authentic learning sections and actionable forms. Verify CRM qualification and linked quotation, RFQ editing/sending, purchase order confirmation, and receipt smart links.
+- All five application areas remain accessible from the ERP launcher. Module navigation and view changes must not mutate transaction state.
+- Guided courses show a prominent business request followed by numbered steps. Independent assessment hides procedural instructions by default.
+- The final assessment must require the connected CRM, Sales, Purchase, Inventory and Accounting outcomes, including shipment before replenishment and a bounded confirmed-PO receipt; role and monetary invariants must reject invalid actions.
+- Preserve the original seven mission IDs/revisions and local progress importability. Run the existing suite and new capstone browser path; do not claim actual Odoo proficiency or production workflow equivalence.

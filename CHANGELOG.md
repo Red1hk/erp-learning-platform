@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.3.0 — Five-module functional path
+
+- Add CRM opportunities and Purchase RFQ/purchase orders with linked quotation and warehouse receipt workflows.
+- Separate the module curriculum and place the business request and concise numbered guidance first. Independent mode retains goals without revealing the procedure.
+- Add a final integrated CRM–Sales–Purchase–Inventory–Accounting assessment, with outcome checks and correct transaction boundaries.
+- Preserve the earlier seven lessons and compatible local progress. No new technical lab or external hosting service.
+
 ## 0.2.0 — Odoo-style practice workspace
 
 - Replace the generic all-in-one mission record with a reduced ERP interface organized around Sales, Inventory and Accounting.
