@@ -1120,6 +1120,12 @@ test('Sales coding ticket reproduces, rejects a bad fix, deploys real Python and
   await expect(page.getByRole('heading',{name:ticket.title.en,exact:true})).toBeVisible();
   await expect(page.getByText(ticket.brief.en,{exact:true})).toBeVisible();
   await expect(codingControl(page,'editor')).toHaveValue(ticket.starterCode);
+  // Real model examples are optional read-only educational references and
+  // must not masquerade as runnable server/ORM code in this static site.
+  await page.getByText('Real Odoo module pattern · read-only reference',{exact:true}).click();
+  await expect(codingControl(page,'odoo-example')).toContainText('from odoo');
+  await expect(page.getByText(/not executed here and not install-tested/i)).toBeVisible();
+  await expect(codingControl(page,'editor')).toHaveValue(ticket.starterCode);
   await reproduceAndReset(page,ticket);
   // The new coding worker also enforces its restricted Python sandbox, not
   // only the legacy preview. An import cannot be deployed or run.
