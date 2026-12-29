@@ -190,7 +190,8 @@ async function navigateCatalog(page:Page){
     await page.getByRole('button',{name:'ERP Lab home',exact:true}).click();
   }
   // The general Odoo entry point now opens the two dedicated paths.
-  if (new URL(page.url()).hash==='#/odoo' || await page.getByTestId('start-functional').isVisible()) await page.getByTestId('start-functional').click();
+  await expect(page).toHaveURL(/#\/(odoo|catalog)$/);
+  if (new URL(page.url()).hash==='#/odoo') await page.getByTestId('start-functional').click();
   await expect(page).toHaveURL(/#\/catalog$/);
   await expect(page.getByRole('heading',{name:'Learning paths',exact:true})).toBeVisible();
 }
