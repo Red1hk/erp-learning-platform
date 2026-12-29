@@ -1,4 +1,5 @@
 import type { BusinessState, Mode, ProgressData, ProgressRecord } from './contracts'
+import { extendedStateProblem } from './simulation'
 
 /**
  * Browser-local practice state, never an authority for credentials or scores.
@@ -14,7 +15,9 @@ const DB_VERSION = 1
 const STORE = 'progress'
 const CURRENT_KEY = 'current'
 
-const roles = ['salesperson', 'manager', 'warehouse', 'accountant'] as const
+const roles = ['salesperson', 'manager', 'warehouse', 'accountant', 'buyer'] as const
+const crmStages = ['new', 'qualified', 'won'] as const
+const purchaseStatuses = ['draft', 'sent', 'confirmed'] as const
 const modes = ['guided', 'challenge', 'technical'] as const
 const quoteStatuses = ['draft', 'sent', 'approval', 'approved', 'confirmed'] as const
 const invoiceStatuses = ['none', 'draft', 'posted', 'paid'] as const
@@ -79,7 +82,9 @@ const stateKeys = [
 ] as const
 
 function validateState(value: unknown, path: string): BusinessState {
-  const s = object(value, stateKeys, path, ['deliveredBeforeReceipt'])
+  const crmKeys = ['crmStage', 'crmQuotationCreated'] as const
+  const purchaseKeys = ['purchaseStatus', 'purchaseSupplier', 'purchaseQuantity', 'purchaseUnitPrice'] as const
+  const s = object(value, stateKeys, path, ['deliveredBeforeReceipt', ...crmKeys, ...purchaseKeys])
   const n = (key: string, max = MAX_AMOUNT, integer = false) => number(s[key], `${path}.${key}`, max, integer)
   const state: BusinessState = {
     role: enumValue(s.role, roles, `${path}.role`),
@@ -116,6 +121,18 @@ function validateState(value: unknown, path: string): BusinessState {
       invalid(`${path}.deliveredBeforeReceipt`, 'delivery checkpoint is inconsistent with receipts or delivered units')
     }
   }
+  if (crmKeys.some(key => Object.hasOwn(s, key))) {
+    state.crmStage = enumValue(s.crmStage, crmStages, `${path}.crmStage`)
+    state.crmQuotationCreated = bool(s.crmQuotationCreated, `${path}.crmQuotationCreated`)
+  }
+  if (purchaseKeys.some(key => Object.hasOwn(s, key))) {
+    state.purchaseStatus = enumValue(s.purchaseStatus, purchaseStatuses, `${path}.purchaseStatus`)
+    state.purchaseSupplier = string(s.purchaseSupplier, `${path}.purchaseSupplier`, 160, true)
+    state.purchaseQuantity = number(s.purchaseQuantity, `${path}.purchaseQuantity`, 1_000_000, true, 1)
+    state.purchaseUnitPrice = number(s.purchaseUnitPrice, `${path}.purchaseUnitPrice`, 1_000_000)
+  }
+  const moduleProblem = extendedStateProblem(state)
+  if (moduleProblem) invalid(path, moduleProblem)
   // Reject impossible quantities that could leave a lesson in an unrecoverable state.
   if (state.reserved > state.stock) invalid(`${path}.reserved`, 'reservation exceeds available stock')
   if (state.delivered + state.reserved > state.quantity) invalid(`${path}.delivered`, 'delivered and reserved units exceed the order')

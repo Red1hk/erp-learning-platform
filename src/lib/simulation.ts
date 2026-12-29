@@ -6,7 +6,9 @@ import type {
 const MAX_UNITS = 1_000_000
 const MAX_UNIT_PRICE = 1_000_000
 const MAX_MONEY = MAX_UNITS * MAX_UNIT_PRICE
-const ROLES = ['salesperson', 'manager', 'warehouse', 'accountant'] as const
+const ROLES = ['salesperson', 'manager', 'warehouse', 'accountant', 'buyer'] as const
+const CRM_STAGES = ['new', 'qualified', 'won'] as const
+const PURCHASE_STATUSES = ['draft', 'sent', 'confirmed'] as const
 const QUOTE_STATUSES = ['draft', 'sent', 'approval', 'approved', 'confirmed'] as const
 const INVOICE_STATUSES = ['none', 'draft', 'posted', 'paid'] as const
 
@@ -41,6 +43,11 @@ export function quoteTotal(state: BusinessState): number {
   return amountFor(state, state.quantity)
 }
 
+/** The procurement value is kept distinct from customer revenue and invoice amounts. */
+export function purchaseTotal(state: BusinessState): number {
+  return Number(BigInt(state.purchaseQuantity ?? 0) * BigInt(cents(state.purchaseUnitPrice ?? 0))) / 100
+}
+
 function amountText(state: BusinessState, amount: number): string {
   return `${amount.toFixed(2)} ${state.currency}`
 }
@@ -57,6 +64,36 @@ function done(state: BusinessState, next: BusinessState, action: Action, message
 
 function roleAllowed(state: BusinessState, ...roles: Role[]): boolean {
   return roles.includes(state.role)
+}
+
+/**
+ * Validate optional module bundles as a whole, including cross-document relationships.
+ * Shared with progress imports so malformed extended state cannot be silently discarded
+ * or turned into a legacy (unlinked) flow. The base legacy snapshot contract is unchanged.
+ */
+export function extendedStateProblem(state: BusinessState): string | undefined {
+  if (state.crmStage !== undefined || state.crmQuotationCreated !== undefined) {
+    if (!state.crmStage || !CRM_STAGES.includes(state.crmStage) || typeof state.crmQuotationCreated !== 'boolean') {
+      return 'CRM stage and linked quotation flag must be a valid complete pair.'
+    }
+    if (state.crmStage === 'new' && state.crmQuotationCreated) return 'Qualify the opportunity before creating its quotation.'
+    if (!state.crmQuotationCreated && state.quoteStatus !== 'draft') return 'The opportunity must have a linked quotation before a sales document can advance.'
+    if (state.crmStage === 'won' && (!state.crmQuotationCreated || state.quoteStatus !== 'confirmed')) {
+      return 'A won opportunity requires a linked, confirmed sales order in this exercise.'
+    }
+  }
+  if ([state.purchaseStatus, state.purchaseSupplier, state.purchaseQuantity, state.purchaseUnitPrice].some(value => value !== undefined)) {
+    if (!state.purchaseStatus || !PURCHASE_STATUSES.includes(state.purchaseStatus) ||
+        typeof state.purchaseSupplier !== 'string' || !state.purchaseSupplier.trim() || state.purchaseSupplier.length > 160 ||
+        /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/.test(state.purchaseSupplier) ||
+        !unitCount(state.purchaseQuantity) || state.purchaseQuantity < 1 ||
+        !roundedAmount(state.purchaseUnitPrice, MAX_UNIT_PRICE)) {
+      return 'Purchase order status, vendor, quantity and unit price must be valid and complete.'
+    }
+    if (state.replenished > 0 && state.purchaseStatus !== 'confirmed') return 'Goods cannot be received against an unconfirmed purchase order.'
+    if (state.replenished > state.purchaseQuantity) return 'Received units cannot exceed the confirmed purchase quantity.'
+  }
+  return undefined
 }
 
 function invalidState(state: BusinessState): string | undefined {
@@ -113,6 +150,8 @@ function invalidState(state: BusinessState): string | undefined {
   if (state.invoiceStatus === 'paid' && cents(state.payment) !== cents(state.invoiceTotal)) {
     return 'The saved paid invoice still has an outstanding balance. Restart the exercise.'
   }
+  const moduleProblem = extendedStateProblem(state)
+  if (moduleProblem) return moduleProblem
   if (state.invoiceStatus === 'posted' && cents(state.payment) === cents(state.invoiceTotal)) {
     return 'The saved posted invoice is fully settled but its status is inconsistent. Restart the exercise.'
   }
@@ -139,8 +178,72 @@ export function dispatch(state: BusinessState, action: Action, lesson?: Lesson):
       return done(state, next, action, `Switched role to ${action.role}.`)
     }
 
+    case 'qualifyOpportunity': {
+      if (!roleAllowed(state, 'salesperson', 'manager')) return fail(state, 'Switch to Salesperson or Manager to qualify the opportunity.')
+      if (state.crmStage !== 'new') return fail(state, state.crmStage === undefined ? 'This scenario has no CRM opportunity.' : 'This opportunity is already qualified or won.')
+      next.crmStage = 'qualified'
+      return done(state, next, action, `Opportunity for ${state.customer} qualified. Create its linked quotation from CRM.`)
+    }
+
+    case 'createQuotationFromOpportunity': {
+      if (!roleAllowed(state, 'salesperson', 'manager')) return fail(state, 'Switch to Salesperson or Manager to create a linked quotation.')
+      if (state.crmStage !== 'qualified') return fail(state, 'Qualify the opportunity before creating a quotation.')
+      if (state.crmQuotationCreated) return fail(state, 'This opportunity already has a linked quotation. Open it from Sales or the CRM smart button.')
+      next.crmQuotationCreated = true
+      return done(state, next, action, `Draft quotation linked to the opportunity for ${state.customer}. Continue with the commercial terms in Sales.`)
+    }
+
+    case 'markOpportunityWon': {
+      if (!roleAllowed(state, 'salesperson', 'manager')) return fail(state, 'Switch to Salesperson or Manager to mark the opportunity won.')
+      if (state.crmStage !== 'qualified') return fail(state, state.crmStage === 'won' ? 'This opportunity is already won.' : 'Qualify the opportunity first.')
+      if (!state.crmQuotationCreated || state.quoteStatus !== 'confirmed') return fail(state, 'Confirm the linked sales order before marking the opportunity won in this exercise.')
+      next.crmStage = 'won'
+      return done(state, next, action, `Opportunity for ${state.customer} marked Won. Its linked sales order is confirmed.`)
+    }
+
+    case 'editPurchase': {
+      if (state.role !== 'buyer') return fail(state, 'Switch to Buyer to edit the request for quotation.')
+      if (!state.purchaseStatus) return fail(state, 'This scenario has no purchase request for quotation.')
+      if (state.purchaseStatus === 'confirmed') return fail(state, 'A confirmed purchase order cannot be edited in this exercise.')
+      if (action.supplier !== undefined) {
+        if (typeof action.supplier !== 'string' || !action.supplier.trim() || action.supplier.trim().length > 160 ||
+            /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/.test(action.supplier)) {
+          return fail(state, 'Enter a valid vendor name (1 to 160 characters).')
+        }
+        next.purchaseSupplier = action.supplier.trim()
+      }
+      if (action.quantity !== undefined) {
+        if (!unitCount(action.quantity) || action.quantity < 1) return fail(state, 'Purchase quantity must be a positive whole number (up to 1,000,000).')
+        next.purchaseQuantity = action.quantity
+      }
+      if (action.unitPrice !== undefined) {
+        if (!roundedAmount(action.unitPrice, MAX_UNIT_PRICE)) return fail(state, 'Purchase unit price must be from 0 to 1,000,000, with at most two decimal places.')
+        next.purchaseUnitPrice = roundMoney(action.unitPrice)
+      }
+      if (next.purchaseSupplier === state.purchaseSupplier && next.purchaseQuantity === state.purchaseQuantity && next.purchaseUnitPrice === state.purchaseUnitPrice) {
+        return { state, ok: true, message: 'The request for quotation is unchanged.' }
+      }
+      next.purchaseStatus = 'draft'
+      return done(state, next, action, `Request for quotation updated: ${next.purchaseQuantity} unit(s), ${amountText(state, purchaseTotal(next))}. Send the revised RFQ before confirmation.`)
+    }
+
+    case 'sendRfq': {
+      if (state.role !== 'buyer') return fail(state, 'Switch to Buyer to send the request for quotation.')
+      if (state.purchaseStatus !== 'draft') return fail(state, 'Only a draft RFQ can be sent.')
+      next.purchaseStatus = 'sent'
+      return done(state, next, action, `RFQ sent to ${state.purchaseSupplier} for ${amountText(state, purchaseTotal(state))}. This is a simulated vendor communication.`)
+    }
+
+    case 'confirmPurchase': {
+      if (state.role !== 'buyer') return fail(state, 'Switch to Buyer to confirm the purchase order.')
+      if (state.purchaseStatus !== 'sent') return fail(state, state.purchaseStatus === 'confirmed' ? 'The purchase order is already confirmed.' : 'Send the request for quotation before confirming the purchase order.')
+      next.purchaseStatus = 'confirmed'
+      return done(state, next, action, `Purchase order confirmed for ${state.purchaseQuantity} unit(s) from ${state.purchaseSupplier}. Reference it when receiving goods in Inventory.`)
+    }
+
     case 'editQuote': {
       if (!roleAllowed(state, 'salesperson', 'manager')) return fail(state, 'Switch to Salesperson or Manager to edit the quotation.')
+      if (state.crmStage !== undefined && !state.crmQuotationCreated) return fail(state, 'Create the linked quotation from CRM first.')
       if (state.quoteStatus === 'confirmed') return fail(state, 'A confirmed order cannot be changed in this exercise.')
       if (action.customer !== undefined) {
         if (typeof action.customer !== 'string' || !action.customer.trim() || action.customer.trim().length > 160) {
@@ -171,6 +274,7 @@ export function dispatch(state: BusinessState, action: Action, lesson?: Lesson):
 
     case 'sendQuote': {
       if (!roleAllowed(state, 'salesperson', 'manager')) return fail(state, 'Switch to Salesperson or Manager to send the quotation.')
+      if (state.crmStage !== undefined && !state.crmQuotationCreated) return fail(state, 'Create the linked quotation from CRM first.')
       if (state.quoteStatus !== 'draft') return fail(state, 'Only a draft quotation can be sent.')
       next.quoteStatus = 'sent'
       return done(state, next, action, `Quotation sent to ${state.customer} for ${amountText(state, quoteTotal(state))}.`)
@@ -178,6 +282,7 @@ export function dispatch(state: BusinessState, action: Action, lesson?: Lesson):
 
     case 'confirmQuote': {
       if (!roleAllowed(state, 'salesperson', 'manager')) return fail(state, 'Switch to Salesperson or Manager to confirm the quotation.')
+      if (state.crmStage !== undefined && !state.crmQuotationCreated) return fail(state, 'Create the linked quotation from CRM first.')
       if (state.quoteStatus === 'approval') {
         return fail(state, state.role === 'manager'
           ? 'Record approval of the pending discount request before confirming the order.'
@@ -235,6 +340,11 @@ export function dispatch(state: BusinessState, action: Action, lesson?: Lesson):
       if (!unitCount(action.quantity) || action.quantity < 1 ||
           state.stock + action.quantity > MAX_UNITS || state.replenished + action.quantity > MAX_UNITS) {
         return fail(state, 'Receipt quantity must be positive whole units and remain within the 1,000,000-unit teaching limit.')
+      }
+      if (state.purchaseStatus !== undefined) {
+        if (state.purchaseStatus !== 'confirmed') return fail(state, 'Confirm the purchase order before receiving goods.')
+        const outstanding = (state.purchaseQuantity ?? 0) - state.replenished
+        if (action.quantity > outstanding) return fail(state, `Only ${outstanding} unit(s) remain to receive against the purchase order.`)
       }
       // Capture the actual completed shipments at the first receipt, independent of
       // how many shipments, role switches, or other history entries came before it.
