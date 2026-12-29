@@ -538,6 +538,12 @@ test('module sections organize the curriculum and a bold business request preced
   await expect(page.getByTestId('module-section-accounting').getByTestId('lesson-invoice-payment')).toBeVisible();
   await expect(page.getByTestId('module-section-capstone').getByTestId('lesson-full-erp-capstone')).toBeVisible();
   expect(await page.locator('[data-testid^="lesson-"]').count()).toBe(lessons.length);
+  const search=page.getByRole('searchbox',{name:'Search missions'});
+  await search.fill('Request and confirm a supplier quotation');
+  await expect(page.getByTestId('lesson-purchase-rfq')).toBeVisible();
+  await expect(page.getByTestId('module-section-crm')).toHaveCount(0);
+  await search.fill('');
+  await expect(page.getByTestId('module-section-crm')).toBeVisible();
   await openLesson(page,'crm-opportunity');
   const statement=page.getByTestId('mission-statement');
   const guidance=page.getByTestId('guided-steps');
@@ -563,7 +569,7 @@ test('module sections organize the curriculum and a bold business request preced
 test('CRM pipeline qualification creates the linked sales quotation and persists after reload',async ({page})=>{
   await page.setViewportSize({width:1440,height:1000});
   await openLesson(page,'crm-opportunity');
-  await expect(page.getByTestId('record-opportunity')).toBeVisible();
+  await expect(page.getByTestId('crm-column-new').getByTestId('record-opportunity')).toBeVisible();
   await capture(page,'crm-pipeline-coach');
   // No sale can be opened from Sales before creation of the linked quotation.
   await openApp(page,'sales');
@@ -574,6 +580,9 @@ test('CRM pipeline qualification creates the linked sales quotation and persists
   await action(page,'qualifyOpportunity');
   await expect(state(page,'crmStage')).toContainText(/qualified/i);
   await capture(page,'crm-qualified-form');
+  await page.getByTestId('nav-pipeline').click();
+  await expect(page.getByTestId('crm-column-qualified').getByTestId('record-opportunity')).toBeVisible();
+  await expect(page.getByTestId('crm-column-new').getByTestId('record-opportunity')).toHaveCount(0);
   await action(page,'createQuotationFromOpportunity');
   await salesRecord(page);
   await expect(state(page,'quoteStatus')).toContainText(/draft/i);
@@ -615,6 +624,11 @@ test('Purchase RFQ authoring, email, order confirmation and receipt document wor
   await expect(page.getByTestId('record-rfq')).toBeVisible();
   await page.getByTestId('record-rfq').click();
   await expect(state(page,'purchaseTotal')).toContainText(/1[,.\s]?600/);
+  await expect(page.getByTestId('smart-receipt')).toBeVisible();
+  await page.getByTestId('smart-receipt').click();
+  await expect(page.getByTestId('smart-purchase')).toBeVisible();
+  await expect(page.getByTestId('action-replenish')).toHaveCount(0);
+  await page.getByTestId('smart-purchase').click();
   await actionCheck(page);
   await page.reload();
   await purchaseRecord(page);
