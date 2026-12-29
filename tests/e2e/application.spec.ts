@@ -761,6 +761,8 @@ test('mobile CRM and Purchase remain usable without page overflow',async ({page}
   await crmRecord(page);
   await action(page,'qualifyOpportunity');
   await expect(state(page,'crmStage')).toContainText(/qualified/i);
+  await page.getByTestId('nav-pipeline').click();
+  await expect(page.getByTestId('crm-column-qualified').getByTestId('record-opportunity')).toBeInViewport();
   expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(392);
   await navigateCatalog(page);
   await openLesson(page,'purchase-rfq');
