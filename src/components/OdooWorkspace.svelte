@@ -9,8 +9,8 @@
   type Module = 'crm' | 'sales' | 'purchase' | 'inventory' | 'accounting'
   type Screen = 'pipeline' | 'opportunity' | 'rfqs' | 'purchaseOrders' | 'purchaseOrder' | 'quotations' | 'orders' | 'overview' | 'deliveries' | 'receipts' | 'invoices' | 'quotation' | 'delivery' | 'receipt' | 'invoice' | 'launcher'
   type Feedback = { ok:boolean; message:string; section?:string } | null
-  let { business, lesson, feedback, run, coachOpen, toggleCoach, openCatalog, openProgress, onCheck, passed, totalChecks, coach }: {
-    business: BusinessState; lesson: Lesson; feedback: Feedback; run: (action:Action)=>boolean; coachOpen:boolean; toggleCoach:()=>void; openCatalog:()=>void; openProgress:()=>void; onCheck:()=>void; passed:number; totalChecks:number; coach:Snippet
+  let { business, lesson, feedback, run, coachOpen, toggleCoach, openCatalog, openProgress, onCheck, onInstructions, passed, totalChecks, coach }: {
+    business: BusinessState; lesson: Lesson; feedback: Feedback; run: (action:Action)=>boolean; coachOpen:boolean; toggleCoach:()=>void; openCatalog:()=>void; openProgress:()=>void; onCheck:()=>void; onInstructions?:()=>void; passed:number; totalChecks:number; coach:Snippet
   } = $props()
   const moduleNames = {crm:'CRM',sales:'Sales',purchase:'Purchase',inventory:'Inventory',accounting:'Accounting'}
   const apps: Module[] = ['crm','sales','purchase','inventory','accounting']
@@ -233,7 +233,7 @@
   </header>
   <div class="erp-training-bar">
     <div><button aria-label="ERP Lab home" onclick={()=>exitTo(openCatalog)}><Icon name="back" size={14}/> Course</button><span class="erp-training-divider"></span><button onclick={()=>exitTo(openProgress)}>My progress</button><span class="erp-sandbox-label">Training database · Fictional records</span></div>
-    <nav class="erp-lesson-shortcuts" aria-label="Mission shortcuts"><button onclick={focusRecord}><Icon name="file" size={14}/> Business record</button><span>{passed}/{totalChecks}</span><button onclick={onCheck}><Icon name="check" size={14}/> Check results</button></nav>
+    <nav class="erp-lesson-shortcuts" aria-label="Mission shortcuts">{#if onInstructions}<button class="erp-mobile-instructions" data-testid="instructions-shortcut" onclick={onInstructions}><Icon name="book" size={14}/> Instructions</button>{/if}<button onclick={focusRecord}><Icon name="file" size={14}/> Business record</button><span>{passed}/{totalChecks}</span><button onclick={onCheck}><Icon name="check" size={14}/> Check results</button></nav>
   </div>
 
   <div class={['erp-body',{'coach-visible':coachOpen}]}>

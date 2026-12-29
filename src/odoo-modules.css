@@ -84,3 +84,9 @@
   .purchase-overview {padding:9px 6px}
   .purchase-overview>div {flex-direction:column;align-items:center;gap:3px;font-size:10px;text-align:center}
 }
+.erp-desktop .erp-mobile-instructions { display:none; }
+@media (max-width:620px) {
+  .erp-desktop .erp-training-bar { flex-wrap:wrap; }
+  .erp-desktop .erp-training-bar .erp-lesson-shortcuts { flex:1 1 100%; justify-content:space-between; padding-top:3px; border-top:1px solid #e5dfe5; }
+  .erp-desktop .erp-mobile-instructions { display:inline-flex; }
+}
