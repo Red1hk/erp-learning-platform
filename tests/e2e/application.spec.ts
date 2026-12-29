@@ -1057,7 +1057,12 @@ async function codingRecordMatches(page:Page,ticket:CodingTicket,id:string,outpu
   await expect(record).toHaveAttribute('data-case-id',id);
   await expect(codingControl(page,'action-result')).toBeVisible();
   await expect(record).toHaveAttribute('data-allowed',String(output),{timeout:35000});
-  await expect(codingControl(page,'record-status')).toHaveText(ticket.outcomeLabels[output?'true':'false'].en,{timeout:35000});
+  // A denied transactional action leaves the original document in draft. A
+  // blocked action is the actual result, not a fabricated new business status.
+  const transactional=['sales-discount','crm-required','purchase-minimum'].includes(ticket.id);
+  await expect(codingControl(page,'record-status')).toHaveText(!output&&transactional?ticket.initialStatus.en:ticket.outcomeLabels[output?'true':'false'].en,{timeout:35000});
+  await expect(codingControl(page,'action-result')).toContainText('Actual · '+ticket.outcomeLabels[output?'true':'false'].en);
+
   if(ticket.id==='sales-discount'){
     await expect(record).toHaveAttribute('data-confirmed',String(output));
     await expect(record).toHaveAttribute('data-delivery-demand',output?'10':'0');
