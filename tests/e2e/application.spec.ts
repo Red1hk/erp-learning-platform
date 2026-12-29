@@ -1048,12 +1048,17 @@ async function openCoding(page:Page,id:string){
 function codingControl(page:Page,name:string){return page.getByTestId('coding-'+name);}
 async function codingRecordMatches(page:Page,ticket:CodingTicket,id:string,output:boolean){
   const record=codingControl(page,'record');
+  await expect(codingControl(page,'workbench')).toHaveAttribute('data-running','false',{timeout:35000});
+  await expect(record).toHaveAttribute('data-case-id',id);
+  await expect(codingControl(page,'action-result')).toBeVisible();
   await expect(record).toHaveAttribute('data-allowed',String(output),{timeout:35000});
   await expect(codingControl(page,'record-status')).toHaveText(ticket.outcomeLabels[output?'true':'false'].en,{timeout:35000});
   if(ticket.id==='sales-discount'){
     await expect(record).toHaveAttribute('data-confirmed',String(output));
     await expect(record).toHaveAttribute('data-delivery-demand',output?'10':'0');
     await expect(record).toHaveAttribute('data-delivery-count',output?'1':'0');
+    await expect(record.locator('dl > div').filter({has:page.getByText('Delivery demand (units)',{exact:true})}).locator('dd')).toHaveText(output?'10':'0');
+    await expect(record.locator('dl > div').filter({has:page.getByText('Delivery documents',{exact:true})}).locator('dd')).toHaveText(output?'1':'0');
   }
 }
 async function reproduceAndReset(page:Page,ticket:CodingTicket){
@@ -1079,6 +1084,8 @@ async function solveCoding(page:Page,ticket:CodingTicket){
     await expect(row).toBeVisible({timeout:35000});
     await expect(row).toHaveAttribute('data-passed','true');
     await expect(row).toContainText(c.label.en);
+    await expect(row.locator('td').nth(0)).toContainText(c.expected?'True':'False');
+    await expect(row.locator('td').nth(1)).toContainText(c.expected?'True':'False');
   }
   await expect(codingControl(page,'deploy')).toBeEnabled({timeout:35000});
   await codingControl(page,'deploy').click();
@@ -1126,7 +1133,9 @@ test('Sales coding ticket reproduces, rejects a bad fix, deploys real Python and
   // An unsaved code edit cannot use the approval for the previous source.
   await codingControl(page,'editor').fill(ticket.starterCode);
   await expect(codingControl(page,'deploy')).toBeDisabled();
-  await expect(codingControl(page,'retest')).toBeDisabled();
+  await expect(codingControl(page,'workbench')).toHaveAttribute('data-deployed','false');
+  await expect(codingControl(page,'stage')).toHaveAttribute('data-stage','edit');
+  await expect(codingControl(page,'retest')).toHaveCount(0);
   await page.goto('./#/progress');
   await expect(page.getByTestId('portal-coding-progress')).toBeVisible();
   await expect(page.getByRole('progressbar',{name:'Coding progress'})).toHaveAttribute('value','1');
