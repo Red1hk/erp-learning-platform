@@ -1,0 +1,168 @@
+export type Language = 'en' | 'fr'
+export type Theme = 'light' | 'dark'
+
+/** Inline label helper for short UI copy. Domain data must keep canonical tokens. */
+export function t(language: Language, english: string, french: string): string {
+  return language === 'fr' ? french : english
+}
+
+const roleNames: Record<string, string> = {
+  salesperson: 'Commercial', manager: 'Responsable des ventes',
+  warehouse: 'Magasinier', accountant: 'Comptable', buyer: 'Acheteur',
+}
+export const roleLabel = (language: Language, role: string): string =>
+  language === 'fr' ? (roleNames[role] ?? role) : role
+
+// Translate engine output for display, not persistence. Old snapshots continue to
+// contain their original history strings and action names; no migration needed.
+const messages: Record<string, string> = {
+  'CRM stage and linked quotation flag must be a valid complete pair.': 'L’étape CRM et le lien du devis doivent former un ensemble valide et complet.',
+  'Qualify the opportunity before creating its quotation.': 'Qualifiez l’opportunité avant de créer son devis.',
+  'The opportunity must have a linked quotation before a sales document can advance.': 'L’opportunité doit avoir un devis lié avant de poursuivre le document commercial.',
+  'A won opportunity requires a linked, confirmed sales order in this exercise.': 'Dans cet exercice, une opportunité gagnée exige une commande client liée et confirmée.',
+  'Purchase order status, vendor, quantity and unit price must be valid and complete.': 'Le statut de la commande fournisseur, le fournisseur, la quantité et le prix unitaire doivent être valides et complets.',
+  'Goods cannot be received against an unconfirmed purchase order.': 'Impossible de réceptionner des marchandises sur une commande fournisseur non confirmée.',
+  'Received units cannot exceed the confirmed purchase quantity.': 'La quantité reçue ne peut dépasser la quantité d’achat confirmée.',
+  'The saved role is invalid. Restart the exercise.': 'Le rôle enregistré est invalide. Réinitialisez l’exercice.',
+  'The saved document status is invalid. Restart the exercise.': 'Le statut de document enregistré est invalide. Réinitialisez l’exercice.',
+  'The saved quantities are invalid. Restart the exercise.': 'Les quantités enregistrées sont invalides. Réinitialisez l’exercice.',
+  'The saved prices, discounts or payments are invalid. Restart the exercise.': 'Les prix, remises ou paiements enregistrés sont invalides. Réinitialisez l’exercice.',
+  'The saved order is incomplete. Restart the exercise.': 'La commande enregistrée est incomplète. Réinitialisez l’exercice.',
+  'The saved transaction history is invalid. Restart the exercise.': 'L’historique des transactions est invalide. Réinitialisez l’exercice.',
+  'The saved delivery-at-receipt checkpoint is inconsistent. Restart the exercise.': 'La quantité livrée au moment de la première réception est incohérente. Réinitialisez l’exercice.',
+  'The saved inventory or invoice balances are inconsistent. Restart the exercise.': 'Les soldes de stock ou de facture sont incohérents. Réinitialisez l’exercice.',
+  'The saved order has fulfillment before confirmation. Restart the exercise.': 'La commande enregistrée contient des opérations d’exécution avant confirmation. Réinitialisez l’exercice.',
+  'The saved invoice balance has no invoice. Restart the exercise.': 'Le solde de facture enregistré ne correspond à aucune facture. Réinitialisez l’exercice.',
+  'The saved invoice does not match the delivered line and discount. Restart the exercise.': 'La facture enregistrée ne correspond pas à la quantité livrée et à la remise. Réinitialisez l’exercice.',
+  'The saved draft invoice already has a payment. Restart the exercise.': 'Le brouillon de facture enregistré contient déjà un paiement. Réinitialisez l’exercice.',
+  'The saved posted invoice does not cover the fully delivered order. Restart the exercise.': 'La facture comptabilisée ne couvre pas la commande intégralement livrée. Réinitialisez l’exercice.',
+  'The saved paid invoice still has an outstanding balance. Restart the exercise.': 'La facture payée présente encore un solde dû. Réinitialisez l’exercice.',
+  'The saved posted invoice is fully settled but its status is inconsistent. Restart the exercise.': 'La facture comptabilisée est intégralement réglée mais son statut est incohérent. Réinitialisez l’exercice.',
+  'Unknown business action.': 'Action métier inconnue.',
+  'This action is not available in this mission.': 'Cette action n’est pas disponible dans cette mission.',
+  'Choose a valid business role.': 'Sélectionnez un rôle valide.',
+  'Switch to Salesperson or Manager to qualify the opportunity.': 'Passez au rôle Commercial ou Responsable des ventes pour qualifier l’opportunité.',
+  'This scenario has no CRM opportunity.': 'Ce scénario ne contient aucune opportunité CRM.',
+  'This opportunity is already qualified or won.': 'Cette opportunité est déjà qualifiée ou gagnée.',
+  'Switch to Salesperson or Manager to create a linked quotation.': 'Passez au rôle Commercial ou Responsable des ventes pour créer un devis lié.',
+  'Qualify the opportunity before creating a quotation.': 'Qualifiez l’opportunité avant de créer un devis.',
+  'This opportunity already has a linked quotation. Open it from Sales or the CRM smart button.': 'Cette opportunité a déjà un devis lié. Ouvrez-le depuis Ventes ou le raccourci CRM.',
+  'Switch to Salesperson or Manager to mark the opportunity won.': 'Passez au rôle Commercial ou Responsable des ventes pour marquer l’opportunité gagnée.',
+  'This opportunity is already won.': 'Cette opportunité est déjà gagnée.',
+  'Qualify the opportunity first.': 'Qualifiez d’abord l’opportunité.',
+  'Confirm the linked sales order before marking the opportunity won in this exercise.': 'Confirmez la commande client liée avant de marquer l’opportunité gagnée.',
+  'Switch to Buyer to edit the request for quotation.': 'Passez au rôle Acheteur pour modifier la demande de prix.',
+  'This scenario has no purchase request for quotation.': 'Ce scénario ne contient aucune demande de prix fournisseur.',
+  'A confirmed purchase order cannot be edited in this exercise.': 'Une commande fournisseur confirmée ne peut être modifiée dans cet exercice.',
+  'Enter a valid vendor name (1 to 160 characters).': 'Saisissez un nom de fournisseur valide (1 à 160 caractères).',
+  'Purchase quantity must be a positive whole number (up to 1,000,000).': 'La quantité achetée doit être un entier positif (jusqu’à 1 000 000).',
+  'Purchase unit price must be from 0 to 1,000,000, with at most two decimal places.': 'Le prix d’achat unitaire doit être compris entre 0 et 1 000 000, avec deux décimales maximum.',
+  'The request for quotation is unchanged.': 'La demande de prix n’a pas changé.',
+  'Switch to Buyer to send the request for quotation.': 'Passez au rôle Acheteur pour envoyer la demande de prix.',
+  'Only a draft RFQ can be sent.': 'Seule une demande de prix en brouillon peut être envoyée.',
+  'Switch to Buyer to confirm the purchase order.': 'Passez au rôle Acheteur pour confirmer la commande fournisseur.',
+  'The purchase order is already confirmed.': 'La commande fournisseur est déjà confirmée.',
+  'Send the request for quotation before confirming the purchase order.': 'Envoyez la demande de prix avant de confirmer la commande fournisseur.',
+  'Switch to Salesperson or Manager to edit the quotation.': 'Passez au rôle Commercial ou Responsable des ventes pour modifier le devis.',
+  'Create the linked quotation from CRM first.': 'Créez d’abord le devis lié depuis CRM.',
+  'A confirmed order cannot be changed in this exercise.': 'Une commande confirmée ne peut pas être modifiée dans cet exercice.',
+  'Enter a customer name (1 to 160 characters).': 'Saisissez un nom de client (1 à 160 caractères).',
+  'Quantity must be a positive whole number (up to 1,000,000).': 'La quantité doit être un entier positif (jusqu’à 1 000 000).',
+  'Unit price must be between 0 and 1,000,000, with at most two decimal places.': 'Le prix unitaire doit être compris entre 0 et 1 000 000, avec deux décimales maximum.',
+  'Discount must be between 0 and 100%, with at most two decimal places.': 'La remise doit être comprise entre 0 et 100 %, avec deux décimales maximum.',
+  'The quotation is unchanged.': 'Le devis n’a pas changé.',
+  'Switch to Salesperson or Manager to send the quotation.': 'Passez au rôle Commercial ou Responsable des ventes pour envoyer le devis.',
+  'Only a draft quotation can be sent.': 'Seul un devis en brouillon peut être envoyé.',
+  'Switch to Salesperson or Manager to confirm the quotation.': 'Passez au rôle Commercial ou Responsable des ventes pour confirmer le devis.',
+  'Record approval of the pending discount request before confirming the order.': 'Enregistrez l’approbation de la remise en attente avant de confirmer la commande.',
+  'This quotation is waiting for Manager approval. Switch roles to review it.': 'Ce devis attend l’approbation du responsable. Changez de rôle pour l’examiner.',
+  'The order is already confirmed.': 'La commande est déjà confirmée.',
+  'Send the draft quotation before confirming it.': 'Envoyez le devis brouillon avant de le confirmer.',
+  'Only a Manager can approve the discount in this exercise.': 'Seul le responsable des ventes peut approuver la remise dans cet exercice.',
+  'There is no discount awaiting approval.': 'Aucune remise n’attend d’approbation.',
+  'Switch to Warehouse or Manager to reserve stock.': 'Passez au rôle Magasinier ou Responsable des ventes pour réserver le stock.',
+  'Confirm the sales order before reserving stock.': 'Confirmez la commande client avant de réserver le stock.',
+  'All outstanding units are already reserved or delivered.': 'Toutes les unités demandées sont déjà réservées ou livrées.',
+  'No unreserved stock is available. Receive more stock to fulfill the backorder.': 'Aucun stock non réservé disponible. Réceptionnez du stock supplémentaire pour livrer le reliquat.',
+  'Switch to Warehouse or Manager to deliver stock.': 'Passez au rôle Magasinier ou Responsable des ventes pour livrer le stock.',
+  'Confirm the sales order before delivering stock.': 'Confirmez la commande client avant de livrer le stock.',
+  'Delivery quantity must be a positive whole number.': 'La quantité livrée doit être un entier positif.',
+  'Switch to Warehouse or Manager to receive stock.': 'Passez au rôle Magasinier ou Responsable des ventes pour réceptionner le stock.',
+  'Receipt quantity must be positive whole units and remain within the 1,000,000-unit teaching limit.': 'La quantité reçue doit être un entier positif et respecter la limite pédagogique de 1 000 000 unités.',
+  'Confirm the purchase order before receiving goods.': 'Confirmez la commande fournisseur avant de réceptionner les marchandises.',
+  'Switch to Accountant or Manager to create the invoice.': 'Passez au rôle Comptable ou Responsable des ventes pour créer la facture.',
+  'Confirm the sales order before invoicing.': 'Confirmez la commande client avant de facturer.',
+  'This exercise has one posted invoice. It cannot be changed.': 'Cet exercice contient une facture comptabilisée. Elle ne peut pas être modifiée.',
+  'Nothing has been delivered. This exercise invoices delivered quantities only.': 'Rien n’a été livré. Cet exercice ne facture que les quantités livrées.',
+  'The draft invoice already includes all delivered units.': 'Le brouillon de facture contient déjà toutes les unités livrées.',
+  'Switch to Accountant or Manager to post the invoice.': 'Passez au rôle Comptable ou Responsable des ventes pour comptabiliser la facture.',
+  'Create a draft invoice before posting.': 'Créez une facture brouillon avant de la comptabiliser.',
+  'Refresh the draft invoice to include all delivered units before posting.': 'Actualisez le brouillon de facture pour inclure toutes les unités livrées avant comptabilisation.',
+  'Zero-balance invoice posted and fully settled.': 'Facture à solde nul comptabilisée et intégralement réglée.',
+  'Switch to Accountant or Manager to register payment.': 'Passez au rôle Comptable ou Responsable des ventes pour enregistrer un paiement.',
+  'The invoice is already fully paid.': 'La facture est déjà intégralement payée.',
+  'Post the invoice before registering a payment.': 'Comptabilisez la facture avant d’enregistrer un paiement.',
+  'Payment must be positive, with at most two decimal places.': 'Le paiement doit être positif, avec deux décimales maximum.',
+  'Payment registered. The invoice is fully paid.': 'Paiement enregistré. La facture est intégralement réglée.',
+  'Mosaic Offices requested 50 Atlas Task Chairs at €120 each, with an 8% introductory discount.': 'Mosaic Offices demande 50 Atlas Task Chair à 120 € l’unité, avec 8 % de remise de bienvenue.',
+  'Initial quote sent.': 'Devis initial envoyé.',
+  'Customer requested 12%; the revised quotation replaced the original commercial terms.': 'Le client demande 12 % ; le devis révisé remplace les conditions commerciales initiales.',
+  'Revised quote sent.': 'Devis révisé envoyé.',
+  'Confirmation requested; custom approval rule flagged the 12% discount.': 'Confirmation demandée ; la règle personnalisée signale la remise de 12 %.',
+  'Sales manager approved the revised quotation.': 'Le responsable des ventes a approuvé le devis révisé.',
+  'Customer acceptance recorded and order confirmed.': 'Acceptation client enregistrée et commande confirmée.',
+  'Reserved 30 of 50 requested chairs; 20 still outstanding.': '30 chaises réservées sur 50 demandées ; 20 restent à satisfaire.',
+  'First shipment validated: 30 chairs delivered. Remaining demand: 20.': 'Première expédition validée : 30 chaises livrées. Demande restante : 20.',
+  'Received 20 chairs into warehouse stock.': '20 chaises réceptionnées dans le stock de l’entrepôt.',
+  'Reserved the remaining 20 chairs.': 'Les 20 chaises restantes sont réservées.',
+  'Second shipment validated; total delivered: 50 chairs.': 'Deuxième expédition validée ; total livré : 50 chaises.',
+  'CRM ticket AS-000 — customer inquiry awaiting qualification.': 'Dossier CRM AS-000 : demande client à qualifier.',
+  'Sales ticket AS-001 — new quotation for Mosaic Offices.': 'Dossier ventes AS-001 : nouveau devis pour Mosaic Offices.',
+  'Sales ticket AS-002 — revised discount requested after the first quote.': 'Dossier ventes AS-002 : nouvelle remise demandée après le premier devis.',
+  'Purchase ticket PO-001 — replenish 20 chairs at the agreed supplier cost.': 'Dossier achats PO-001 : réapprovisionnement de 20 chaises au coût fournisseur convenu.',
+  'Warehouse ticket AS-003 — manual reservation is required after acceptance.': 'Dossier entrepôt AS-003 : réservation manuelle requise après acceptation.',
+  'Warehouse ticket AS-004 — first shipment authorized for 30 chairs.': 'Dossier entrepôt AS-004 : première expédition autorisée de 30 chaises.',
+  'Warehouse ticket AS-005 — receipt of 20 chairs has physically arrived.': 'Dossier entrepôt AS-005 : arrivée physique de 20 chaises.',
+  'Finance ticket AS-006 — shipment completed; approved payment received.': 'Dossier finance AS-006 : expédition terminée, paiement approuvé reçu.',
+  'Independent ticket AS-007 — new customer, new order and exact approval threshold.': 'Dossier indépendant AS-007 : nouveau client, nouvelle commande et seuil d’approbation exact.',
+  'Capstone ticket AS-010 — new opportunity, approval, supplier order, two shipments and payment.': 'Évaluation AS-010 : nouvelle opportunité, approbation, commande fournisseur, deux expéditions et paiement.',
+}
+
+const amountFR = (value:string) => value.replace(/^(\d+)(\.\d{2})(\s.+)$/, (_,whole,decimals,currency)=>whole.replace(/\B(?=(\d{3})+(?!\d))/g,'\u202f')+decimals.replace('.',',')+currency)
+const numFR = (value:string) => value.replace('.',',')
+const patterns: [RegExp, (...captures:string[]) => string][] = [
+  [/^Already acting as (.+)\.$/, role=>`Rôle déjà actif : ${roleNames[role] ?? role}.`],
+  [/^Switched role to (.+)\.$/, role=>`Rôle modifié : ${roleNames[role] ?? role}.`],
+  [/^Opportunity for (.+) qualified\. Create its linked quotation from CRM\.$/, customer=>`Opportunité de ${customer} qualifiée. Créez son devis lié depuis CRM.`],
+  [/^Draft quotation linked to the opportunity for (.+)\. Continue with the commercial terms in Sales\.$/, customer=>`Devis brouillon lié à l’opportunité de ${customer}. Poursuivez les conditions commerciales dans Ventes.`],
+  [/^Opportunity for (.+) marked Won\. Its linked sales order is confirmed\.$/, customer=>`Opportunité de ${customer} marquée Gagné. Sa commande client liée est confirmée.`],
+  [/^Request for quotation updated: (\d+) unit\(s\), (.+)\. Send the revised RFQ before confirmation\.$/, (qty,amount)=>`Demande de prix modifiée : ${qty} unité(s), ${amountFR(amount)}. Envoyez la demande révisée avant confirmation.`],
+  [/^RFQ sent to (.+) for (.+)\. This is a simulated vendor communication\.$/, (supplier,amount)=>`Demande de prix envoyée à ${supplier} pour ${amountFR(amount)}. Cette communication est simulée.`],
+  [/^Purchase order confirmed for (\d+) unit\(s\) from (.+)\. Reference it when receiving goods in Inventory\.$/, (qty,supplier)=>`Commande fournisseur de ${qty} unité(s) confirmée auprès de ${supplier}. Utilisez-la comme référence lors de la réception dans Inventaire.`],
+  [/^Quotation updated: (.+?)\. (Previous approval is no longer valid\. )?Send the updated quotation before confirming\.$/, (amount,reset)=>`Devis modifié : ${amountFR(amount)}. ${reset?'L’approbation précédente n’est plus valable. ':''}Envoyez le devis révisé avant confirmation.`],
+  [/^Quotation sent to (.+) for (.+)\.$/, (customer,amount)=>`Devis envoyé à ${customer} pour ${amountFR(amount)}.`],
+  [/^Approval requested: ([\d.]+)% exceeds the exercise’s ([\d.]+)% discount threshold\. A Manager must approve it before the order can be confirmed\.$/, (discount,threshold)=>`Approbation demandée : ${numFR(discount)} % dépasse le seuil de remise de ${numFR(threshold)} %. Le responsable doit l’approuver avant de confirmer la commande.`],
+  [/^(?:Manager authorized the ([\d.]+)% discount directly; no additional approval required\. )?Sales order confirmed\. (\d+) of (\d+) units are on hand\. Reserve stock in the warehouse\.$/, (discount,available,qty)=>`${discount?`Le responsable a autorisé directement la remise de ${numFR(discount)} % ; aucune approbation supplémentaire requise. `:''}Commande client confirmée. ${available} unité(s) disponibles sur ${qty}. Réservez le stock à l’entrepôt.`],
+  [/^Manager approved the ([\d.]+)% discount\. Confirm the approved sales order to continue\.$/, discount=>`Le responsable a approuvé la remise de ${numFR(discount)} %. Confirmez la commande client approuvée pour continuer.`],
+  [/^Reserved (\d+) unit\(s\)\. (\d+) still await stock; (\d+) are reserved for delivery\.$/, (additional,outstanding,total)=>`${additional} unité(s) réservée(s). ${outstanding} attendent du stock ; ${total} sont réservées pour livraison.`],
+  [/^Only (\d+) unit\(s\) are reserved\. Reserve more stock first or enter a smaller delivery\.$/, qty=>`Seulement ${qty} unité(s) sont réservées. Réservez davantage ou saisissez une livraison plus petite.`],
+  [/^Delivered (\d+) unit\(s\)\. Order fully delivered\.$/, qty=>`${qty} unité(s) livrée(s). Commande intégralement livrée.`],
+  [/^Delivered (\d+) unit\(s\)\. (\d+) unit\(s\) remain open on this order\.$/, (qty,remaining)=>`${qty} unité(s) livrée(s). ${remaining} unité(s) restent à livrer sur cette commande.`],
+  [/^Only (\d+) unit\(s\) remain to receive against the purchase order\.$/, qty=>`Seulement ${qty} unité(s) restent à réceptionner sur la commande fournisseur.`],
+  [/^Received (\d+) unit\(s\)\. Physical stock is now (\d+); reserve them for the outstanding order if necessary\.$/, (qty,stock)=>`${qty} unité(s) reçue(s). Le stock physique est maintenant de ${stock} ; réservez-les pour la commande restante si nécessaire.`],
+  [/^Draft invoice (refreshed|created): (\d+) delivered unit\(s\), (.+)\. This exercise posts only after full delivery\.$/, (action,qty,amount)=>`Facture brouillon ${action==='created'?'créée':'actualisée'} : ${qty} unité(s) livrée(s), ${amountFR(amount)}. Dans cet exercice, comptabilisez après la livraison complète.`],
+  [/^This exercise posts a single invoice after full delivery\. (\d+) unit\(s\) are still outstanding\.$/, qty=>`Cet exercice comptabilise une facture unique après livraison complète. Il reste ${qty} unité(s) à livrer.`],
+  [/^Invoice posted for (.+)\. The outstanding balance is ready for payment\.$/, amount=>`Facture comptabilisée de ${amountFR(amount)}. Le solde dû peut être réglé.`],
+  [/^Payment cannot exceed the outstanding balance of (.+)\.$/, amount=>`Le paiement ne peut dépasser le solde dû de ${amountFR(amount)}.`],
+  [/^Partial payment registered\. Outstanding balance: (.+)\.$/, amount=>`Paiement partiel enregistré. Solde dû : ${amountFR(amount)}.`],
+]
+
+export function translateMessage(language: Language, message: string): string {
+  if (language !== 'fr') return message
+  if (Object.prototype.hasOwnProperty.call(messages,message)) return messages[message]
+  for (const [pattern, callback] of patterns) {
+    const match = message.match(pattern)
+    if (match) return callback(...match.slice(1))
+  }
+  return message
+}
