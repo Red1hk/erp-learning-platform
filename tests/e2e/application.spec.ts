@@ -953,6 +953,10 @@ test('mobile portal home, guide and Odoo catalog stay within the viewport',async
   const width=()=>page.evaluate(()=>document.documentElement.scrollWidth);
   expect(await width()).toBeLessThanOrEqual(392);
   await capture(page,'portal-mobile-home');
+  await page.getByTestId('language-select').selectOption('fr');
+  await page.getByTestId('theme-toggle').click();
+  await expect(page.locator('html')).toHaveAttribute('lang','fr');
+  expect(await width()).toBeLessThanOrEqual(392);
   await page.getByTestId('portal-nav-guide').click();
   await expect(page.getByTestId('portal-guide')).toBeVisible();
   expect(await width()).toBeLessThanOrEqual(392);
