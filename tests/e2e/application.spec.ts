@@ -2,6 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { mkdir, readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { lessons, referenceActions } from '../../src/content/lessons';
+import { localizedLessons } from '../../src/content/lessons-fr';
 import type { Action, Role } from '../../src/lib/contracts';
 
 const lesson = (id: string) => {
@@ -173,7 +174,14 @@ async function navigateProgress(page:Page){
   await expect(page.getByRole('heading',{name:'My progress',exact:true})).toBeVisible();
 }
 async function navigateCatalog(page:Page){
-  await page.getByRole('button',{name:'ERP Lab home',exact:true}).click();
+  if(await page.getByTestId('nav-odoo-catalog').isVisible()){
+    await page.getByTestId('nav-odoo-catalog').click();
+  } else if(await page.getByTestId('portal-nav-home').isVisible()){
+    await page.getByTestId('portal-nav-home').click();
+    await page.getByTestId('portal-nav-odoo').click();
+  } else {
+    await page.getByRole('button',{name:'ERP Lab home',exact:true}).click();
+  }
   await expect(page.getByRole('heading',{name:'Learning paths',exact:true})).toBeVisible();
 }
 
@@ -772,4 +780,164 @@ test('mobile CRM and Purchase remain usable without page overflow',async ({page}
   await expect(state(page,'purchaseTotal')).toContainText(/1[,.\s]?600/);
   expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(392);
   await capture(page,'mobile-purchase-form');
+});
+
+
+// The main portal is account-free and independent of the Odoo simulator.
+// These tests start at the real Pages root instead of a preselected workspace.
+async function openPortalHome(page:Page){
+  await page.emulateMedia({reducedMotion:'reduce'});
+  await page.goto('./');
+  await expect(page.getByTestId('portal-home')).toBeVisible();
+}
+
+test('welcome portal presents three distinct platform cards and keyboard-accessible carousel',async ({page})=>{
+  await page.setViewportSize({width:1440,height:900});
+  await openPortalHome(page);
+  const cards=['odoo','sap','salesforce'].map(id=>page.getByTestId('platform-card-'+id));
+  for (const card of cards) await expect(card).toBeVisible();
+  await expect(cards[0]).toContainText(/Odoo/i);
+  await expect(cards[1]).toContainText(/SAP/i);
+  await expect(cards[2]).toContainText(/Salesforce/i);
+  // Planned cards are honest labels, not fabricated running applications.
+  for(const card of cards.slice(1)) await expect(card).toContainText(/planned|coming soon|upcoming/i);
+  // The visual cards also form a three-card stack to the right of the welcome.
+  const stack=page.locator('.portal-stack-card');
+  await expect(stack).toHaveCount(3);
+  const positions=await Promise.all((await stack.all()).map(card=>card.boundingBox()));
+  const textArea=await page.locator('.portal-hero-copy').boundingBox();
+  const stackArea=await page.locator('.portal-card-stage').boundingBox();
+  expect(stackArea!.x).toBeGreaterThan(textArea!.x);
+  expect(positions.every(Boolean)).toBe(true);
+  expect(new Set(positions.map(p=>p!.x+':'+p!.y)).size).toBe(3);
+  const slide=page.getByTestId('carousel-active-platform');
+  const first=(await slide.textContent()??'').trim();
+  expect(first).not.toBe('');
+  const next=page.getByTestId('carousel-next');
+  await next.focus();
+  await expect(next).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(slide).not.toHaveText(first);
+  await page.getByTestId('carousel-prev').click();
+  await expect(slide).toHaveText(first);
+  await capture(page,'portal-home-light');
+  await page.getByTestId('portal-nav-odoo').click();
+  await expect(page).toHaveURL(/#\/catalog$/);
+  await expect(page.getByTestId('lesson-crm-opportunity')).toBeVisible();
+  await expect(page.getByTestId('portal-home')).toHaveCount(0);
+  await expect(page.getByTestId('platform-card-sap')).toHaveCount(0);
+});
+
+test('French and dark preferences persist across reload and apply to the Odoo workspace',async ({page})=>{
+  await page.setViewportSize({width:1440,height:900});
+  await openPortalHome(page);
+  const root=page.getByTestId('portal-home');
+  const pick=page.getByTestId('language-select');
+  await pick.selectOption('fr');
+  await expect(pick).toHaveValue('fr');
+  await expect(page.locator('html')).toHaveAttribute('lang','fr');
+  await expect(root.getByTestId('portal-nav-guide')).toContainText(/Guide/i);
+  const light=await root.evaluate(node=>getComputedStyle(node).backgroundColor);
+  await page.getByTestId('theme-toggle').click();
+  await expect.poll(()=>root.evaluate(node=>Boolean(node.closest('[data-theme="dark"]'))||node.querySelector('[data-theme="dark"]')!==null)).toBe(true);
+  // Verify the visible interface changes, not merely the persisted preference.
+  const dark=await root.evaluate(node=>getComputedStyle(node).backgroundColor);
+  if (light!=='rgba(0, 0, 0, 0)') expect(dark).not.toBe(light);
+  await page.reload();
+  await expect(page.getByTestId('language-select')).toHaveValue('fr');
+  await expect(page.locator('html')).toHaveAttribute('lang','fr');
+  await expect.poll(()=>root.evaluate(node=>Boolean(node.closest('[data-theme="dark"]'))||node.querySelector('[data-theme="dark"]')!==null)).toBe(true);
+  await capture(page,'portal-home-dark-fr');
+  await page.getByTestId('portal-nav-odoo').click();
+  const fr=localizedLessons('fr').find(item=>item.id==='quotation')!;
+  const en=lesson('quotation');
+  expect(fr.title).not.toBe(en.title);
+  expect(fr.ticket).not.toBe(en.ticket);
+  await page.getByTestId('lesson-quotation').click();
+  await expect(page.getByRole('heading',{name:fr.title,exact:true})).toBeVisible();
+  await expect(page.getByTestId('mission-statement')).toContainText(fr.ticket);
+  await expect(page.getByTestId('guided-steps').locator('li')).toHaveText(fr.steps!);
+  await expect(page.getByTestId('checks')).toContainText(fr.criteria[0].label);
+  await expect(page.locator('.odoo-learning')).toBeVisible();
+  await expect.poll(()=>page.locator('.odoo-learning').evaluate(node=>Boolean(node.closest('[data-theme="dark"]')))).toBe(true);
+  await salesRecord(page);
+  await expect(state(page,'quoteStatus')).toContainText(/brouillon/i);
+  await runAction(page,{type:'editQuote',quantity:50,unitPrice:120,discount:8});
+  await expect(state(page,'quoteTotal')).toContainText(/5[,.\s\u202f]?520/);
+  await page.reload();
+  await expect(page.locator('html')).toHaveAttribute('lang','fr');
+  await salesRecord(page);
+  await expect(state(page,'quoteTotal')).toContainText(/5[,.\s\u202f]?520/);
+  await expect(page.getByTestId('mission-statement')).toContainText(fr.ticket);
+  await capture(page,'odoo-sales-dark-fr');
+});
+
+test('portal guide offers separate expandable learning bricks and legacy help route',async ({page})=>{
+  await openPortalHome(page);
+  await page.getByTestId('portal-nav-guide').click();
+  await expect(page).toHaveURL(/#\/guide$/);
+  const guide=page.getByTestId('portal-guide');
+  await expect(guide).toBeVisible();
+  await expect(page.getByTestId('portal-home')).toHaveCount(0);
+  for(const section of ['getting-started','practice','odoo-modules']){
+    await expect(page.getByTestId('guide-section-'+section)).toBeVisible();
+  }
+  for(const brick of ['choose-platform','preferences','progress-data','request','workspace','evaluate','technical','crm','sales','purchase','inventory','accounting','capstone']){
+    await expect(page.getByTestId('guide-brick-'+brick)).toHaveCount(1);
+  }
+  const gettingStarted=page.getByTestId('guide-brick-choose-platform');
+  await expect(gettingStarted).not.toHaveAttribute('open','');
+  await gettingStarted.locator('summary').focus();
+  await page.keyboard.press('Enter');
+  await expect(gettingStarted).toHaveAttribute('open','');
+  await expect(gettingStarted.locator('ol li').first()).toBeVisible();
+  await gettingStarted.locator('summary').click();
+  await expect(gettingStarted).not.toHaveAttribute('open','');
+  await page.goto('./#/about');
+  await expect(guide).toBeVisible();
+  await capture(page,'portal-guide');
+});
+
+test('progress is a distinct portal destination and still exports functional business history',async ({page})=>{
+  await openPortalHome(page);
+  await page.getByTestId('portal-nav-odoo').click();
+  await openLesson(page,'quotation');
+  for (const step of referenceActions.quotation) await runAction(page,step);
+  await actionCheck(page);
+  await navigateProgress(page);
+  await expect(page).toHaveURL(/#\/progress$/);
+  await expect(page.getByTestId('portal-progress')).toBeVisible();
+  await expect(page.getByTestId('platform-card-odoo')).toHaveCount(0);
+  await expect(page.locator('.odoo-learning')).toHaveCount(0);
+  await expect(page.getByRole('heading',{name:'Mission history'})).toBeVisible();
+  await expect(page.getByRole('progressbar',{name:'Overall progress'})).toHaveAttribute('value','1');
+  const downloadPromise=page.waitForEvent('download');
+  await page.getByTestId('export-progress').click();
+  const path=await (await downloadPromise).path();
+  expect(path).toBeTruthy();
+  const backup=JSON.parse(await readFile(path!,'utf8'));
+  expect(backup.records.find((r:{lessonId:string})=>r.lessonId==='quotation')).toMatchObject({completed:true,state:{quoteStatus:'sent'}});
+  await capture(page,'portal-progress');
+  await page.getByTestId('portal-nav-home').click();
+  await expect(page.getByTestId('portal-home')).toBeVisible();
+  await page.getByTestId('portal-nav-odoo').click();
+  await expect(page.getByTestId('lesson-quotation')).toBeVisible();
+  await openLesson(page,'quotation');
+  await expect(page.getByText('Mission complete!',{exact:true})).toBeVisible();
+});
+
+test('mobile portal home, guide and Odoo catalog stay within the viewport',async ({page})=>{
+  await page.setViewportSize({width:390,height:844});
+  await openPortalHome(page);
+  const width=()=>page.evaluate(()=>document.documentElement.scrollWidth);
+  expect(await width()).toBeLessThanOrEqual(392);
+  await capture(page,'portal-mobile-home');
+  await page.getByTestId('portal-nav-guide').click();
+  await expect(page.getByTestId('portal-guide')).toBeVisible();
+  expect(await width()).toBeLessThanOrEqual(392);
+  await capture(page,'portal-mobile-guide');
+  await page.getByTestId('portal-nav-home').click();
+  await page.getByTestId('portal-nav-odoo').click();
+  await expect(page.getByTestId('lesson-crm-opportunity')).toBeVisible();
+  expect(await width()).toBeLessThanOrEqual(392);
 });
