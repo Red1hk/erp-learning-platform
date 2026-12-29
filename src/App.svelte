@@ -115,12 +115,19 @@
     const target=document.getElementById(id)
     target?.focus({preventScroll:true});target?.scrollIntoView({block:'start',behavior:'instant'})
   }
+  function displayCriterionValue(value:string,field?:keyof BusinessState){
+    if(language==='en')return value
+    const statuses:Record<string,string>={draft:'brouillon',sent:'envoyé',approval:'en attente d’approbation',approved:'approuvé',confirmed:'confirmé',none:'aucune',posted:'comptabilisé',paid:'payé',new:'nouvelle',qualified:'qualifiée',won:'gagnée'}
+    if(field==='quoteStatus'||field==='purchaseStatus'||field==='invoiceStatus'||field==='crmStage')return statuses[value]??value
+    if(field==='crmQuotationCreated')return value==='true'?'oui':value==='false'?'non':value
+    return value
+  }
   function checkDetails(check:CheckResult){
     const criterion=lesson?.criteria.find(c=>c.id===check.id)
     if(criterion?.field==='history'&&criterion.op==='includes')
       return tr('Expected: recorded action · Actual: ','Attendu : action enregistrée · Réel : ')+(check.passed?tr('Present','Présente'):tr('Not recorded','Non enregistrée'))
-    const actual=check.actual.length>120?tr('See business record','Voir le document métier'):check.actual
-    return tr('Expected: ','Attendu : ')+check.expected+tr(' · Actual: ',' · Réel : ')+actual
+    const actual=check.actual.length>120?tr('See business record','Voir le document métier'):displayCriterionValue(check.actual,criterion?.field)
+    return tr('Expected: ','Attendu : ')+displayCriterionValue(check.expected,criterion?.field)+tr(' · Actual: ',' · Réel : ')+actual
   }
   function lessonState(l:Lesson){ return isComplete(l)?tr("Completed","Terminée"):progress.records.some(r=>r.lessonId===l.id&&r.revision===l.revision)?tr("In progress","En cours"):tr("Not started","Non commencée") }
   function save(){
