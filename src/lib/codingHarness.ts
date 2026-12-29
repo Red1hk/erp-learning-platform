@@ -47,6 +47,8 @@ def run_coding_rule(raw):
     if len(nodes) > 150:
         return error("unsupported", "Use a smaller rule (at most 150 syntax nodes).")
     for node in nodes:
+        if type(node) is ast.FunctionDef and node is not fn:
+            return error("unsupported", "Provide exactly one function; nested functions are unavailable.")
         if type(node) not in allowed:
             return error("unsupported", type(node).__name__ + " is unavailable. Use comparisons, subtraction, boolean logic, local assignments, if/else and return.")
         if isinstance(node, ast.Name) and not re.fullmatch(r"[A-Za-z][A-Za-z0-9_]{0,31}", node.id):
