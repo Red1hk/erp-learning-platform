@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.5.0 — Student learning and coding paths
+
+- Research-led minimalist welcome, one Start learning CTA and visual cyan/ink annotated guide.
+- Large distinct Odoo Functional and Coding paths; student-facing layout and role-specific navigation.
+- Five restricted browser Python workshops with reproduction, rule editing, tests, simulated deployment and before/after record retest.
+- Preserve functional missions and prior progress, bilingual/theme preferences and static-only hosting.
+
 ## 0.4.0 — Learning portal
 
 - Add a dedicated landing page with welcome carousel and stacked product cards, a standalone progress desk and expandable guide.

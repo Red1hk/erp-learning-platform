@@ -1,0 +1,44 @@
+# Student experience redesign: research, vote and implementation choices
+
+The brief is a minimal editorial home (user-provided dark blue/violet angled web-card reference, three ERP/CRM cards, one Start learning action) and short visual tutorials (user-provided W3Schools screenshot with cyan messages and highlighted controls). References are design inspiration: no external images, user screenshot copies, logos or advertising content are shipped. The platform still runs solely on GitHub Pages.
+
+## Independent research vote, before coding
+
+Three independent research passes examined learning psychology, current education interfaces, and novice Odoo programming. Each selected A. The vote is a design decision, not an experiment measuring learning outcomes.
+
+| Candidate | Learning psychology reviewer | Reference/UI reviewer | Programming pedagogy reviewer | Votes |
+|---|---|---|---|---:|
+| A. Minimal editorial welcome, contextual cyan/ink tutorials, two large paths, authentic ERP inside practice | A | A | A | 3 |
+| B. Dense gamified dashboard, badges and rewards on home | Rejected for this brief | Rejected | Rejected | 0 |
+| C. Vendor-heavy workspace for the entire platform | Preserve only within practical record screens | Preserve only within practice | Preserve only within practice | 0 |
+
+## Design-to-evidence traceability
+
+| Decision | Justification and evidence | Verification or limitation |
+|---|---|---|
+| One hero, no repeated platform cards or explanatory sections after it; single Start learning CTA | Mayer's coherence principle: remove material extraneous to the task, reduce competing focal points. User explicitly requested no more homepage information. | Render 3 staggered platform cards; check there is only one primary action and no duplicate below-fold course library. Available vs planned remains explicit. |
+| Indigo/navy editorial hero, cool cyan accents, high-contrast ink | Matches the user's visual reference. Elliot and Maier's review finds color can carry psychological meaning, but effects depend on task and context; this is a hierarchy/contrast choice, not a claim that cyan induces dopamine or enhances learning biologically. | Calculate selected contrast pairs under WCAG; actual color values in CSS. Strong bright cues used sparingly and never solely for outcome meaning. |
+| Separate Functional and Coding cards, separate progress | Self-determination theory (Ryan & Deci): learner autonomy and competence are supported by meaningful choices and achievable paths. Microsoft Learn separates paths/modules/units. | Learner may enter either path, and no functional mission data changes when coding. Keep separate counts and clearly label any backup scope. |
+| Visual annotated guide, one highlighted control plus one short cyan message at a time, topic picker and next/previous | Mayer's signaling, spatial contiguity and segmenting: direct attention to the essential control, place explanation near visual, learner-paced sections. The second user reference specifically annotates buttons. | Every guide topic is navigable and includes a highlight and adjacent instructional text, both languages. Adapt at phone widths instead of overlaying text on tiny images. Schematic is labeled, not fake interactive production software. |
+| Clear bold task, concise steps; correct/incorrect feedback with labels | Hattie & Timperley: a feedback model identifies purpose, current performance, and next steps. A text/shape/icon accompanies color. | Accept success based on actual state/criteria, show expected vs actual, allow hints and retry without penalty. |
+| Code workshops: Reproduce → Reset → Edit → Test → Deploy to simulation → Retest | Margulieux et al. found subgoal-labeled worked examples improved initial assessment performance and reduced failure/withdrawal in their intro programming course, but did not improve mean final exam scores. Leinonen et al.'s randomized study found seeing program output improved novices' learning gains compared to correctness-only feedback. | Make the learner execute actual restricted Python and see an isolated record outcome before/after. Test positive, blocked, boundary and syntax cases. No real ORM or production deployment. |
+| Preserve Odoo navigation, form, status and record terminology inside practice instead of copying enterprise UI into the entire portal | Transfer of learned operational navigation is the explicit product goal. Authentic forms and purposeful reduction of unrelated controls balance fidelity and cognitive load. | The ten functional missions, canonical business rules, 21-criterion final assessment and local progress must remain working. |
+| No leaderboard, artificial XP, regular streaks or compulsory rewards | Motivation research does not warrant manipulative reinforcement here. The brief asks for approachable study and competence, not an engagement metric. Sailer & Homner's meta-analysis finds heterogeneous effects of gamification; this is a deliberate scope choice, not a claim all gamification is bad. | Real completion count reflects tested outcomes; no personal competition or reward tracking. |
+
+### Sources (primary research and official product documentation)
+
+- Richard E. Mayer, [Principles for Reducing Extraneous Processing in Multimedia Learning](https://www.cambridge.org/core/books/abs/cambridge-handbook-of-multimedia-learning/principles-for-reducing-extraneous-processing-in-multimedia-learning/F29A19FCD34C542806F736E0661C05F5), Cambridge University Press (2021).
+- Richard E. Mayer, [Principles for Managing Essential Processing in Multimedia Learning](https://www.cambridge.org/core/books/abs/cambridge-handbook-of-multimedia-learning/principles-for-managing-essential-processing-in-multimedia-learning/A9E77D0172F905AC957689D1771E2888), Cambridge University Press (2021).
+- Richard M. Ryan & Edward L. Deci, [Intrinsic and extrinsic motivation from a self-determination theory perspective](https://doi.org/10.1016/j.cedpsych.2020.101860), Contemporary Educational Psychology (2020).
+- John Hattie & Helen Timperley, [The Power of Feedback](https://doi.org/10.3102/003465430298487), Review of Educational Research (2007).
+- Andrew J. Elliot & Markus A. Maier, [Color Psychology: Effects of Perceiving Color on Psychological Functioning in Humans](https://doi.org/10.1146/annurev-psych-010213-115035), Annual Review of Psychology (2014).
+- Lauren E. Margulieux et al., [Reducing withdrawal and failure rates in introductory programming with subgoal labeled worked examples](https://link.springer.com/article/10.1186/s40594-020-00222-7), International Journal of STEM Education (2020).
+- Juho Leinonen et al., [Seeing Program Output Improves Novice Learning Gains](https://research.aalto.fi/en/publications/seeing-program-output-improves-novice-learning-gains/).
+- Michael Sailer & Lisa Homner, [The Gamification of Learning: a Meta-analysis](https://doi.org/10.1007/s10648-019-09498-w), Educational Psychology Review (2020).
+- [Microsoft Learn organization of paths, modules and units](https://learn.microsoft.com/en-ie/training/support/learn-content-types); [Trailhead contextual tips](https://trailhead.salesforce.com/content/learn/modules/user-training-and-motivation/add-learning-as-users-work); [MDN learning curriculum](https://developer.mozilla.org/en-US/docs/Learn_web_development).
+- [WCAG 2.2](https://www.w3.org/TR/WCAG22/), including 1.4.1 use of color and 1.4.3 minimum contrast; [W3C carousel pattern](https://www.w3.org/WAI/ARIA/apg/patterns/carousel/).
+- [Odoo 20 inheritance](https://www.odoo.com/documentation/20.0/developer/tutorials/getting_started/13_inheritance.html), [constraints](https://www.odoo.com/documentation/20.0/developer/tutorials/server_framework_101/10_constraints.html), [computed fields and onchange](https://www.odoo.com/documentation/20.0/developer/tutorials/server_framework_101/08_compute_onchange.html) and [business flow testing](https://www.odoo.com/documentation/20.0/developer/tutorials/unit_tests.html).
+
+## Color and comprehension limits
+
+Example sRGB contrast computations: #111827 on #67E8F9 = 12.24:1; #082F49 on #CFFAFE = 12.40:1; #111827 on #F7FAFC = 16.92:1; #E5E7EB on #111827 = 14.33:1; white on #0E7490 = 5.36:1. These are sample token pairs, not a blanket accessibility audit. Keyboard, mobile, dark/light and translation tests complement contrast checks. We have not measured dopamine, motivation, retention, or actual student learning in this product. A future learner study could compare task completion time, navigation errors and transfer on new tasks rather than clicks or time-on-site.
