@@ -68,7 +68,7 @@
   const modeChoices = (l:Lesson):{id:Mode,name:string}[] => [
     ...(!isFinalAssessment(l)?[{id:'guided' as const,name:modeName('guided')}]:[]),
     {id:'challenge',name:modeName('challenge')},
-    ...(l.technical?[{id:'technical' as const,name:modeName('technical')}]:[]),
+    ...(l.technical&&mode==='technical'?[{id:'technical' as const,name:modeName('technical')}]:[]),
   ]
   let progress = $state<ProgressData>({version:1,records:[]})
   let lessonId = $state('')
@@ -303,7 +303,7 @@
       <span><strong>Odoo Lab</strong><small>{tr("Practice workspace","Espace pratique")}</small></span>
     </button>
     <div class="topbar-divider"></div>
-    <span class="workspace-title">{page==='coding'||page==='coding-ticket'?tr("Odoo Coding","Programmation Odoo"):page==='odoo'?tr("Odoo learning paths","Parcours Odoo"):tr("Odoo Functional","Odoo fonctionnel")}</span>
+    <span class="workspace-title">{page==='coding'||page==='coding-ticket'||(page==='lesson'&&mode==='technical')?tr("Odoo Coding","Programmation Odoo"):page==='odoo'?tr("Odoo learning paths","Parcours Odoo"):tr("Odoo Functional","Odoo fonctionnel")}</span>
     <div class="topbar-end">
       <button class="secondary portal-return" onclick={()=>navigate('home')} data-testid="nav-portal"><Icon name="home" size={15}/> {tr('Portal','Portail')}</button>
       <label class="preference-select"><span class="sr-only">{tr('Language','Langue')}</span><select aria-label={tr('Language','Langue')} value={language} onchange={e=>setLanguage(e.currentTarget.value as Language)}><option value="en">EN</option><option value="fr">FR</option></select></label>
@@ -315,9 +315,9 @@
       <button class={{active:page==='odoo'}} data-testid="nav-odoo-paths" onclick={()=>navigate('odoo')}><Icon name="layers" size={18}/> {tr("Odoo learning paths","Parcours Odoo")}</button>
       <p class="nav-label">{tr("WORKSPACE","ESPACE DE TRAVAIL")}</p>
       <button class={{active:page==='catalog'||(page==='lesson'&&mode!=='technical')}} onclick={()=>navigate('catalog')}><Icon name="layers" size={18}/> {tr("Functional","Fonctionnel")}</button>
-      <button class={{active:page==='coding'||page==='coding-ticket'}} data-testid="nav-coding" onclick={()=>navigate('coding')}><Icon name="code" size={18}/> {tr("Coding","Programmation")}</button>
+      <button class={{active:page==='coding'||page==='coding-ticket'||(page==='lesson'&&mode==='technical')}} data-testid="nav-coding" onclick={()=>navigate('coding')}><Icon name="code" size={18}/> {tr("Coding","Programmation")}</button>
       <button onclick={()=>navigate('progress')}><Icon name="chart" size={18}/> {tr("My progress","Ma progression")}</button>
-      {#if page==='coding'||page==='coding-ticket'}
+      {#if page==='coding'||page==='coding-ticket'||(page==='lesson'&&mode==='technical')}
       <p class="nav-label tracks-heading">{tr("DEVELOPMENT TICKETS","ATELIERS DE DÉVELOPPEMENT")}</p>
       {#each codingTickets as ticket,i}
         <button class={['lesson-nav',{'active':page==='coding-ticket'&&ticketId===ticket.id}]} onclick={()=>selectCoding(ticket.id)}>
@@ -345,7 +345,7 @@
       <button onclick={()=>navigate('guide')}><Icon name="book" size={18}/> {tr("About & help","Guide et aide")}</button>
     </nav>
     <section class="sidebar-footer">
-      {#if page==='coding'||page==='coding-ticket'}
+      {#if page==='coding'||page==='coding-ticket'||(page==='lesson'&&mode==='technical')}
       <div class="row spread"><span class="muted small">{tr('Coding path','Parcours programmation')}</span><strong class="small">{codingCompleteCount}/{codingTickets.length}</strong></div>
       <progress value={codingCompleteCount} max={Math.max(codingTickets.length,1)} aria-label={tr("Coding progress","Progression en programmation")}></progress>
       {:else}
@@ -407,6 +407,10 @@
               </article>
             {/each}
           </section>
+          <div class="learning-path-note legacy-preview">
+            <Icon name="code" size={22}/><div><strong>{tr('Original Python preview','Aperçu Python original')}</strong><p>{tr('The previous single-rule preview remains available for existing learners, separately from the five new workshops.','Le précédent aperçu à règle unique reste accessible aux anciens apprenants, indépendamment des cinq nouveaux ateliers.')}</p></div>
+            <button class="secondary" data-testid="legacy-python-preview" onclick={()=>selectLesson('discount-approval','technical')}>{tr('Open Python preview','Ouvrir l’aperçu Python')} <Icon name="arrow" size={16}/></button>
+          </div>
         </div>
       {:else if page==='coding-ticket'&&selectedTicket}
         <div class="page-wrap coding-ticket-page">
@@ -445,7 +449,7 @@
                       <div class="list-head"><span>{tr("MISSION","MISSION")}</span><span>{tr("EST. TIME","DURÉE")}</span><span>{tr("STATUS","STATUT")}</span><span></span></div>
                       {#each group.visible as l}
                         <article class={['mission-row',{'final-mission':isFinalAssessment(l)}]}>
-                          <div class="mission-name"><span class="mission-number">{String(lessons.indexOf(l)+1).padStart(2,'0')}</span><div><h3>{displayTitle(l)}</h3><p>{l.module} · {levelName(l.level)}{l.technical?tr(' · Python preview',' · Aperçu Python'):''}</p><p class="mission-prereq">{roleName(l.role)} · {isFinalAssessment(l)?tr('After the previous '+l.prerequisites.length+' missions','Après les '+l.prerequisites.length+' missions précédentes'):l.prerequisites.length?tr('After ','Après ')+l.prerequisites.map(id=>{const prior=lessons.find(x=>x.id===id);return prior?displayTitle(prior):id}).join(', '):tr("No prerequisites","Aucun prérequis")}</p><p class="mission-verification"><Icon name="check" size={12}/>{verificationLabel(l)} · {l.productVersion}</p></div></div>
+                          <div class="mission-name"><span class="mission-number">{String(lessons.indexOf(l)+1).padStart(2,'0')}</span><div><h3>{displayTitle(l)}</h3><p>{l.module} · {levelName(l.level)}</p><p class="mission-prereq">{roleName(l.role)} · {isFinalAssessment(l)?tr('After the previous '+l.prerequisites.length+' missions','Après les '+l.prerequisites.length+' missions précédentes'):l.prerequisites.length?tr('After ','Après ')+l.prerequisites.map(id=>{const prior=lessons.find(x=>x.id===id);return prior?displayTitle(prior):id}).join(', '):tr("No prerequisites","Aucun prérequis")}</p><p class="mission-verification"><Icon name="check" size={12}/>{verificationLabel(l)} · {l.productVersion}</p></div></div>
                           <span class="time"><Icon name="clock" size={14}/> {l.minutes} min</span>
                           <span class={['tag', {'success': isComplete(l), 'working': lessonState(l)===tr("In progress","En cours")}]}>{lessonState(l)}</span>
                           <button class="open-mission" data-testid={'lesson-'+l.id} aria-label={tr('Open mission: ','Ouvrir la mission : ')+l.title} onclick={()=>selectLesson(l.id)}>{isComplete(l)?tr("Review","Revoir"):isFinalAssessment(l)?tr("Take test","Passer le test"):tr("Open","Ouvrir")} <Icon name="arrow" size={16}/></button>
@@ -463,7 +467,7 @@
       {:else if page==='lesson'&&lesson&&record&&business}
         {#if mode==='technical'}
 <div class="page-wrap lesson-page">
-          <div class="breadcrumbs"><button onclick={()=>navigate('catalog')}><Icon name="back" size={16}/> {tr("Learning paths","Parcours pédagogiques")}</button><Icon name="chevron" size={14}/><span>Odoo · {moduleOf(lesson)?.title}</span><Icon name="chevron" size={14}/><span>Mission {lessons.indexOf(lesson)+1}</span></div>
+          <div class="breadcrumbs"><button onclick={()=>navigate('coding')}><Icon name="back" size={16}/> {tr("Coding workshops","Ateliers de programmation")}</button><Icon name="chevron" size={14}/><span>Odoo · {moduleOf(lesson)?.title}</span><Icon name="chevron" size={14}/><span>Mission {lessons.indexOf(lesson)+1}</span></div>
           <div class="lesson-heading">
             <div><div class="row wrap lesson-tags"><span class="tag indigo">{lesson.module}</span><span class="tag">{levelName(lesson.level)}</span><span class="tiny"><Icon name="clock" size={14}/> {lesson.minutes} min</span></div><h1>{lesson.title}</h1><p>{lesson.objective}</p></div>
             <button class="secondary" data-testid="reset" onclick={()=>confirmReset=true}><Icon name="reset" size={16}/> {tr("Reset mission","Réinitialiser la mission")}</button>
