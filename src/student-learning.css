@@ -1,0 +1,392 @@
+/* Learning-only visual system. ERP document controls retain their vendor palette.
+   Tokens signal purpose (teal navigation, cyan instruction, emerald success) rather
+   than relying on color to communicate correctness. Pairs are contrast checked.
+   No animations or rewards compete with the learning task. */
+:root {
+  --study-bg: #f4f7fa;
+  --study-surface: #fff;
+  --study-subtle: #edf2f6;
+  --study-line: #d5e0e8;
+  --study-ink: #172b3e;
+  --study-muted: #485e71;
+  --study-navy: #10253a;
+  --study-action: #0e7490;
+  --study-action-hover: #075985;
+  --study-action-label: #fff;
+  --study-focus: #0e7490;
+  --study-cyan: #67e8f9;
+  --study-cyan-ink: #111827;
+  --study-callout: #cffafe;
+  --study-callout-ink: #082f49;
+  --study-selected: #e1f5f8;
+  --study-selection-label: #115568;
+  --study-success-bg: #e6f4ed;
+  --study-success-label: #116348;
+  --study-warning-bg: #fff4df;
+  --study-warning-label: #855012;
+  --study-completion: #b8ebd5;
+  --study-shadow: 0 3px 14px rgb(16 37 58 / 5%);
+}
+:root[data-theme="dark"] {
+  --study-bg: #101924;
+  --study-surface: #182637;
+  --study-subtle: #223449;
+  --study-line: #3d536a;
+  --study-ink: #f2f7fb;
+  --study-muted: #b6c8d8;
+  --study-navy: #0b1826;
+  --study-action: #67e8f9;
+  --study-action-hover: #a5f3fc;
+  --study-action-label: #111827;
+  --study-focus: #a5f3fc;
+  --study-cyan: #67e8f9;
+  --study-cyan-ink: #111827;
+  --study-callout: #164a5c;
+  --study-callout-ink: #e0fcff;
+  --study-selected: #173e50;
+  --study-selection-label: #a5f3fc;
+  --study-success-bg: #21463b;
+  --study-success-label: #b8ebd5;
+  --study-warning-bg: #473820;
+  --study-warning-label: #ffe3a8;
+  --study-completion: #a8e8cb;
+  --study-shadow: 0 3px 12px rgb(0 0 0 / 15%);
+}
+/* Learning shell and separate course selector. The .odoo-shell remains vendor
+   space; only its explicitly marked .odoo-coach receives learning colors. */
+.app-shell:not(.odoo-shell), .learning-path-shell:not(.odoo-shell) {
+  background: var(--study-bg); color: var(--study-ink);
+  --accent: var(--study-action); --accent-hover: var(--study-action-hover);
+  --text: var(--study-ink); --muted: var(--study-muted); --border: var(--study-line);
+  --soft: var(--study-subtle);
+}
+[data-theme="dark"] .app-shell:not(.odoo-shell) {
+  background: var(--study-bg); color: var(--study-ink);
+  --accent: var(--study-action); --accent-hover: var(--study-action-hover);
+  --text: var(--study-ink); --muted: var(--study-muted); --border: var(--study-line);
+}
+.app-shell:not(.odoo-shell) :is(button,a,input,select,summary):focus-visible,
+.odoo-coach :is(button,a,input,select,summary):focus-visible {
+  outline: 2px solid var(--study-focus); outline-offset: 3px;
+}
+.app-shell:not(.odoo-shell) :is(.topbar,.sidebar) {
+  background: var(--study-surface); border-color: var(--study-line); color: var(--study-ink);
+}
+.app-shell:not(.odoo-shell) .topbar {box-shadow: 0 1px 2px rgb(16 37 58 / 4%)}
+.app-shell:not(.odoo-shell) .brand-mark {
+  background: var(--study-navy); color: var(--study-cyan); border-radius: 10px;
+}
+.app-shell:not(.odoo-shell) :is(.workspace-title,.local-indicator,.sidebar-module-title,.sidebar-module-count,.nav-label,.icon-btn) {
+  color: var(--study-muted);
+}
+.app-shell:not(.odoo-shell) .sidebar {
+  padding-top: 20px; padding-bottom: 18px;
+  scrollbar-color: var(--study-line) transparent;
+}
+.app-shell:not(.odoo-shell) .sidebar nav { gap: 5px; }
+.app-shell:not(.odoo-shell) .nav-label {
+  font-size: 10.5px; letter-spacing: .085em; margin-top: 14px;
+}
+.app-shell:not(.odoo-shell) .sidebar nav button {
+  color: var(--study-muted); border-radius: 8px; min-height: 40px;
+  transition: background-color 120ms, color 120ms;
+}
+.app-shell:not(.odoo-shell) .sidebar nav button:hover {
+  background: var(--study-subtle); color: var(--study-ink);
+}
+.app-shell:not(.odoo-shell) .sidebar nav button.active,
+[data-theme="dark"] .app-shell:not(.odoo-shell) .sidebar nav button.active {
+  background: var(--study-selected); color: var(--study-selection-label);
+  box-shadow: inset 3px 0 var(--study-action); font-weight: 700;
+}
+.app-shell:not(.odoo-shell) .sidebar nav button.active svg {color: currentColor}
+.app-shell:not(.odoo-shell) .sidebar-module {
+  border-top: 1px solid var(--study-line); padding-top: 5px; margin-bottom: 4px;
+}
+.app-shell:not(.odoo-shell) .sidebar-module-title {
+  font-size: 12px; font-weight: 700; padding-top: 10px;
+}
+.app-shell:not(.odoo-shell) .sidebar-module .lesson-nav { margin-left: 0; padding-left: 10px; }
+.app-shell:not(.odoo-shell) .sidebar nav .lesson-nav .nav-number:not(.done) {
+  color: var(--study-muted); background: var(--study-subtle); border-color: var(--study-line);
+  border-radius: 6px;
+}
+.app-shell:not(.odoo-shell) .sidebar nav .nav-number.done,
+[data-theme="dark"] .app-shell:not(.odoo-shell) .sidebar nav .nav-number.done {
+  color: var(--study-success-label); background: var(--study-success-bg);
+  border-color: var(--study-success-label);
+}
+.app-shell:not(.odoo-shell) .sidebar-footer {
+  padding: 15px 6px 0; background: var(--study-surface); border-color: var(--study-line);
+}
+.app-shell:not(.odoo-shell) .sidebar-footer progress {margin-top: 9px}
+.app-shell:not(.odoo-shell) :is(.sidebar progress,.course-overview progress,.learning-path-card progress)::-webkit-progress-value {
+  background: var(--study-action);
+}
+.app-shell:not(.odoo-shell) :is(.sidebar progress,.course-overview progress,.learning-path-card progress)::-moz-progress-bar {
+  background: var(--study-action);
+}
+.app-shell:not(.odoo-shell) progress::-webkit-progress-bar {background:var(--study-subtle)}
+.app-shell:not(.odoo-shell) progress {background:var(--study-subtle)}
+.app-shell:not(.odoo-shell) .primary,
+[data-theme="dark"] .app-shell:not(.odoo-shell) :is(.primary,.course-continue .primary) {
+  background: var(--study-action); border-color: var(--study-action); color: var(--study-action-label);
+  min-height: 42px; border-radius: 8px; font-weight: 700;
+}
+.app-shell:not(.odoo-shell) .primary:hover:not(:disabled) {
+  background: var(--study-action-hover); border-color: var(--study-action-hover);
+  color:var(--study-action-label);
+}
+.app-shell:not(.odoo-shell) .secondary,
+[data-theme="dark"] .app-shell:not(.odoo-shell) .secondary {
+  background: var(--study-surface); color: var(--study-ink); border-color:var(--study-line);
+  border-radius: 8px; min-height: 40px;
+}
+.app-shell:not(.odoo-shell) .secondary:hover:not(:disabled) {background:var(--study-subtle);border-color:var(--study-focus)}
+.app-shell:not(.odoo-shell) :is(.eyebrow,.course-label) {color:var(--study-action);letter-spacing:.08em;font-weight:700}
+.app-shell:not(.odoo-shell) .page-wrap {padding-bottom:36px;max-width:1250px}
+.app-shell:not(.odoo-shell) .page-title h1 {
+  font-size: clamp(26px, 2.5vw, 36px); font-weight: 750; line-height: 1.15; letter-spacing:-.035em;
+}
+.app-shell:not(.odoo-shell) .page-title p {color:var(--study-muted);font-size:15px;max-width:62ch;line-height:1.65}
+.app-shell:not(.odoo-shell) .page-footer {color:var(--study-muted)}
+/* Choose a path by its role and actual work, not a score or synthetic reward. */
+.learning-path-selector {
+  display:grid; grid-template-columns:repeat(2, minmax(0,1fr)); gap:24px;
+  margin:24px 0 36px;
+}
+.learning-path-card {
+  min-width:0; display:flex; flex-direction:column; align-items:flex-start; gap:14px;
+  min-height:300px; padding:clamp(20px,2.7vw,34px); border:1px solid var(--study-line);
+  border-radius:18px; color:var(--study-ink); background:var(--study-surface);
+  box-shadow:var(--study-shadow); position:relative;
+}
+button.learning-path-card {width:100%;text-align:left;cursor:pointer}
+button.learning-path-card:hover,.learning-path-card:has(button:focus-visible) {border-color:var(--study-focus)}
+.learning-path-card[data-path="functional"],.learning-path-card.functional {
+  border-top:4px solid #087e83;
+}
+.learning-path-card[data-path="coding"],.learning-path-card.coding {
+  background:var(--study-navy); color:#f2f7fb; border:1px solid #33536c; border-top:4px solid var(--study-cyan);
+  --study-muted:#b6c8d8;
+}
+.learning-path-card .path-icon {
+  display:grid; place-items:center; width:52px;height:52px; flex:none;
+  border-radius:13px;background:var(--study-selected);color:var(--study-selection-label);
+}
+.learning-path-card[data-path="coding"] .path-icon,.learning-path-card.coding .path-icon {
+  background:var(--study-cyan);color:var(--study-cyan-ink);
+}
+.learning-path-card .path-kicker {color:var(--study-muted);font-size:11px;font-weight:700;letter-spacing:.07em;text-transform:uppercase}
+.learning-path-card :is(h2,h3) {font-size:clamp(24px,2.4vw,32px);line-height:1.18;letter-spacing:-.02em;color:inherit}
+.learning-path-card p {color:var(--study-muted);max-width:46ch;font-size:15px;line-height:1.65}
+.learning-path-card .path-meta {display:flex;align-items:center;flex-wrap:wrap;gap:7px 14px;font-size:12px;color:var(--study-muted);font-weight:600}
+.learning-path-card .path-meta svg {color:currentColor}
+.learning-path-card :is(.primary,.path-action) {margin-top:auto;align-self:stretch;justify-content:space-between;padding:12px 14px}
+.app-shell:not(.odoo-shell) .learning-path-card[data-path="coding"] .primary,
+.learning-path-card[data-path="coding"] :is(.primary,.path-action),
+.learning-path-card.coding :is(.primary,.path-action) {
+  color:var(--study-cyan-ink);background:var(--study-cyan);border-color:var(--study-cyan);
+}
+.learning-path-card[data-path="coding"] :is(.primary,.path-action):hover,
+.learning-path-card.coding :is(.primary,.path-action):hover {background:#a5f3fc;border-color:#a5f3fc;color:var(--study-cyan-ink)}
+/* Functional curriculum keeps familiar modules, but creates calm, readable cards
+   with a single stable action in every row. Odoo module icons preserve context. */
+.app-shell:not(.odoo-shell) .course-overview,
+[data-theme="dark"] .app-shell:not(.odoo-shell) .course-overview {
+  background:var(--study-surface); border:1px solid var(--study-line); border-radius:16px;
+  padding:22px;box-shadow:var(--study-shadow);margin-bottom:32px;
+}
+.app-shell:not(.odoo-shell) .course-heading h2 {color:var(--study-ink);font-size:24px;letter-spacing:-.025em;font-weight:730}
+.app-shell:not(.odoo-shell) .course-odoo-icon {width:48px;height:48px;background:#714b67;color:#fff;border-radius:12px}
+.app-shell:not(.odoo-shell) :is(.course-intro p,.course-meta) {color:var(--study-muted);font-size:13px;line-height:1.6}
+.app-shell:not(.odoo-shell) .course-continue {background:transparent;color:var(--study-muted);border-color:var(--study-line);padding-inline-start:20px}
+.app-shell:not(.odoo-shell) .course-continue strong {color:var(--study-ink)}
+.app-shell:not(.odoo-shell) .section-heading h2 {font-size:22px;font-weight:730;color:var(--study-ink)}
+.app-shell:not(.odoo-shell) .catalog-toolbar {margin:0 0 16px}
+.app-shell:not(.odoo-shell) .search-field {background:var(--study-surface);border-color:var(--study-line);border-radius:10px;padding:0 12px;min-height:42px;color:var(--study-muted);width:min(100%,330px)}
+.app-shell:not(.odoo-shell) .search-field input {width:100%;font-size:14px;color:var(--study-ink)}
+.app-shell:not(.odoo-shell) .search-field input::placeholder {color:var(--study-muted);opacity:1}
+.app-shell:not(.odoo-shell) .search-field:focus-within {outline-color:var(--study-focus)}
+.app-shell:not(.odoo-shell) .module-curriculum {gap:20px}
+.app-shell:not(.odoo-shell) .module-section {
+  border-color:var(--study-line); background:var(--study-surface);border-radius:14px;
+  box-shadow:var(--study-shadow);
+}
+.app-shell:not(.odoo-shell) .module-heading,
+[data-theme="dark"] .app-shell:not(.odoo-shell) .module-heading {
+  background:var(--study-subtle); border-color:var(--study-line);padding:16px 18px;
+}
+.app-shell:not(.odoo-shell) .course-module-icon {border-radius:11px;flex:none}
+.app-shell:not(.odoo-shell) .module-heading h3 {color:var(--study-ink);font-weight:720;font-size:18px}
+.app-shell:not(.odoo-shell) .module-heading p {color:var(--study-muted);font-size:13px;line-height:1.45}
+.app-shell:not(.odoo-shell) .module-completion {color:var(--study-muted)}
+.app-shell:not(.odoo-shell) .module-completion strong {font-size:16px;color:var(--study-ink)}
+.app-shell:not(.odoo-shell) .module-section :is(.mission-list,.list-head,.mission-row) {background:var(--study-surface);border-color:var(--study-line)}
+.app-shell:not(.odoo-shell) .module-section .list-head {color:var(--study-muted);letter-spacing:.055em;padding-top:12px;padding-bottom:10px}
+.app-shell:not(.odoo-shell) .module-section .mission-row {padding-top:15px;padding-bottom:15px;min-height:76px}
+.app-shell:not(.odoo-shell) .module-section .mission-row:hover {background:var(--study-subtle)}
+.app-shell:not(.odoo-shell) .module-section .mission-number {
+  color:var(--study-selection-label);background:var(--study-selected);border-color:var(--study-line);border-radius:10px;
+}
+.app-shell:not(.odoo-shell) .mission-name h3 {font-size:15px;line-height:1.35;color:var(--study-ink);font-weight:680}
+.app-shell:not(.odoo-shell) .mission-name p,.app-shell:not(.odoo-shell) .mission-name .mission-prereq {color:var(--study-muted)}
+.app-shell:not(.odoo-shell) .mission-name .mission-verification {color:var(--study-success-label)}
+.app-shell:not(.odoo-shell) .module-section .open-mission {
+  color:var(--study-selection-label);background:var(--study-selected);border-color:var(--study-line);
+  min-height:38px;padding-inline:12px;justify-content:center;border-radius:8px;
+}
+.app-shell:not(.odoo-shell) .module-section .open-mission:hover {background:var(--study-callout);border-color:var(--study-focus);color:var(--study-callout-ink)}
+.app-shell:not(.odoo-shell) .module-section .tag {color:var(--study-muted);background:var(--study-subtle);border-color:var(--study-line);border-radius:6px}
+.app-shell:not(.odoo-shell) .module-section .tag.success {color:var(--study-success-label);background:var(--study-success-bg);border-color:var(--study-success-label)}
+.app-shell:not(.odoo-shell) .module-section .tag.working {color:var(--study-warning-label);background:var(--study-warning-bg);border-color:var(--study-warning-label)}
+.app-shell:not(.odoo-shell) .assessment-section {border-color:var(--study-action)}
+.app-shell:not(.odoo-shell) .assessment-section .module-heading {background:var(--study-selected)}
+.app-shell:not(.odoo-shell) .assessment-label {background:var(--study-cyan);color:var(--study-cyan-ink);border-radius:4px;letter-spacing:.04em}
+.app-shell:not(.odoo-shell) .final-mission {border-left:3px solid var(--study-action)}
+.app-shell:not(.odoo-shell) .final-mission .open-mission {
+  background:var(--study-action);border-color:var(--study-action);color:var(--study-action-label);
+}
+.app-shell:not(.odoo-shell) .final-mission .open-mission:hover {background:var(--study-action-hover);border-color:var(--study-action-hover);color:var(--study-action-label)}
+/* Coding catalog: a small set of equal-height, clearly bounded issue cards. */
+.coding-catalog {min-width:0;color:var(--study-ink)}
+.coding-ticket-grid {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;margin-top:20px}
+.coding-ticket-card {
+  display:flex;flex-direction:column;align-items:flex-start;gap:12px;
+  padding:20px;min-width:0;min-height:220px;background:var(--study-surface);
+  border:1px solid var(--study-line);border-radius:14px;box-shadow:var(--study-shadow);
+  color:var(--study-ink);
+}
+button.coding-ticket-card {text-align:left;width:100%}
+button.coding-ticket-card:hover,.coding-ticket-card:has(button:focus-visible) {border-color:var(--study-focus)}
+.coding-ticket-card[data-completed="true"] {border-left:4px solid var(--study-success-label)}
+.coding-ticket-card .ticket-module {
+  background:var(--study-selected); color:var(--study-selection-label); padding:5px 9px;
+  font-size:12px;line-height:1.2;font-weight:700;border-radius:6px;
+}
+.coding-ticket-card :is(h2,h3) {font-size:20px;line-height:1.28;letter-spacing:-.02em;font-weight:720;overflow-wrap:anywhere}
+.coding-ticket-card :is(p,.ticket-description) {font-size:14px;line-height:1.6;color:var(--study-muted);overflow-wrap:anywhere}
+.coding-ticket-card .ticket-meta {display:flex;gap:8px 12px;align-items:center;flex-wrap:wrap;font-size:12px;font-weight:550;color:var(--study-muted)}
+.coding-ticket-card :is(.primary,.ticket-action) {margin-top:auto;align-self:stretch;justify-content:space-between;padding-inline:12px}
+.coding-ticket-card .tag.success {color:var(--study-success-label);background:var(--study-success-bg);border-color:var(--study-success-label)}
+/* Only the learner coach changes around actual vendor form. Highlight the
+   problem and numbered steps, allow optional hints, and keep result text next
+   to its check mark. This is not a claim about dopamine or motivation. */
+.odoo-coach,
+[data-theme="dark"] .odoo-coach {
+  background:var(--study-surface);color:var(--study-ink);border-color:var(--study-line);
+  --accent:var(--study-action);--accent-hover:var(--study-action-hover);
+  --muted:var(--study-muted);--border:var(--study-line);--text:var(--study-ink);
+  scrollbar-color:var(--study-line) transparent;
+}
+.odoo-coach .coach-heading,
+[data-theme="dark"] .odoo-coach .coach-heading {
+  background:var(--study-navy);border:0;padding:17px 16px 15px;color:#f2f7fb;
+}
+.odoo-coach .coach-eyebrow,
+[data-theme="dark"] .odoo-coach .coach-eyebrow {
+  color:var(--study-cyan);font-size:11px;font-weight:700;letter-spacing:.065em;
+}
+.odoo-coach .coach-heading h1,
+[data-theme="dark"] .odoo-coach .coach-heading h1 {
+  color:#f2f7fb;font-size:19px;line-height:1.32;font-weight:720;margin:8px 0 12px;
+}
+.odoo-coach .coach-heading .icon-btn,
+[data-theme="dark"] .odoo-coach .coach-heading .icon-btn {color:#e0fcff;border-color:#46647a;border-radius:6px;min-height:30px;min-width:30px}
+.odoo-coach .coach-heading .icon-btn:hover {background:#244257}
+.odoo-coach .coach-modes {gap:6px}
+.odoo-coach .coach-modes button,
+[data-theme="dark"] .odoo-coach .coach-modes button {
+  background:#233f52;border-color:#46647a;color:#e0fcff;min-height:34px;padding:5px 9px;border-radius:6px;
+}
+.odoo-coach .coach-modes button.active,
+[data-theme="dark"] .odoo-coach .coach-modes button.active {
+  background:var(--study-cyan);border-color:var(--study-cyan);color:var(--study-cyan-ink);font-weight:720;
+}
+.odoo-coach .coach-heading :is(button,a):focus-visible {outline-color:var(--study-cyan)}
+.odoo-coach>.task-card,
+[data-theme="dark"] .odoo-coach>.task-card {
+  background:var(--study-surface);color:var(--study-ink);border-color:var(--study-line);padding:18px 16px;
+}
+.odoo-coach .task-card h2,
+[data-theme="dark"] .odoo-coach .task-card h2 {color:var(--study-ink);font-weight:720;font-size:16px;line-height:1.3}
+.odoo-coach .task-card h2 svg {color:var(--study-action)}
+.odoo-coach .mission-statement blockquote,
+[data-theme="dark"] .odoo-coach .mission-statement blockquote {
+  color:var(--study-cyan-ink);background:var(--study-cyan);border:0;border-left:4px solid #0e7490;
+  border-radius:8px;padding:12px 13px;margin:12px 0;font-size:14px;line-height:1.57;
+}
+.odoo-coach .mission-statement blockquote strong {font-weight:680}
+.odoo-coach .task-card :is(p,.mission-context,.mission-role,.criteria-note,.checklist small,.hints-list,.resources ul,.resources dl,.tiny,.muted,.coach-meta),
+[data-theme="dark"] .odoo-coach .task-card :is(p,.mission-context,.mission-role,.criteria-note,.checklist small,.hints-list,.resources ul,.resources dl,.tiny,.muted,.coach-meta) {
+  color:var(--study-muted);font-size:12.5px;line-height:1.5;
+}
+.odoo-coach .mission-role strong,
+[data-theme="dark"] .odoo-coach .mission-role strong {color:var(--study-ink)}
+.odoo-coach .mission-statement:focus-visible,
+.odoo-coach #criteria-panel:focus-visible {outline-color:var(--study-focus)}
+.odoo-coach .guided-steps ol {gap:11px;margin-top:14px}
+.odoo-coach .guided-steps li,
+[data-theme="dark"] .odoo-coach .guided-steps li {color:var(--study-ink);font-size:13px;line-height:1.5;gap:10px;}
+.odoo-coach .guided-steps li span {font-weight:550}
+.odoo-coach .guided-steps li::before,
+[data-theme="dark"] .odoo-coach .guided-steps li::before {
+  color:var(--study-cyan-ink);background:var(--study-cyan);border:0;width:24px;height:24px;
+  border-radius:7px;font-size:12px;font-weight:720;
+}
+.odoo-coach .tag.indigo,
+[data-theme="dark"] .odoo-coach .tag.indigo {background:var(--study-selected);border-color:var(--study-line);color:var(--study-selection-label)}
+.odoo-coach progress,
+.odoo-coach progress::-webkit-progress-bar {background:var(--study-subtle)}
+.odoo-coach progress::-webkit-progress-value {background:var(--study-action)}
+.odoo-coach progress::-moz-progress-bar {background:var(--study-action)}
+.odoo-coach .checklist strong,
+[data-theme="dark"] .odoo-coach .checklist strong {color:var(--study-ink);font-size:13px;font-weight:680}
+.odoo-coach .check-indicator,
+[data-theme="dark"] .odoo-coach .check-indicator {background:var(--study-subtle);border-color:var(--study-line);color:var(--study-muted)}
+.odoo-coach .check-indicator.passed,
+[data-theme="dark"] .odoo-coach .check-indicator.passed {background:var(--study-success-bg);border-color:var(--study-success-label);color:var(--study-success-label)}
+.odoo-coach .completion,
+[data-theme="dark"] .odoo-coach .completion {background:var(--study-success-bg);color:var(--study-success-label);border-color:var(--study-success-label);border-radius:10px}
+.odoo-coach .task-card .completion p,
+[data-theme="dark"] .odoo-coach .task-card .completion p {color:var(--study-success-label)}
+.odoo-coach .task-card .primary,
+[data-theme="dark"] .odoo-coach .task-card .primary {
+  background:var(--study-action);color:var(--study-action-label);border-color:var(--study-action);
+  min-height:42px;border-radius:8px;font-weight:700;
+}
+.odoo-coach .task-card .primary:hover:not(:disabled) {background:var(--study-action-hover);border-color:var(--study-action-hover);color:var(--study-action-label)}
+.odoo-coach .task-card .secondary,
+[data-theme="dark"] .odoo-coach .task-card .secondary {background:var(--study-surface);color:var(--study-ink);border-color:var(--study-line);border-radius:8px;min-height:39px}
+.odoo-coach .task-card .secondary:hover:not(:disabled) {background:var(--study-subtle);border-color:var(--study-focus)}
+.odoo-coach .resources summary,
+[data-theme="dark"] .odoo-coach .resources summary {color:var(--study-ink);font-weight:650}
+.odoo-coach :is(.criterion-group,.coach-reset,.resources details+details),
+[data-theme="dark"] .odoo-coach :is(.criterion-group,.coach-reset,.resources details+details) {border-color:var(--study-line)}
+.odoo-coach .criterion-group h3,
+[data-theme="dark"] .odoo-coach .criterion-group h3 {color:var(--study-action);font-size:13px}
+@media(max-width:980px) {
+  .learning-path-selector,.coding-ticket-grid {gap:15px}
+  .learning-path-card {min-height:260px;padding:22px}
+  .app-shell:not(.odoo-shell) .module-section :is(.mission-row,.list-head) {gap:8px}
+}
+@media(max-width:740px) {
+  .learning-path-selector,.coding-ticket-grid {grid-template-columns:minmax(0,1fr);gap:14px;margin:18px 0 26px}
+  .learning-path-card {min-height:0;padding:21px;gap:12px;border-radius:14px}
+  .learning-path-card p {font-size:14px}
+  .learning-path-card :is(.primary,.path-action) {margin-top:8px}
+  .coding-ticket-card {min-height:0;padding:17px}
+  .app-shell:not(.odoo-shell) .course-overview {padding:16px;gap:16px}
+  .app-shell:not(.odoo-shell) .course-heading h2 {font-size:21px}
+  .app-shell:not(.odoo-shell) .course-continue {padding:15px 0 0;border-color:var(--study-line)}
+  .app-shell:not(.odoo-shell) .module-heading {padding:13px 12px}
+  .app-shell:not(.odoo-shell) .module-heading h3 {font-size:17px}
+  .app-shell:not(.odoo-shell) .module-heading p {font-size:12px}
+  .app-shell:not(.odoo-shell) .module-section .mission-row {padding:13px 12px;}
+  .app-shell:not(.odoo-shell) .module-section .open-mission {min-height:41px}
+  .app-shell:not(.odoo-shell) .page-wrap{padding-bottom:25px}
+  .app-shell:not(.odoo-shell) .topbar .secondary{min-height:34px}
+  .app-shell:not(.odoo-shell) .topbar-end{gap:5px}
+  .odoo-coach>.task-card {padding:17px 15px}
+}
+@media(prefers-reduced-motion:reduce) { .app-shell:not(.odoo-shell) .sidebar nav button {transition:none} }
