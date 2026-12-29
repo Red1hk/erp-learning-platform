@@ -525,6 +525,8 @@ test('quotation edits require saving or explicit discard; cancel email leaves dr
 });
 
 test('module sections organize the curriculum and a bold business request precedes numbered guidance',async ({page})=>{
+  await page.setViewportSize({width:1440,height:1000});
+  await capture(page,'module-catalog');
   const sections = ['crm','sales','purchase','inventory','accounting','capstone'];
   for(const section of sections){
     await expect(page.getByTestId('module-section-'+section)).toBeVisible();
@@ -638,7 +640,9 @@ test('Purchase RFQ authoring, email, order confirmation and receipt document wor
 
 test('final full ERP assessment uses CRM, Sales, Inventory, Purchase, receipts and Accounting with strict guards',async ({page})=>{
   test.setTimeout(90000);
+  await page.setViewportSize({width:1440,height:1000});
   await openLesson(page,'full-erp-capstone');
+  await capture(page,'capstone-start');
   await expect(page.getByTestId('guided-steps')).not.toBeVisible();
   // The default capstone is independent, not a guided exercise.
   await expect(page.getByRole('button',{name:'Independent challenge',exact:true})).toHaveAttribute('aria-pressed','true');
