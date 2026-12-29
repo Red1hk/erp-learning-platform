@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { untrack } from 'svelte'
+  import { untrack, tick } from 'svelte'
   import type { Snippet } from 'svelte'
   import type { Action, BusinessState, Lesson, Role } from '../lib/contracts'
   import { quoteTotal, purchaseTotal as procurementTotal } from '../lib/simulation'
@@ -27,6 +27,7 @@
   let receiptId = $derived('WH/IN/'+seq())
   let invoiceId = $derived('INV/2026/'+seq())
   let purchaseId = $derived('P'+seq())
+  let pipelineEl = $state<HTMLDivElement>()
   const initialModule = untrack(()=>business.role==='buyer'?'purchase':business.role==='warehouse'?'inventory':business.role==='accountant'?'accounting':business.crmStage!==undefined&&!business.crmQuotationCreated?'crm':'sales') as Module
   let module = $state<Module>(initialModule)
   let screen = $state<Screen>(initialModule==='crm'?'pipeline':initialModule==='purchase'?'rfqs':initialModule==='inventory'?'overview':initialModule==='accounting'?'invoices':'quotations')
@@ -59,6 +60,19 @@
   let purchaseDraftTotal = $derived(purchaseQuantityDraft!==undefined&&purchasePriceDraft!==undefined&&Number.isSafeInteger(purchaseQuantityDraft)&&purchaseQuantityDraft>0&&Number.isFinite(purchasePriceDraft)&&purchasePriceDraft>=0?procurementTotal({...business,purchaseQuantity:purchaseQuantityDraft,purchaseUnitPrice:purchasePriceDraft}):null)
   let purchaseEditable = $derived(lesson.actions.includes('editPurchase')&&business.purchaseStatus!==undefined&&business.purchaseStatus!=='confirmed')
   let purchaseDirty = $derived(supplierDraft!==business.purchaseSupplier||purchaseQuantityDraft!==business.purchaseQuantity||purchasePriceDraft!==business.purchaseUnitPrice)
+  // Odoo-style mobile Kanban stays horizontally scrollable. When the board
+  // opens, focus its actual occupied stage rather than hiding a won record.
+  $effect(()=>{
+    const stage=business.crmStage
+    const board=pipelineEl
+    if(screen==='pipeline'&&stage&&board){
+      void tick().then(()=>{
+        if(board.scrollWidth<=board.clientWidth)return
+        const column=board.querySelector<HTMLElement>('[data-testid="crm-column-'+stage+'"]')
+        if(column)board.scrollLeft=column.offsetLeft-board.offsetLeft
+      })
+    }
+  })
   let crmStageLabel = $derived(crmStages.find(x=>x.id===business.crmStage)?.label??'')
   let opportunityMatches = $derived(business.crmStage!==undefined&&[opportunityName,crmStageLabel,business.customer,business.product].some(x=>x.toLowerCase().includes(filter.toLowerCase().trim())))
   let remaining = $derived(Math.max(0,business.quantity-business.delivered))
@@ -263,7 +277,7 @@
         </div>
         {@render alert()}
         {#if business.crmStage===undefined}<div class="erp-list-note">No CRM opportunity is attached to this scenario.</div>{/if}
-        <div class="crm-pipeline" data-testid="crm-pipeline" aria-label="Opportunity pipeline">
+        <div class="crm-pipeline" bind:this={pipelineEl} data-testid="crm-pipeline" aria-label="Opportunity pipeline">
           {#each crmStages as stage}
             <section aria-label={stage.label} data-testid={'crm-column-'+stage.id}>
               <header><div><h3>{stage.label}</h3><span>{opportunityMatches&&business.crmStage===stage.id?1:0}</span></div><div class="crm-stage-meter"><span class={{filled:opportunityMatches&&business.crmStage===stage.id}}></span></div></header>
