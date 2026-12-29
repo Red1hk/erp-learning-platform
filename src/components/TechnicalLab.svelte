@@ -139,7 +139,7 @@
         {:else if report?.kind === 'results'}
           <p class={{'status-pass':allPassed,'status-fail':!allPassed}}>{allPassed ? tr('All 6 tests passed.') : language==='fr' ? `${passCount} tests sur 6 réussis. Comparez les valeurs attendues et obtenues, puis réessayez.` : `${passCount} of 6 tests passed. Review the expected and actual values, then try again.`}</p>
         {:else if report}
-          <p class="status-fail"><strong>{tr(errorTitles[report.kind])}:</strong> {report.message}</p>
+          <p class="status-fail"><strong>{tr(errorTitles[report.kind])}:</strong> {tr(report.message)}</p>
         {:else if !active}
           <p>{tr("Run the tests to see your results. All six must pass.")}</p>
         {/if}
@@ -174,7 +174,7 @@
         {:else if previewResult}
           <p class={{'status-pass':previewResult.passed,'status-fail':!previewResult.passed}}>{tr(previewResult.passed ? 'Your rule matches the company policy.' : previewResult.actual==='True' || previewResult.actual==='False' ? 'Your rule changes the intended business outcome. Review the conditions.' : 'Your rule did not produce a valid decision.')}</p>
         {:else if previewReport && previewReport.kind !== 'results'}
-          <p class="status-fail"><strong>{tr(errorTitles[previewReport.kind])}:</strong> {previewReport.message}</p>
+          <p class="status-fail"><strong>{tr(errorTitles[previewReport.kind])}:</strong> {tr(previewReport.message)}</p>
         {/if}
         <p>{tr(previewCase.role==='manager' ? 'A manager is exempt from further approval, whatever the discount.' : previewCase.expected ? 'The salesperson exceeds the configured threshold; approval is required before confirming.' : 'The salesperson is at or below the threshold; this rule permits confirmation.')}</p>
         <p class="lab-note">{tr("Preview only: no quotation, stock, invoice or progress record is modified.")}</p>

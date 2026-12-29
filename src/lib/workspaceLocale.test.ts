@@ -10,7 +10,7 @@ describe('Odoo workspace vocabulary', () => {
   it('localizes workflow statuses, actions and roles independently from persisted codes', () => {
     expect(workspaceText('fr', 'Draft quotation')).toBe('Devis brouillon')
     expect(workspaceText('fr', 'RFQ Sent')).toBe('Demande de prix envoyée')
-    expect(workspaceText('fr', 'Sales manager')).toBe('Responsable commercial')
+    expect(workspaceText('fr', 'Sales manager')).toBe('Responsable des ventes')
     expect(workspaceText('fr', 'Ready')).toBe('Prêt')
     expect(workspaceText('fr', 'Register Payment')).toBe('Enregistrer un paiement')
   })
