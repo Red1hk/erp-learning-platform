@@ -7,6 +7,27 @@ const source = (title: string, path: string, note: string) => ({
   note,
 })
 
+const crmDoc = source(
+  'Odoo 20 — CRM overview',
+  'applications/sales/crm.html',
+  'Track opportunities through the pipeline; the lab supplies one pre-created opportunity.',
+)
+const crmQuotationDoc = {
+  title: 'Odoo 20.1 — Create and send quotations (supplementary SaaS documentation)',
+  url: 'https://www.odoo.com/documentation/saas-20.1/applications/sales/crm/acquire_leads/send_quotes.html',
+  note: 'Create a linked quotation from an opportunity and record Won/Lost. Qualification stages and the lab’s confirmation prerequisite are simplified.',
+}
+const purchaseDoc = source(
+  'Odoo 20 — Requests for quotation',
+  'applications/inventory_and_mrp/purchase/manage_deals/rfq.html',
+  'Vendor, product lines, RFQ Sent, Confirm Order and linked receipt. The lab uses one vendor order and no vendor bill.',
+)
+const purchaseReceiptDoc = source(
+  'Odoo 20 — Replenish on order',
+  'applications/inventory_and_mrp/inventory/warehouses_storage/replenishment/mto.html',
+  'Connect confirmed supplier orders to stock receipts and customer fulfillment; the lab requires a manual RFQ, not automatic MTO.',
+)
+
 const quotationDoc = source(
   'Odoo 20 — Create quotations',
   'applications/sales/sales/sales_quotations/create_quotations.html',
@@ -50,7 +71,7 @@ const backorderDoc = source(
 const replenishmentDoc = source(
   'Odoo 20 — Replenishment',
   'applications/inventory_and_mrp/inventory/warehouses_storage/replenishment.html',
-  'Actual routes can generate purchase or manufacturing orders; the lab simulates a physical receipt without modeling procurement documents.',
+  'Actual routes can generate purchase or manufacturing orders; legacy Inventory missions assume authorized receipts; the full capstone instead uses a confirmed PO.',
 )
 const invoiceDoc = source(
   'Odoo 20 — Invoicing policies',
@@ -130,6 +151,8 @@ const commonAssumptions = [
 ]
 const pricingAssumption = 'The 10% discount threshold, role gate and approval statuses are Atlas Seating’s fictional customization, not standard Odoo behavior. A manager confirming a sent quotation directly may authorize a higher discount; a salesperson’s pending request must be explicitly approved.'
 const stockAssumption = 'Manual reservation and one-step stock moves are configured. On-hand includes reserved units; reserving does not move physical goods.'
+const crmAssumption = 'The lab preloads one opportunity, uses New → Qualified → Won, and requires a linked quotation before commercial actions and confirmed sale before Won. Teams can configure different stages in real Odoo.'
+const purchaseAssumption = 'The buyer sends and confirms one pre-created RFQ at the agreed vendor cost. A confirmed PO is required before warehouse receipts in the full capstone. Vendor billing, purchase approval tiers, taxes and automated replenishment are excluded.'
 const paymentAssumption = 'To focus on complete delivered-quantity invoicing, one invoice is posted after full delivery and settlement is simplified; real Odoo may invoice partial deliveries or require bank reconciliation.'
 
 function equal(id: string, label: string, field: keyof BusinessState, value: Criterion['value']): Criterion {
@@ -148,14 +171,55 @@ const common = {
 export const lessons: Lesson[] = [
   {
     ...common,
+    id: 'crm-opportunity',
+    section: 'crm',
+    module: 'CRM',
+    title: '01 · Qualify a customer opportunity',
+    level: 'Beginner',
+    minutes: 6,
+    role: 'salesperson',
+    prerequisites: [],
+    businessContext: 'Mosaic Offices has contacted Atlas Seating about a new workspace. Their needs are understood, but they have not accepted an offer.',
+    ticket: 'Qualify the Mosaic Offices opportunity and create its linked draft quotation. Leave the opportunity open and the order unconfirmed.',
+    objective: 'Recognize the CRM pipeline and connect a qualified opportunity to Sales.',
+    seed: snapshot({ crmStage: 'new', crmQuotationCreated: false, notes: ['CRM ticket AS-000 — customer inquiry awaiting qualification.'] }),
+    actions: ['qualifyOpportunity', 'createQuotationFromOpportunity'],
+    criteria: [
+      equal('customer', 'Mosaic Offices is the prospective customer', 'customer', 'Mosaic Offices'),
+      equal('qualified', 'Opportunity qualified', 'crmStage', 'qualified'),
+      equal('linked', 'Draft quotation linked to the opportunity', 'crmQuotationCreated', true),
+      equal('draft', 'Quotation remains draft', 'quoteStatus', 'draft'),
+      equal('stock', 'Stock remains 30', 'stock', 30),
+    ],
+    steps: [
+      'Open CRM → Pipeline and select the Mosaic Offices card.',
+      'Review the customer and move the opportunity to Qualified.',
+      'Use New Quotation to open the linked Sales draft. Stop here.',
+    ],
+    hints: [
+      'An opportunity describes a potential sale; it is not yet an order.',
+      'The Qualify button records progress in the pipeline; New Quotation connects the Sales document.',
+    ],
+    solution: [
+      'As Salesperson, open the existing Mosaic Offices opportunity, then select Qualify.',
+      'Select New Quotation; verify that the Sales draft has the correct customer. Do not mark the opportunity Won.',
+    ],
+    sources: [crmDoc, crmQuotationDoc],
+    assumptions: [...commonAssumptions, crmAssumption],
+    recap: 'CRM records a potential sale and its progress. A linked quotation carries it into Sales, but neither qualification nor creating a draft is a customer commitment.',
+    vocabulary: [vocab('Opportunity', 'A potential sale with a customer and identified need.'), vocab('Pipeline', 'Visual stages used to track prospective deals.'), vocab('Qualified', 'A stage indicating that an opportunity is understood enough to pursue.')],
+  },
+  {
+    ...common,
     id: 'quotation',
+    section: 'sales',
     module: 'Sales',
-    title: '01 · Prepare a customer quotation',
+    title: '02 · Prepare a customer quotation',
     level: 'Beginner',
     minutes: 8,
     role: 'salesperson',
-    prerequisites: [],
-    businessContext: 'You are the new sales assistant at Atlas Seating, a fictional furniture supplier. Mosaic Offices is furnishing a new workspace. The chair catalog lists one Atlas Task Chair at €120; only 30 chairs are currently on hand. A quotation is a commercial offer, not yet a confirmed order.',
+    prerequisites: ['crm-opportunity'],
+    businessContext: 'Mosaic Offices needs chairs for a new workspace. Atlas Seating has 30 chairs on hand; a quotation is an offer, not an order.',
     ticket: 'Mosaic Offices needs a quote for 50 Atlas Task Chairs at €120 per unit, with an 8% introductory discount. Send the correct quotation for review. Do not confirm the sale or move any inventory yet.',
     objective: 'Prepare and send a correctly priced quotation while preserving inventory and invoice state.',
     seed: snapshot({ quantity: 1, customer: 'Mosaic Offices', notes: ['Sales ticket AS-001 — new quotation for Mosaic Offices.'] }),
@@ -168,6 +232,11 @@ export const lessons: Lesson[] = [
       equal('sent', 'Quotation sent (not confirmed)', 'quoteStatus', 'sent'),
       equal('stock-preserved', 'On-hand inventory remains 30', 'stock', 30),
       equal('no-invoice', 'No invoice exists yet', 'invoiceStatus', 'none'),
+    ],
+    steps: [
+      'Open Sales → Orders → Quotations and select the draft.',
+      'In Order Lines, enter 50 chairs at €120 and 8% discount.',
+      'Save, check the €5,520 total, then Send by Email. Do not confirm.',
     ],
     hints: [
       'Open Sales → Orders → Quotations and choose the quote from the list. The Customer and Order Lines fields contain the commercial terms.',
@@ -187,13 +256,14 @@ export const lessons: Lesson[] = [
   {
     ...common,
     id: 'discount-approval',
+    section: 'sales',
     module: 'Sales / Approvals',
-    title: '02 · Handle a discount exception',
+    title: '03 · Handle a discount exception',
     level: 'Intermediate',
     minutes: 12,
     role: 'salesperson',
     prerequisites: ['quotation'],
-    businessContext: 'Mosaic Offices liked the first offer but requested a 12% discount. Atlas Seating’s fictional sales policy permits salespeople to confirm offers at discounts up to and including 10%. Larger discounts need manager authorization. A manager can directly authorize a sent quotation, but an existing salesperson request must be approved explicitly before final confirmation.',
+    businessContext: 'The customer requests a 12% discount. Atlas Seating allows salespeople to confirm at 10% or less; anything higher requires manager authorization.',
     ticket: 'Revise the sent quotation to 12%, request confirmation, and obtain manager approval. Keep the 50-chair quantity and €120 unit price unchanged. Hand the approved quotation back to the salesperson without confirming it yet.',
     objective: 'Separate commercial negotiation, permission checks and a manager’s approval. Compare 8%, precisely 10%, and 12% against the policy threshold in the optional technical exercise.',
     seed: snapshot({ quantity: 50, discount: 8, quoteStatus: 'sent', notes: ['Sales ticket AS-002 — revised discount requested after the first quote.'] }, firstQuote),
@@ -206,6 +276,12 @@ export const lessons: Lesson[] = [
       equal('approved', 'Manager approval recorded', 'quoteStatus', 'approved'),
       equal('handoff', 'Handoff to salesperson', 'role', 'salesperson'),
       equal('stock-preserved', 'Inventory remains 30', 'stock', 30),
+    ],
+    steps: [
+      'Open the sent quotation; update the discount to 12% and save.',
+      'Send it again, then request confirmation as Salesperson.',
+      'Switch to Sales manager and approve the discount.',
+      'Return to Salesperson. Leave final confirmation for the next mission.',
     ],
     hints: [
       'A 10% threshold is inclusive. The revised discount exceeds the threshold; the salesperson cannot approve it.',
@@ -226,14 +302,58 @@ export const lessons: Lesson[] = [
   },
   {
     ...common,
+    id: 'purchase-rfq',
+    section: 'purchase',
+    module: 'Purchase',
+    title: '04 · Request and confirm a supplier quotation',
+    level: 'Beginner',
+    minutes: 8,
+    role: 'buyer',
+    prerequisites: ['discount-approval'],
+    businessContext: 'Atlas Seating needs 20 extra chairs for the Mosaic Offices order. Cedar Components has offered an agreed purchase cost of €80 per chair.',
+    ticket: 'Request 20 Atlas Task Chairs from Cedar Components at €80 each. Send the RFQ, then confirm the purchase order. Do not receive goods yet.',
+    objective: 'Distinguish a request for quotation, a purchase order and an actual receipt.',
+    seed: snapshot({ role: 'buyer', purchaseStatus: 'draft', purchaseSupplier: 'Cedar Components', purchaseQuantity: 1, purchaseUnitPrice: 0, notes: ['Purchase ticket PO-001 — replenish 20 chairs at the agreed supplier cost.'] }),
+    actions: ['editPurchase', 'sendRfq', 'confirmPurchase'],
+    criteria: [
+      equal('vendor', 'Correct vendor: Cedar Components', 'purchaseSupplier', 'Cedar Components'),
+      equal('quantity', '20 chairs ordered from vendor', 'purchaseQuantity', 20),
+      equal('cost', 'Agreed unit cost: €80', 'purchaseUnitPrice', 80),
+      equal('confirmed', 'Purchase order confirmed', 'purchaseStatus', 'confirmed'),
+      equal('stock', 'On-hand stock remains 30', 'stock', 30),
+      equal('no-receipt', 'Goods have not been received', 'replenished', 0),
+    ],
+    steps: [
+      'Open Purchase → Orders → Requests for Quotation and select the draft.',
+      'Check Vendor; enter 20 chairs at €80 each and Save.',
+      'Check the €1,600 purchase total, then Send by Email.',
+      'Confirm Order. Leave physical receipt to the warehouse.'
+    ],
+    hints: [
+      'The purchase cost and the customer’s selling price are different values.',
+      'Sending an RFQ does not authorize stock to appear. Confirm the RFQ as a purchase order before any linked receipt.',
+    ],
+    solution: [
+      'With Buyer selected, open the RFQ and enter Cedar Components, quantity 20 and unit price €80.',
+      'Save the request and send it using the simulated email dialog.',
+      'Select Confirm Order. The confirmed PO is a supply commitment; no warehouse movement has happened.',
+    ],
+    sources: [purchaseDoc, purchaseReceiptDoc],
+    assumptions: [...commonAssumptions, purchaseAssumption, 'Vendor acceptance is assumed when Confirm Order is clicked; the training RFQ is pre-created.'],
+    recap: 'Procurement is a sequence: request and agree terms; commit to the supplier; then receive physical goods. Neither asking nor ordering increases stock.',
+    vocabulary: [vocab('RFQ', 'Request for quotation sent to a vendor for commercial terms.'), vocab('Purchase order', 'Confirmed supplier order, distinct from a customer sales order.'), vocab('Unit cost', 'The supplier price per unit, not the customer selling price.')],
+  },
+  {
+    ...common,
     id: 'reservation',
+    section: 'inventory',
     module: 'Sales / Inventory',
-    title: '03 · Confirm and reserve the available stock',
+    title: '05 · Confirm and reserve the available stock',
     level: 'Beginner',
     minutes: 10,
     role: 'salesperson',
     prerequisites: ['discount-approval'],
-    businessContext: 'The customer accepts the manager-approved €5,280 quotation. The chosen Odoo-inspired configuration uses manual reservation. Sales confirmation establishes demand; the warehouse checks whether goods can be reserved to fulfill it.',
+    businessContext: 'Mosaic Offices accepts the manager-approved €5,280 offer. Manual reservation is enabled: confirming demand and reserving stock are separate actions.',
     ticket: 'Confirm the approved order for 50 chairs. Hand off to warehouse and reserve the 30 chairs physically available. Do not deliver or replenish anything yet.',
     objective: 'Distinguish confirmed demand, available stock and reserved stock. Understand that reserving 30 still leaves unmet demand of 20.',
     seed: snapshot({ quantity: 50, discount: 12, quoteStatus: 'approved', notes: ['Warehouse ticket AS-003 — manual reservation is required after acceptance.'] }, revisedApproval),
@@ -243,6 +363,11 @@ export const lessons: Lesson[] = [
       equal('reserve', '30 on-hand chairs reserved', 'reserved', 30),
       equal('stock', 'On-hand remains 30 until delivery', 'stock', 30),
       equal('no-delivery', 'Nothing shipped yet', 'delivered', 0),
+    ],
+    steps: [
+      'In Sales, open the approved quotation and Confirm.',
+      'Switch to Warehouse operator and open the Delivery smart button.',
+      'Reserve available stock; check 30 reserved, zero delivered.',
     ],
     hints: [
       'An approved discount does not itself create a confirmed order.',
@@ -262,13 +387,14 @@ export const lessons: Lesson[] = [
   {
     ...common,
     id: 'partial-delivery',
+    section: 'inventory',
     module: 'Inventory',
-    title: '04 · Ship a partial delivery',
+    title: '06 · Ship a partial delivery',
     level: 'Beginner',
     minutes: 8,
     role: 'warehouse',
     prerequisites: ['reservation'],
-    businessContext: 'Mosaic Offices agreed to accept the available 30 chairs today and the balance later. The order remains for 50 chairs. The warehouse must validate exactly what was actually shipped, rather than changing sales demand to match stock.',
+    businessContext: 'The customer accepts the 30 available chairs now and the remaining 20 later. Keep original order demand at 50.',
     ticket: 'Validate the first shipment of 30 chairs, using the existing reservation. Leave 20 outstanding; do not create an invoice, receive stock, or mark the full demand as delivered.',
     objective: 'Record a truthful partial delivery while preserving remaining demand and physical stock consistency.',
     seed: snapshot({ role: 'warehouse', quantity: 50, discount: 12, reserved: 30, quoteStatus: 'confirmed', notes: ['Warehouse ticket AS-004 — first shipment authorized for 30 chairs.'] }, confirmation),
@@ -279,6 +405,11 @@ export const lessons: Lesson[] = [
       equal('reserved', 'Existing reservation consumed', 'reserved', 0),
       equal('stock', 'On-hand inventory is 0', 'stock', 0),
       equal('no-invoice', 'No invoice created in this mission', 'invoiceStatus', 'none'),
+    ],
+    steps: [
+      'Open Inventory → Operations → Deliveries and select the order.',
+      'In Operations, set the actual delivery quantity to 30.',
+      'Validate; verify 20 still outstanding and stock is zero.',
     ],
     hints: [
       'Open Inventory → Operations → Deliveries, then choose the delivery. Do not confuse order demand (50) with goods actually available to ship (30).',
@@ -298,13 +429,14 @@ export const lessons: Lesson[] = [
   {
     ...common,
     id: 'backorder',
+    section: 'inventory',
     module: 'Inventory / Replenishment',
-    title: '05 · Receive stock and fulfill the backorder',
+    title: '07 · Receive stock and fulfill the backorder',
     level: 'Intermediate',
     minutes: 10,
     role: 'warehouse',
-    prerequisites: ['partial-delivery'],
-    businessContext: 'A supplier has delivered 20 additional Atlas Task Chairs. The first shipment was already validated. The warehouse must record the receipt before allocating those new chairs to the remaining demand.',
+    prerequisites: ['partial-delivery', 'purchase-rfq'],
+    businessContext: 'The supplier delivers 20 chairs after the first 30 were shipped. Record the new supply before fulfilling the remaining order.',
     ticket: 'Record the receipt of exactly 20 chairs, reserve them for Mosaic Offices, then validate the second delivery. Leave no remaining reservation or unfulfilled quantity.',
     objective: 'Complete the original order by recording actual receipt, reservation and delivery as distinct state changes.',
     seed: snapshot({ role: 'warehouse', quantity: 50, discount: 12, stock: 0, delivered: 30, quoteStatus: 'confirmed', notes: ['Warehouse ticket AS-005 — receipt of 20 chairs has physically arrived.'] }, firstDelivery),
@@ -314,6 +446,11 @@ export const lessons: Lesson[] = [
       equal('full-delivery', 'All 50 chairs delivered', 'delivered', 50),
       equal('reserved', 'No outstanding reservation', 'reserved', 0),
       equal('stock', 'No chairs remaining on hand', 'stock', 0),
+    ],
+    steps: [
+      'Open Inventory → Operations → Receipts; validate 20 chairs.',
+      'Return to Deliveries and reserve the available 20.',
+      'Validate the remaining delivery; confirm all 50 have shipped.',
     ],
     hints: [
       'Remaining demand is 50 − 30 = 20. A new reservation cannot happen until stock has arrived.',
@@ -333,13 +470,14 @@ export const lessons: Lesson[] = [
   {
     ...common,
     id: 'invoice-payment',
+    section: 'accounting',
     module: 'Accounting',
-    title: '06 · Invoice the delivered goods and record settlement',
+    title: '08 · Invoice the delivered goods and record settlement',
     level: 'Intermediate',
     minutes: 12,
     role: 'accountant',
     prerequisites: ['backorder'],
-    businessContext: 'All 50 chairs have been delivered. Atlas Seating’s invoicing policy is based on delivered quantities. The full invoice can now be created, checked, posted and settled. The manager-approved discount remains part of the price.',
+    businessContext: 'All 50 chairs have shipped at the approved 12% discount. Atlas Seating invoices based on delivered quantity.',
     ticket: 'Create and post one invoice for all 50 delivered chairs at the agreed price, including the 12% discount. Register the full €5,280 payment without exceeding the amount due.',
     objective: 'Connect the sales agreement and validated deliveries to sales invoicing and the final settlement state.',
     seed: snapshot({ role: 'accountant', quantity: 50, discount: 12, stock: 0, delivered: 50, replenished: 20, quoteStatus: 'confirmed', notes: ['Finance ticket AS-006 — shipment completed; approved payment received.'] }, fullDelivery),
@@ -349,6 +487,11 @@ export const lessons: Lesson[] = [
       equal('invoice-total', 'Net invoice value: €5,280', 'invoiceTotal', 5280),
       equal('settlement', 'Paid €5,280 in total', 'payment', 5280),
       equal('invoice-status', 'Invoice fully settled', 'invoiceStatus', 'paid'),
+    ],
+    steps: [
+      'Open the confirmed Sales order and select Create Invoice.',
+      'Check the invoice lines and net total of €5,280; Confirm to post.',
+      'Select Pay, enter the outstanding €5,280 and register the payment.',
     ],
     hints: [
       'Invoice the delivered quantity using the agreed discount. Amount = quantity × unit price × (1 − discount/100).',
@@ -368,13 +511,14 @@ export const lessons: Lesson[] = [
   {
     ...common,
     id: 'independent-challenge',
+    section: 'capstone',
     module: 'Order to cash',
-    title: '07 · Independent customer order challenge',
+    title: '09 · Order-to-cash challenge',
     level: 'Intermediate',
     minutes: 18,
     role: 'salesperson',
     prerequisites: ['invoice-payment'],
-    businessContext: 'A new customer, Harbor Coworking, wants 24 Atlas Task Chairs. The unit price for this new offer is €125. The negotiated discount is exactly 10%, the company’s inclusive threshold. Fourteen chairs are on hand, and a confirmed supplier receipt of ten more arrives after the first shipment. The company again invoices delivered quantity and expects full balance settlement.',
+    businessContext: 'Harbor Coworking wants 24 chairs at €125 each with exactly 10% discount. Stock is 14; the supplier receipt of ten arrives after the first shipment.',
     ticket: 'Manage this different order from quotation through payment. Ship the 14 available chairs first, receive the ten remaining, and finish the order without unnecessary manager approval. Invoice the correct net amount and settle it.',
     objective: 'Transfer the learned workflow to a new case with changed numbers and a boundary condition, without following a fixed click sequence.',
     seed: snapshot({ customer: 'Harbor Coworking', unitPrice: 125, stock: 14, notes: ['Independent ticket AS-007 — new customer, new order and exact approval threshold.'] }),
@@ -395,6 +539,11 @@ export const lessons: Lesson[] = [
       equal('paid', 'Invoice fully settled', 'invoiceStatus', 'paid'),
       equal('paid-total', '€2,700 total payment recorded', 'payment', 2700),
     ],
+    steps: [
+      'Prepare the quotation and confirm the order according to the discount policy.',
+      'Ship available stock, then receive and deliver the outstanding quantity.',
+      'Create, post and settle the customer invoice.',
+    ],
     hints: [
       'Use the app switcher and the linked business records to apply what you learned about the inclusive discount threshold and the distinct sales, inventory and accounting operations.',
       'At exactly 10% no exception approval is required. Plan two shipments around stock that is actually available.',
@@ -410,6 +559,71 @@ export const lessons: Lesson[] = [
     assumptions: [...commonAssumptions, pricingAssumption, stockAssumption, paymentAssumption, 'The first stock receipt captures the total already shipped; 14 chairs must be delivered before any receipt. One or several shipments totaling 14 are accepted. If stock is received too early, reset and try again.'],
     recap: 'The same process holds with different quantities, stock and price. At the exact threshold, escalation is not needed. Successful transfer means independently reaching the correct order, inventory and accounting state and explaining why.',
     vocabulary: [vocab('Order to cash', 'Connected sales, fulfillment, invoicing and settlement process.'), vocab('Exception path', 'Workflow triggered only when the ordinary business rules are not satisfied.'), vocab('Transfer challenge', 'Apply prior knowledge to a different realistic problem.')],
+  },
+  {
+    ...common,
+    id: 'full-erp-capstone',
+    section: 'capstone',
+    module: 'Full ERP workflow',
+    title: '10 · Final assessment: opportunity to payment',
+    level: 'Intermediate',
+    minutes: 25,
+    role: 'salesperson',
+    prerequisites: ['crm-opportunity', 'quotation', 'discount-approval', 'purchase-rfq', 'reservation', 'partial-delivery', 'backorder', 'invoice-payment', 'independent-challenge'],
+    businessContext: 'Riverside Labs wants 30 chairs at €150 each and negotiated a 12% discount. Atlas Seating has 12 chairs available. Cedar Components offers the outstanding 18 at €80 per chair. The supplier arrives after the first shipment.',
+    ticket: 'Handle the entire case: qualify the opportunity, link the sales quotation, request and obtain explicit manager approval of the exception, confirm and mark it Won, ship the available chairs first, buy and receive the outstanding stock, complete delivery, invoice the full order, and settle the balance.',
+    objective: 'Independently connect CRM, Sales, Purchase, Inventory and Accounting while maintaining correct quantities, permissions and financial values.',
+    seed: snapshot({ customer: 'Riverside Labs', unitPrice: 150, stock: 12, crmStage: 'new', crmQuotationCreated: false, purchaseStatus: 'draft', purchaseSupplier: 'Cedar Components', purchaseQuantity: 1, purchaseUnitPrice: 0, notes: ['Capstone ticket AS-010 — new opportunity, approval, supplier order, two shipments and payment.'] }),
+    actions: ['qualifyOpportunity', 'createQuotationFromOpportunity', 'editQuote', 'sendQuote', 'confirmQuote', 'role', 'approveDiscount', 'markOpportunityWon', 'reserveStock', 'deliverStock', 'editPurchase', 'sendRfq', 'confirmPurchase', 'replenish', 'createInvoice', 'postInvoice', 'registerPayment'],
+    criteria: [
+      equal('customer', 'Riverside Labs remains the customer', 'customer', 'Riverside Labs'),
+      equal('crm-link', 'Quotation linked to CRM opportunity', 'crmQuotationCreated', true),
+      equal('crm-won', 'Opportunity marked Won', 'crmStage', 'won'),
+      equal('sales-quantity', '30 chairs ordered by customer', 'quantity', 30),
+      equal('sales-price', 'Selling price: €150 per chair', 'unitPrice', 150),
+      equal('sales-discount', 'Agreed discount: 12%', 'discount', 12),
+      equal('sales-confirmed', 'Sales order confirmed', 'quoteStatus', 'confirmed'),
+      { id: 'manager-review', label: 'Explicit discount exception approval recorded', field: 'history', op: 'includes', value: 'approveDiscount' },
+      equal('first-shipment', '12 chairs shipped before receipt', 'deliveredBeforeReceipt', 12),
+      equal('purchase-vendor', 'Vendor: Cedar Components', 'purchaseSupplier', 'Cedar Components'),
+      equal('purchase-quantity', '18 chairs ordered from vendor', 'purchaseQuantity', 18),
+      equal('purchase-cost', 'Purchase cost: €80 per chair', 'purchaseUnitPrice', 80),
+      equal('purchase-confirmed', 'Purchase order confirmed', 'purchaseStatus', 'confirmed'),
+      equal('received', '18 purchased chairs received', 'replenished', 18),
+      equal('delivered', 'All 30 chairs delivered', 'delivered', 30),
+      equal('stock', 'No stock remaining', 'stock', 0),
+      equal('reserved', 'No reservation outstanding', 'reserved', 0),
+      equal('invoice-quantity', 'Invoice covers all 30 delivered chairs', 'invoiceQuantity', 30),
+      equal('invoice-total', 'Correct discounted invoice: €3,960', 'invoiceTotal', 3960),
+      equal('invoice-paid', 'Invoice fully settled', 'invoiceStatus', 'paid'),
+      equal('payment', '€3,960 received', 'payment', 3960),
+    ],
+    steps: [
+      'CRM: qualify the opportunity and create the linked quotation.',
+      'Sales: set the agreed terms; obtain manager authorization, then confirm and mark the opportunity Won.',
+      'Inventory: reserve and deliver only the 12 chairs on hand.',
+      'Purchase: send and confirm an RFQ for the missing 18 chairs from Cedar Components.',
+      'Inventory: validate receipt, reserve the balance, then finish delivery.',
+      'Accounting: create and post the delivered-quantity invoice, then settle it.'
+    ],
+    hints: [
+      'Start with the opportunity, not an unrelated sales draft. A 12% discount is above the company threshold.',
+      'Separate selling price (€150) from supplier cost (€80). First deliver existing stock; an ordered quantity is not physically received.',
+      'A confirmed PO must exist before receiving goods; invoice only after all customer deliveries are complete.',
+      'Calculate net revenue as 30 × €150 × (1 − 0.12).',
+    ],
+    solution: [
+      'Open CRM → Pipeline; qualify Riverside Labs and select New Quotation. Enter 30 chairs at €150 with 12% discount; save and send.',
+      'As Salesperson request confirmation; switch to Sales manager to approve the exception, return to Salesperson and confirm. Return to CRM and Mark Won.',
+      'As Warehouse operator, reserve the 12 available chairs and validate that delivery before any receipt.',
+      'Switch to Buyer and open Purchase → Orders → Requests for Quotation. Set Cedar Components, quantity 18, unit price €80 (€1,440 total), save, send and confirm the order.',
+      'As Warehouse operator, open the PO’s Receipt smart button or Inventory → Operations → Receipts; validate 18 chairs, then reserve and validate the outstanding delivery.',
+      'As Accountant, create the draft invoice from the Sales order, confirm the €3,960 invoice and record its full payment.',
+    ],
+    sources: [crmDoc, crmQuotationDoc, quotationDoc, discountDoc, purchaseDoc, purchaseReceiptDoc, reservationDoc, deliveryDoc, invoiceDoc, financeDoc],
+    assumptions: [...commonAssumptions, crmAssumption, pricingAssumption, purchaseAssumption, stockAssumption, paymentAssumption, 'The first receipt records the quantity already shipped. Exactly 12 must be delivered before any receipt; one or several initial shipments totaling 12 are accepted.', 'Although the engine permits a manager to authorize and confirm a sent quotation directly, this assessment requires an explicit salesperson exception request and manager approval.'],
+    recap: 'A sale originates in CRM, commits customer demand through Sales, secures missing supply through Purchase, moves physical goods through Inventory and closes the receivable through Accounting. This is one connected business process, not five independent forms.',
+    vocabulary: [vocab('Cross-module workflow', 'A process where linked records carry business facts across applications.'), vocab('Procure to pay', 'A broader supplier process; this lab covers procurement and receipt but not vendor billing or payment.'), vocab('Order to cash', 'A customer-order process that completes through delivery, invoicing and settlement.')],
   },
 ]
 
@@ -427,7 +641,7 @@ export const tracks: Track[] = [
   {
     id: 'odoo',
     title: 'Odoo',
-    description: 'Seven interactive missions inside a simplified Odoo-style workspace: navigate Sales, Inventory and Accounting records in one furniture-company story.',
+    description: 'Ten interactive missions in five Odoo-style modules: CRM, Sales, Purchase, Inventory and Accounting. Finish with a full ERP assessment.',
     status: 'available',
     productVersion: '20.0 · educational simulation',
     lessonIds: lessons.map(lesson => lesson.id),
@@ -466,6 +680,13 @@ export const tracks: Track[] = [
 // outcomes instead of requiring this exact action order. Keep this export out of
 // normal lesson interaction code, and never treat it as evidence from a real ERP.
 export const referenceActions: Record<string, Action[]> = {
+  'crm-opportunity': [
+    { type: 'qualifyOpportunity' }, { type: 'createQuotationFromOpportunity' },
+  ],
+  'purchase-rfq': [
+    { type: 'editPurchase', supplier: 'Cedar Components', quantity: 20, unitPrice: 80 },
+    { type: 'sendRfq' }, { type: 'confirmPurchase' },
+  ],
   quotation: [
     { type: 'editQuote', quantity: 50, unitPrice: 120, discount: 8 },
     { type: 'sendQuote' },
@@ -492,5 +713,19 @@ export const referenceActions: Record<string, Action[]> = {
     { type: 'replenish', quantity: 10 }, { type: 'reserveStock' }, { type: 'deliverStock', quantity: 10 },
     { type: 'role', role: 'accountant' }, { type: 'createInvoice' }, { type: 'postInvoice' },
     { type: 'registerPayment', amount: 2700 },
+  ],
+  'full-erp-capstone': [
+    { type: 'qualifyOpportunity' }, { type: 'createQuotationFromOpportunity' },
+    { type: 'editQuote', quantity: 30, unitPrice: 150, discount: 12 }, { type: 'sendQuote' },
+    { type: 'confirmQuote' }, { type: 'role', role: 'manager' }, { type: 'approveDiscount' },
+    { type: 'role', role: 'salesperson' }, { type: 'confirmQuote' }, { type: 'markOpportunityWon' },
+    { type: 'role', role: 'warehouse' }, { type: 'reserveStock' }, { type: 'deliverStock', quantity: 12 },
+    { type: 'role', role: 'buyer' },
+    { type: 'editPurchase', supplier: 'Cedar Components', quantity: 18, unitPrice: 80 },
+    { type: 'sendRfq' }, { type: 'confirmPurchase' },
+    { type: 'role', role: 'warehouse' }, { type: 'replenish', quantity: 18 },
+    { type: 'reserveStock' }, { type: 'deliverStock', quantity: 18 },
+    { type: 'role', role: 'accountant' }, { type: 'createInvoice' }, { type: 'postInvoice' },
+    { type: 'registerPayment', amount: 3960 },
   ],
 }
