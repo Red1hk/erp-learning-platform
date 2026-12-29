@@ -67,7 +67,7 @@
     <div class="portal-top-inner">
       <button class="portal-brand" onclick={() => onNavigate('home')} aria-label={tr('ERP Learning Lab home', 'Accueil ERP Learning Lab')}>
         <span class="portal-brand-mark" aria-hidden="true"><svg viewBox="0 0 32 32" fill="none"><path d="M6.5 7.5 16 3l9.5 4.5v10.7L16 23l-9.5-4.8V7.5Z" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="m7 8 9 4.5L25 8M16 12.5v10.4M4 22l12 6 12-6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
-        <span><strong>ERP<span>Lab</span></strong><small>LEARNING PLATFORM</small></span>
+        <span><strong>ERP<span>Lab</span></strong><small>{tr('LEARNING PLATFORM', 'PLATEFORME DE FORMATION')}</small></span>
       </button>
       <nav aria-label={tr('Learning portal', 'Portail de formation')}>
         <button data-testid="portal-nav-home" class={view === 'home' ? 'active' : ''} aria-current={view === 'home' ? 'page' : undefined} onclick={() => onNavigate('home')}>{tr('Learn', 'Apprendre')}</button>
@@ -133,7 +133,7 @@
                 <div class="stack-meta"><span>01 / ERP</span><span class="stack-available">{tr('LIVE', 'ACTIF')}</span></div>
                 <div class="stack-brand">odoo</div>
                 <div class="stack-wire stack-wire-flow">
-                  {#each ['CRM','SALE','PO','WH','ACC'] as short, index}<div><span>{index + 1}</span><small>{short}</small></div>{/each}
+                  {#each (language === 'fr' ? ['CRM','VTE','ACH','STK','CPT'] : ['CRM','SALE','PO','WH','ACC']) as short, index}<div><span>{index + 1}</span><small>{short}</small></div>{/each}
                 </div>
                 <div class="stack-foot"><span>{tr('FUNCTIONAL TRACK', 'PARCOURS FONCTIONNEL')}</span><span>{progress.total} {tr('missions', 'missions')}</span></div>
               </div>
