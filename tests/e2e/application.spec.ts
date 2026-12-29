@@ -494,7 +494,7 @@ for(const id of ['reservation','backorder','invoice-payment']){
     }
     // Completion evaluates the unchanged rubric, not the chosen UI path.
     await actionCheck(page);
-    await expect(page.getByText('Completed without revealed hints or solution.',{exact:true})).toBeVisible();
+    await expect(page.getByText('Completed in guided practice.',{exact:true})).toBeVisible();
   });
 }
 
@@ -628,6 +628,7 @@ test('final full ERP assessment uses CRM, Sales, Inventory, Purchase, receipts a
   await expect(page.getByTestId('guided-steps')).not.toBeVisible();
   // The default capstone is independent, not a guided exercise.
   await expect(page.getByRole('button',{name:'Independent challenge',exact:true})).toHaveAttribute('aria-pressed','true');
+  await expect(page.getByRole('button',{name:'Guided practice',exact:true})).toHaveCount(0);
   await crmRecord(page);
   await expect(state(page,'crmStage')).toContainText(/new/i);
   await action(page,'qualifyOpportunity');
