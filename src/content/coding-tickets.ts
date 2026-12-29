@@ -35,6 +35,10 @@ export interface CodingTicket {
   recordTitle:LocalText
   initialStatus:LocalText
   parameterLabels:LocalText[]
+  /** Read-only teaching example; never loaded or run by the browser worker. */
+  odooExample:string
+  odooExampleNote:LocalText
+  odooModelSource:string
 }
 const l=(en:string,fr:string):LocalText=>({en,fr})
 const c=(id:string,en:string,fr:string,inputs:CodingPrimitive[],expected:boolean):CodingCase=>({id,label:l(en,fr),inputs,expected})
@@ -55,6 +59,29 @@ export const codingTickets: CodingTicket[] = [
     steps,hint:l('Compare discount <= threshold, then use or to allow the manager exception.','Comparez discount <= threshold, puis utilisez or pour autoriser l’exception du responsable.'),
     explanation:l('In a real Odoo module, inherit the sale model and keep its normal confirmation behavior via super() after enforcing your permission rule. Here a restricted Python function controls an isolated simulated record, not the ORM.','Dans un vrai module Odoo, héritez du modèle de vente et conservez son comportement normal de confirmation via super() après la vérification de la règle. Ici, une fonction Python restreinte contrôle un document simulé isolé et non l’ORM.'),
     reference:{title:'Odoo 20 · Inheritance',url:'https://www.odoo.com/documentation/20.0/developer/tutorials/getting_started/13_inheritance.html'},
+    odooExample:`from odoo import _, models
+from odoo.exceptions import UserError
+
+class TrainingSaleOrder(models.Model):
+    _inherit = "sale.order"
+
+    def action_confirm(self):
+        # Fictional local policy: 20% per product line.
+        is_manager = self.env.user.has_group(
+            "sales_team.group_sale_manager"
+        )
+        for order in self:
+            product_lines = order.order_line.filtered(
+                lambda line: not line.display_type
+                and not line.is_downpayment
+            )
+            if not is_manager and any(
+                line.discount > 20 for line in product_lines
+            ):
+                raise UserError(_("Discount above 20%."))
+        return super().action_confirm()`,
+    odooExampleNote:l("The shipped Sales administrator group is used as the example exception. It does not grant permissions or create new delivery documents manually. A sale_stock dependency retains the normal stock flow. Review multi-line policies and access checks before using this in a server.","Le groupe administrateur des ventes fourni sert d’exception dans cet exemple. Le code n’accorde aucun droit et ne crée pas de livraisons manuellement. La dépendance sale_stock conserve le flux de stock normal. Vérifiez les politiques multi-lignes et les droits avant une utilisation serveur."),
+    odooModelSource:'https://github.com/odoo/odoo/blob/20.0/addons/sale/models/sale_order.py',
     functionName:'can_confirm',parameters:['discount','role','threshold'],
     starterCode:'def can_confirm(discount, role, threshold):\n    # TODO: enforce the discount limit and role.\n    return True\n',
     solutionCode:'def can_confirm(discount, role, threshold):\n    return discount <= threshold or role == "manager"\n',
@@ -78,6 +105,30 @@ export const codingTickets: CodingTicket[] = [
     steps,hint:l('Use name != "" and email != "". Both conditions must hold.','Utilisez name != "" et email != "". Les deux conditions doivent être vraies.'),
     explanation:l('A real Odoo implementation can use required fields or a model constraint. This sandbox evaluates a boolean rule before simulating record creation.','Une vraie implémentation Odoo peut utiliser des champs obligatoires ou une contrainte du modèle. Ce bac à sable évalue une règle booléenne avant de simuler la création du document.'),
     reference:{title:'Odoo 20 · Constraints',url:'https://www.odoo.com/documentation/20.0/developer/tutorials/server_framework_101/10_constraints.html'},
+    odooExample:`from odoo import _, api, models
+from odoo.exceptions import ValidationError
+
+class TrainingLead(models.Model):
+    _inherit = "crm.lead"
+
+    @api.constrains("type", "partner_id",
+                    "partner_name", "email_from")
+    def _check_training_contact(self):
+        for lead in self:
+            customer = lead.partner_id.name or lead.partner_name
+            if lead.type == "opportunity" and (
+                not customer or not lead.email_from
+            ):
+                raise ValidationError(_("Contact details required."))
+
+    @api.model_create_multi
+    def create(self, vals_list):
+        leads = super().create(vals_list)
+        # Catch fields omitted from the create call.
+        leads._check_training_contact()
+        return leads`,
+    odooExampleNote:l("This illustrative company-specific constraint applies to opportunities, not all leads. A real rollout must account for partner synchronization, imports and defaults. The extra create check covers omitted required values; the Odoo transaction rolls back on validation failure.","Cette contrainte d’entreprise illustrative s’applique aux opportunités, non à toutes les pistes. Un vrai déploiement doit tenir compte des partenaires, des imports et des valeurs par défaut. Le contrôle à la création traite les champs omis ; la transaction Odoo annule l’échec de validation."),
+    odooModelSource:'https://github.com/odoo/odoo/blob/20.0/addons/crm/models/crm_lead.py',
     functionName:'can_create',parameters:['name','email'],
     starterCode:'def can_create(name, email):\n    # TODO: require both fields.\n    return name != ""\n',
     solutionCode:'def can_create(name, email):\n    return name != "" and email != ""\n',
@@ -99,6 +150,29 @@ export const codingTickets: CodingTicket[] = [
     steps,hint:l('Use >= instead of > so the exact minimum is allowed.','Utilisez >= plutôt que > pour accepter le seuil exact.'),
     explanation:l('A model constraint or overridden confirmation method can enforce a contractual supplier minimum in a real module. These are custom rules, not claims about standard Odoo behavior.','Une contrainte du modèle ou une surcharge de la confirmation peut imposer un minimum contractuel dans un vrai module. Ce sont des règles personnalisées, pas une affirmation sur le fonctionnement standard d’Odoo.'),
     reference:{title:'Odoo 20 · Constraints',url:'https://www.odoo.com/documentation/20.0/developer/tutorials/server_framework_101/10_constraints.html'},
+    odooExample:`from odoo import _, fields, models
+from odoo.exceptions import UserError
+
+class TrainingPurchaseOrder(models.Model):
+    _inherit = "purchase.order"
+
+    # Custom field for this example, not a standard supplier rule.
+    training_min_qty = fields.Float(default=10.0)
+
+    def button_confirm(self):
+        for order in self.filtered(
+            lambda po: po.state in ("draft", "sent")
+        ):
+            product_lines = order.order_line.filtered(
+                lambda line: not line.display_type
+                and not line.is_downpayment
+            )
+            if any(line.product_qty < order.training_min_qty
+                   for line in product_lines):
+                raise UserError(_("Below supplier minimum."))
+        return super().button_confirm()`,
+    odooExampleNote:l("The custom minimum is compared per order line in that line’s unit of measure. Real procurement may use vendor/product-specific minima and conversions; manager approvals and alternate entry points must also be reviewed. Normal approval and receipt behavior stays in super().","Le minimum personnalisé est comparé par ligne dans son unité de mesure. Les achats réels peuvent utiliser des seuils fournisseur/produit et des conversions ; les approbations et autres points d’entrée doivent aussi être vérifiés. Les comportements normaux d’approbation et de réception restent dans super()."),
+    odooModelSource:'https://github.com/odoo/odoo/blob/20.0/addons/purchase/models/purchase_order.py',
     functionName:'can_order',parameters:['quantity','minimum'],
     starterCode:'def can_order(quantity, minimum):\n    # TODO: use the supplier minimum.\n    return quantity > 0\n',
     solutionCode:'def can_order(quantity, minimum):\n    return quantity >= minimum\n',
@@ -121,6 +195,25 @@ export const codingTickets: CodingTicket[] = [
     steps,hint:l('free_stock = on_hand - reserved; compare free_stock < minimum.','free_stock = on_hand - reserved ; comparez free_stock < minimum.'),
     explanation:l('Computed fields in Odoo depend on model data and should be recomputed when dependencies change. This isolated exercise illustrates the calculation and visible status, without an ORM or automatic reorder.','Dans Odoo, les champs calculés dépendent des données du modèle et doivent être recalculés quand elles changent. Cet exercice isolé illustre le calcul et le statut visible, sans ORM ni réapprovisionnement automatique.'),
     reference:{title:'Odoo 20 · Computed fields and onchange',url:'https://www.odoo.com/documentation/20.0/developer/tutorials/server_framework_101/08_compute_onchange.html'},
+    odooExample:`from odoo import api, fields, models
+
+class TrainingStockQuant(models.Model):
+    _inherit = "stock.quant"
+
+    training_min_qty = fields.Float(default=10.0)
+    training_low_stock = fields.Boolean(
+        compute="_compute_training_low_stock"
+    )
+
+    @api.depends("quantity", "reserved_quantity", "training_min_qty")
+    def _compute_training_low_stock(self):
+        for quant in self:
+            free_stock = quant.quantity - quant.reserved_quantity
+            quant.training_low_stock = (
+                free_stock < quant.training_min_qty
+            )`,
+    odooExampleNote:l("This example computes a custom flag on one stock.quant (one lot/location/owner combination). It is not a full multi-location product forecast, a stock update, or a replacement for replenishment rules. A real view would need XML to display the new field.","Cet exemple calcule un indicateur personnalisé sur un stock.quant (une combinaison lot/emplacement/propriétaire). Ce n’est ni une prévision multi-emplacement, ni une modification du stock, ni un remplacement du réapprovisionnement. Une vraie vue XML doit afficher ce champ."),
+    odooModelSource:'https://github.com/odoo/odoo/blob/20.0/addons/stock/models/stock_quant.py',
     functionName:'is_low_stock',parameters:['on_hand','reserved','minimum'],
     starterCode:'def is_low_stock(on_hand, reserved, minimum):\n    # TODO: account for reserved inventory.\n    return on_hand < minimum\n',
     solutionCode:'def is_low_stock(on_hand, reserved, minimum):\n    free_stock = on_hand - reserved\n    return free_stock < minimum\n',
@@ -143,6 +236,29 @@ export const codingTickets: CodingTicket[] = [
     steps,hint:l('Use days_late > 0 and not paid.','Utilisez days_late > 0 and not paid.'),
     explanation:l('Computed flags can help information display but must not rewrite posted accounting records. This sandbox only changes a simulated indicator; it never posts or pays an invoice.','Les indicateurs calculés peuvent faciliter l’affichage, mais ne doivent pas réécrire des écritures comptables validées. Ce bac à sable modifie uniquement un indicateur simulé : il ne valide ni ne règle une facture.'),
     reference:{title:'Odoo 20 · Computed fields and onchange',url:'https://www.odoo.com/documentation/20.0/developer/tutorials/server_framework_101/08_compute_onchange.html'},
+    odooExample:`from odoo import api, fields, models
+
+class TrainingInvoice(models.Model):
+    _inherit = "account.move"
+
+    training_overdue = fields.Boolean(
+        compute="_compute_training_overdue", store=False
+    )
+
+    @api.depends("move_type", "state", "invoice_date_due",
+                 "amount_residual")
+    def _compute_training_overdue(self):
+        today = fields.Date.context_today(self)
+        for move in self:
+            move.training_overdue = bool(
+                move.move_type == "out_invoice"
+                and move.state == "posted"
+                and move.amount_residual > 0
+                and move.invoice_date_due
+                and move.invoice_date_due < today
+            )`,
+    odooExampleNote:l("A non-stored indicator avoids persisting an outdated date-based flag; reread it in the relevant date context. Odoo already has overdue-related behavior. This additional fictional indicator uses posted customer invoices and residual balance and never modifies accounting entries.","Un indicateur non stocké évite de conserver une alerte datée obsolète ; relisez-le dans le contexte de date approprié. Odoo comporte déjà des traitements de retard. Cet indicateur fictif supplémentaire utilise les factures clients comptabilisées et leur solde restant, sans modifier les écritures."),
+    odooModelSource:'https://github.com/odoo/odoo/blob/20.0/addons/account/models/account_move.py',
     functionName:'is_overdue',parameters:['days_late','paid'],
     starterCode:'def is_overdue(days_late, paid):\n    # TODO: consider payment status.\n    return days_late > 0\n',
     solutionCode:'def is_overdue(days_late, paid):\n    return days_late > 0 and not paid\n',
@@ -173,3 +289,30 @@ export function codingCases(ticketId:unknown,caseIds?:unknown):{ticket:CodingTic
   return {ticket,cases:caseIds.map(id=>ticket.cases.find(c=>c.id===id)!)}
 }
 
+/** A small real add-on's layout, for orientation, not a downloadable module. */
+export const odooAddonExample={
+  tree:`training_sale_policy/
+  __manifest__.py
+  __init__.py
+  models/
+    __init__.py
+    sale_order.py
+  tests/
+    __init__.py
+    test_sale_policy.py`,
+  manifest:`{
+    "name": "Training Sale Policy",
+    "version": "1.0",
+    "depends": ["sale_stock"],
+    "installable": True,
+    "license": "LGPL-3",
+}`,
+  rootInit:'from . import models',
+  modelsInit:'from . import sale_order',
+  description:l(
+    'On a real Odoo server the manifest declares dependencies, the import files register the Python model extension, and an Odoo TransactionCase tests the workflow in a test database. A custom view may need XML in the manifest; choose the relevant dependencies for each ticket. None of these ORM examples is installed, executed or server-tested here.',
+    'Sur un vrai serveur Odoo, le manifeste déclare les dépendances, les fichiers d’import enregistrent l’extension du modèle et un test Odoo TransactionCase vérifie le processus dans une base de test. Une vue personnalisée peut nécessiter du XML dans le manifeste ; choisissez les dépendances propres au ticket. Aucun exemple ORM n’est installé, exécuté ni testé sur serveur ici.'
+  ),
+  reference:'https://www.odoo.com/documentation/20.0/developer/tutorials/getting_started/01_architecture.html',
+  testReference:'https://www.odoo.com/documentation/20.0/developer/tutorials/unit_tests.html',
+}

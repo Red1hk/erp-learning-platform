@@ -1,6 +1,6 @@
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 import { loadPyodide, type PyodideInterface } from 'pyodide'
-import { codingTickets, getCodingTicket, codingCases, type CodingTicket } from '../content/coding-tickets'
+import { codingTickets, getCodingTicket, codingCases, odooAddonExample, type CodingTicket } from '../content/coding-tickets'
 import { allCodingTestsPassed, applyCodingOutput, initialCodingRecord, runCodingRule, type CodingReport } from './codingEngine'
 import { CODING_HARNESS } from './codingHarness'
 
@@ -18,17 +18,33 @@ describe('independent bilingual coding track',()=>{
     expect(new Set(codingTickets.map(t=>t.id)).size).toBe(5)
     expect(new Set(codingTickets.map(t=>t.module)).size).toBe(5)
     for(const t of codingTickets){
-      for(const x of [t.title,t.brief,t.description,t.hint,t.explanation,t.action,t.initialStatus,t.recordTitle,t.moduleLabel,...t.steps,...t.parameterLabels,...t.cases.map(c=>c.label)]){
+      for(const x of [t.title,t.brief,t.description,t.hint,t.explanation,t.action,t.initialStatus,t.recordTitle,t.moduleLabel,t.odooExampleNote,...t.steps,...t.parameterLabels,...t.cases.map(c=>c.label)]){
         expect(x.en).not.toBe('')
         expect(x.fr).not.toBe('')
       }
       expect(t.parameterLabels).toHaveLength(t.parameters.length)
+      expect(t.odooModelSource).toMatch(/^https:\/\/github\.com\/odoo\/odoo\/blob\/20\.0\/addons\//)
+      expect(t.odooExample).toContain('class Training')
       expect(t.reference.url).toMatch(/^https:\/\/www\.odoo\.com\/documentation\/20\.0\/developer\//)
       expect(t.cases.find(c=>c.id===t.reproduceCaseId)).toBeDefined()
       expect(t.cases.filter(c=>c.expected===true).length).toBeGreaterThan(0)
       expect(t.cases.filter(c=>c.expected===false).length).toBeGreaterThan(0)
       expect(t.cases.every(c=>c.inputs.length===t.parameters.length)).toBe(true)
     }
+  })
+  it('provides read-only Odoo examples with syntactically valid Python; never executes those imports or classes',()=>{
+    for(const t of codingTickets){
+      py.globals.set('__read_only_excerpt',t.odooExample)
+      try {
+        expect(py.runPython('import ast\nast.parse(__read_only_excerpt); True')).toBe(true)
+      } finally {
+        py.globals.delete('__read_only_excerpt')
+      }
+    }
+    expect(odooAddonExample.tree).toContain('__manifest__.py')
+    expect(odooAddonExample.rootInit).toBe('from . import models')
+    expect(odooAddonExample.modelsInit).toBe('from . import sale_order')
+    expect(odooAddonExample.manifest).toContain('sale_stock')
   })
   it.each(codingTickets)('$id executes actual Python and its solution passes every distinct case',(ticket)=>{
     const wrong=run(ticket,ticket.starterCode)
@@ -143,7 +159,8 @@ describe('independent bilingual coding track',()=>{
     'def can_confirm(discount, role, threshold):\n    return [discount]',
     'def different(discount, role, threshold):\n    return False',
     'def can_confirm(discount, role):\n    return False',
-    'def can_confirm(discount, role, threshold):\n    return __builtins__'
+    'def can_confirm(discount, role, threshold):\n    return __builtins__',
+    'def can_confirm(discount, role, threshold):\n    def other():\n        return True\n    return False'
   ])('rejects unsupported code: %s',source=>expect(run(getCodingTicket('sales-discount')!,source).kind).toBe('unsupported'))
   it('reports syntax and name errors without changing records',()=>{
     const t=getCodingTicket('sales-discount')!
