@@ -1111,6 +1111,12 @@ test('Sales coding ticket reproduces, rejects a bad fix, deploys real Python and
   await expect(page.getByText(ticket.brief.en,{exact:true})).toBeVisible();
   await expect(codingControl(page,'editor')).toHaveValue(ticket.starterCode);
   await reproduceAndReset(page,ticket);
+  // The new coding worker also enforces its restricted Python sandbox, not
+  // only the legacy preview. An import cannot be deployed or run.
+  await codingControl(page,'editor').fill('import os\ndef can_confirm(discount, role, threshold):\n    return True\n');
+  await codingControl(page,'run-tests').click();
+  await expect(codingControl(page,'error')).toContainText(/unsupported code/i,{timeout:35000});
+  await expect(codingControl(page,'deploy')).toBeDisabled();
   // A blanket prohibition is not a fix and must never deploy.
   await codingControl(page,'editor').fill('def can_confirm(discount, role, threshold):\n    return False\n');
   await codingControl(page,'run-tests').click();
