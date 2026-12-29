@@ -880,6 +880,17 @@ test('French and dark preferences persist across reload and apply to the Odoo wo
   await expect(state(page,'quoteTotal')).toContainText(/5[,.\s\u202f]?520/);
   await expect(page.getByTestId('mission-statement')).toContainText(fr.ticket);
   await capture(page,'odoo-sales-dark-fr');
+  const surface=page.locator('.erp-surface');
+  const darkSurface=await surface.evaluate(node=>getComputedStyle(node).backgroundColor);
+  await page.getByTestId('workspace-language-select').selectOption('en');
+  await expect(page.locator('html')).toHaveAttribute('lang','en');
+  await expect(page.getByRole('heading',{name:en.title,exact:true})).toBeVisible();
+  await expect(state(page,'quoteStatus')).toContainText(/draft/i);
+  await expect(state(page,'quoteTotal')).toContainText(/5[,.\s]?520/);
+  await page.getByTestId('workspace-theme-select').selectOption('light');
+  await expect(page.locator('html')).toHaveAttribute('data-theme','light');
+  await expect.poll(()=>surface.evaluate(node=>getComputedStyle(node).backgroundColor)).not.toBe(darkSurface);
+  await expect(state(page,'quoteTotal')).toContainText(/5[,.\s]?520/);
 });
 
 test('portal guide offers separate expandable learning bricks and legacy help route',async ({page})=>{
