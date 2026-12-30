@@ -328,5 +328,5 @@ test('denied tour storage is nonfatal and keeps the dismissal for the current vi
   await expect(page.getByTestId('odoo-path-selector')).toBeVisible();
   await expect(tour(page)).not.toBeVisible();
   await replay(page).click();
-  await finish(page,3);
+  await finish(page,4);
 });
