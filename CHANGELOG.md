@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.7.0 — Production practice and platform polish
+
+- Add Manufacturing, Quality and Maintenance rubriques with bill-of-materials practice, work order and stock operations, quality rework and corrective equipment recovery.
+- Add an independent integrated production challenge while retaining every previous functional mission and the five coding workshops.
+- Refine interior course navigation, progress, guide and instructional hierarchy while preserving the approved homepage.
+- Keep production state isolated and deterministic, with explicit training-specific boundaries and no external ERP service.
+
+
 ## 0.6.1 — Editorial landing-page refinement
 
 - Redesign all three platform cards as visually distinct, dimensional gradient surfaces with original product-inspired artwork.

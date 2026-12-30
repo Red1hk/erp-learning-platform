@@ -1,10 +1,10 @@
 # ERP Learning Lab
 
-An independent, no-account ERP learning simulator. Practice with a fictional furniture company: qualify an opportunity, prepare a quotation, review a discount exception, purchase missing stock, reserve and deliver goods, invoice and record payment.
+An independent, no-account ERP learning simulator. Practice with a fictional furniture company: qualify an opportunity, prepare a quotation, review a discount exception, purchase missing stock, reserve and deliver goods, invoice and record payment, and practice manufacturing with component stock, quality and equipment maintenance.
 
 **Educational simulation, not Odoo, SAP or Salesforce software.** No affiliation, endorsement, real company data, or certification. All records are fictional. The current track targets selected Odoo 20.0 navigation, interface conventions, terminology and process concepts across selected business applications; simplified rules and documentation references are displayed in each mission. Salesforce is a CRM track. SAP and Salesforce orientations are on the roadmap after feedback on the full Odoo learning loop.
 
-## Learning preview (0.6.1)
+## Learning preview (0.7.0)
 
 [Changelog](CHANGELOG.md) · [Architecture](docs/architecture.md) · [Acceptance checklist](docs/acceptance.md) · [Design research](docs/design-reference.md) · [Student UX research and vote](docs/student-ux-decision.md) · [Curriculum and sources](docs/CURRICULUM.md)
 
@@ -23,7 +23,7 @@ The minimal home has a manual-first editorial welcome carousel and three dimensi
 
 ## Practice inside the ERP
 
-Learning paths are organized by module: Contacts, CRM, Sales, Purchase, Inventory, Accounting and Project. Each guided mission begins with the business request and concise numbered steps; an independent assessment withholds the procedural steps. The reduced Odoo-style interface offers app switching, record lists, forms, operational status bars, related records and a collapsible coaching panel. The exercise only exposes relevant controls and fictional records. This is a documentation-guided approximation, not a bundled Odoo installation or a certification environment.
+Learning paths are organized by module: Contacts, CRM, Sales, Purchase, Inventory, Accounting, Project, Manufacturing, Quality and Maintenance. Each guided mission begins with the business request and concise numbered steps; an independent assessment withholds the procedural steps. The reduced Odoo-style interface offers app switching, record lists, forms, operational status bars, related records and a collapsible coaching panel. The exercise only exposes relevant controls and fictional records. This is a documentation-guided approximation, not a bundled Odoo installation or a certification environment.
 
 ## Coding inside the training simulation
 
@@ -56,4 +56,4 @@ Progress lives in your browser, not on GitHub. Export a backup to move across de
 
 ## Scope gate
 
-The functional checkpoint includes the original five-module opportunity-to-cash course with procurement and the independent integrated assessment, plus standalone Contacts and Project practice. Guided practice, an optional existing Python discount exercise, progressive hints, local progress and source disclosure remain available. A separate beginner Coding path uses restricted Python business-rule exercises with before/after records, test outputs and simulated deployment. It does not execute actual Odoo ORM code; real server setup is outside scope. Real vendor system verification, independent learner studies, additional platforms, organization administration and cross-device sync are not claimed by this release.
+The functional checkpoint includes the original five-module opportunity-to-cash course with procurement and the independent integrated assessment, plus standalone Contacts and Project practice. A separate production assessment connects the Manufacturing, Quality, Maintenance and Inventory perspectives within a fictional production order. Guided practice, an optional existing Python discount exercise, progressive hints, local progress and source disclosure remain available. A separate beginner Coding path uses restricted Python business-rule exercises with before/after records, test outputs and simulated deployment. It does not execute actual Odoo ORM code; real server setup is outside scope. Real vendor system verification, independent learner studies, additional platforms, organization administration and cross-device sync are not claimed by this release.
