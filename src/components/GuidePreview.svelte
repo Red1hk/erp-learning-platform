@@ -55,7 +55,7 @@
         <div><span class="guide-mock-kicker">{tr('LEARN THROUGH PRACTICE','APPRENDRE PAR LA PRATIQUE')}</span><h3>{tr('Welcome to ERP Learning Lab.','Bienvenue dans ERP Learning Lab.')}</h3>
           {#if scene.layout==='home'}{@render focusTarget()}{:else}<span class="guide-ui-button">{tr('Start learning','Commencer à apprendre')}</span>{/if}
         </div>
-        <div class="guide-mini-stack" aria-hidden="true"><i>SAP</i><i>Salesforce</i><i>Odoo</i></div>
+        <div class="guide-mini-stack" aria-hidden="true"><i>Odoo</i><i>SAP</i><i>Salesforce</i></div>
       </div>
     </div>
   {:else if scene.layout==='tracks'}
