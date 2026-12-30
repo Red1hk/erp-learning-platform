@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.9.0 — Odoo version-aware curriculum
+
+- Add persistent Odoo 17/18/19/20 selection across Functional and Coding, keeping the home design unchanged.
+- Preserve shared mission and ticket IDs and progress; group only documented product, valuation, production, XML, constraint and API differences into separate exercises.
+- Provide interactive local ERP records and bounded editable migration labs with bilingual instructions, checks and official references.
+- Track each distinct version variant once, with separate local progress, and extend both onboarding and the illustrated guide.
+
 ## 0.8.0 — Contextual onboarding
 
 - Add an in-page, learner-paced first-visit walkthrough across the major learning areas, using the actual interface rather than a separate tutorial.

@@ -2,9 +2,9 @@
 
 An independent, no-account ERP learning simulator. Practice with a fictional furniture company: qualify an opportunity, prepare a quotation, review a discount exception, purchase missing stock, reserve and deliver goods, invoice and record payment, and practice manufacturing with component stock, quality and equipment maintenance.
 
-**Educational simulation, not Odoo, SAP or Salesforce software.** No affiliation, endorsement, real company data, or certification. All records are fictional. The current track targets selected Odoo 20.0 navigation, interface conventions, terminology and process concepts across selected business applications; simplified rules and documentation references are displayed in each mission. Salesforce is a CRM track. SAP and Salesforce orientations are on the roadmap after feedback on the full Odoo learning loop.
+**Educational simulation, not Odoo, SAP or Salesforce software.** No affiliation, endorsement, real company data, or certification. All records are fictional. The current track offers Odoo 17.0, 18.0, 19.0 and 20.0 learning contexts. The shared process simulation follows selected Odoo 20.0 interface conventions; version-specific exercises use the documented behavior of the selected release. Simplified rules and references are disclosed in each mission. Salesforce is a CRM track. SAP and Salesforce orientations are on the roadmap after feedback on the full Odoo learning loop.
 
-## Learning preview (0.8.0)
+## Learning preview (0.9.0)
 
 [Changelog](CHANGELOG.md) · [Architecture](docs/architecture.md) · [Acceptance checklist](docs/acceptance.md) · [Design research](docs/design-reference.md) · [Student UX research and vote](docs/student-ux-decision.md) · [Curriculum and sources](docs/CURRICULUM.md)
 
@@ -20,6 +20,10 @@ The minimal home has a manual-first editorial welcome carousel and three dimensi
 - `#/lesson/<id>/<mode>`: existing Odoo-style workspace links.
 - `#/progress`: learner progress and backup/restore.
 - `#/guide` (legacy `#/about` alias): growing help library.
+
+## Odoo versions
+
+Choose 17, 18, 19 or 20 on the Odoo path or either catalog. The 16 functional missions and five Python business-rule tickets form one shared curriculum. Separate, selectable version practices cover five distinct functional variants and five distinct technical variants; equivalent behaviors across releases use the same completion ID. Topics include inventory configuration, perpetual valuation, automatic MO destination packaging, XML views/window actions, SQL constraint declarations and the 20 database RPC migration. See [version curriculum and sources](docs/odoo-version-curriculum.md).
 
 ## Practice inside the ERP
 

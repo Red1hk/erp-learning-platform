@@ -9,7 +9,7 @@
     <div><strong>{t('Odoo version','Version Odoo')}</strong><p>{t('Learn the core once. Compare real differences by release.','Apprenez le tronc commun une fois. Comparez les différences réelles par version.')}</p></div>
     <div class="version-options" role="group" aria-label={t('Odoo major versions','Versions majeures Odoo')}>
       {#each odooVersions as item}
-        <button type="button" data-testid={'odoo-version-'+item} class:chosen={version===item} aria-pressed={version===item} onclick={()=>onChange(item)}>{item}.0{#if item==='20'}<span>{t('Latest','Récente')}</span>{/if}</button>
+        <button type="button" data-testid={'odoo-version-'+item} class={{chosen:version===item}} aria-pressed={version===item} onclick={()=>onChange(item)}>{item}.0{#if item==='20'}<span>{t('Latest','Récente')}</span>{/if}</button>
       {/each}
     </div>
   </div>
