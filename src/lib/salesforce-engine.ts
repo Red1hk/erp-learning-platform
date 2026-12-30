@@ -22,7 +22,7 @@ export function sfApply(s:SfState,a:SfAction):SfResult {
  }
  if(!s.opportunity)return fail('opportunity')
  if(s.stage==='Closed Won'||s.stage==='Closed Lost')return fail('closed')
- if(a.type==='products')return Number.isInteger(a.quantity)&&a.quantity>0&&a.quantity<=1000?good({quantity:a.quantity}):fail('quantity')
+ if(a.type==='products')return Number.isInteger(a.quantity)&&a.quantity>0&&a.quantity<=1000?good({quantity:a.quantity,accepted:s.quantity===a.quantity?s.accepted:false}):fail('quantity')
  if(a.type==='role')return good({decisionMaker:true})
  if(a.type==='accept')return s.stage!=='Proposal/Price Quote'&&s.stage!=='Negotiation/Review'?fail('stage'):good({accepted:true})
  if(a.type==='stage'){

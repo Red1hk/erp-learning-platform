@@ -18,10 +18,10 @@ Three guided snapshots plus one integrated assessment of a single fictional cust
 
 1. Qualify and convert: log discovery, qualify, convert with an opportunity name, see linked Account/Contact/Opportunity.
 2. Proposal: add twelve chairs at EUR250 from a fixed price book, advance from Qualification through Needs Analysis to Proposal/Price Quote, inspect EUR3,000 amount.
-3. Close: prepared proposal, assign Decision Maker contact role, log acceptance, advance to Negotiation/Review and close. Closure requires the case evidence and prevents further editing. Reset restores the snapshot.
+3. Close: prepared proposal, assign Decision Maker contact role, log acceptance, advance to Negotiation/Review and close. Closure requires the case evidence and prevents further editing. Changing product quantity invalidates prior customer acceptance, so the final proposal must be accepted again. Reset restores the snapshot.
 
 4. Integrated assessment: begin with a clean lead, convert and manage the same connected records through a won sale; verify six criteria together. Independent from guided snapshot attempts.
 
 ## Coding exercises
 
-SOQL parser recognizes only SELECT Name/Amount/StageName from Opportunity, optional WHERE StageName = literal. It evaluates fixture rows and marks correct only if both required columns and precise filter are present; unsupported forms fail. Apex parser recognizes the exact bounded Boolean method signature with a numeric comparison, evaluates six fixture discounts, and requires strict >15 threshold. No real compiler, DML, networking, arbitrary JS evaluation, anonymous execution, triggers, database or actual deployment. Both coding tickets present results with failed boundary cases rather than promising real-org installation. Explicit local fixture data is synthetic.
+SOQL parser recognizes only SELECT Name/Amount/StageName from Opportunity, optional WHERE StageName = literal. It evaluates fixture rows and marks correct only if both required columns and precise filter are present; unsupported forms fail. Apex parser recognizes the exact bounded Boolean method signature with a numeric comparison, evaluates six fixture discounts, and requires strict >15 threshold. No real compiler, DML, networking, arbitrary JS evaluation, anonymous execution, triggers, database or actual deployment. The Apex results also show the manager-review outcome on a small fictional opportunity card. Both coding tickets present results with failed boundary cases rather than promising real-org installation. Explicit local fixture data is synthetic.

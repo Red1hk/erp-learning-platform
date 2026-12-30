@@ -14,3 +14,14 @@
 .sap-code-panel{display:flex;flex-direction:column;gap:12px}.sap-code-panel>header{padding:0 0 12px}.sap-editor-info{background:var(--sap-soft);color:var(--sap-blue);font:12px/1.5 ui-monospace,monospace;padding:10px;border-radius:6px;overflow-wrap:anywhere}.sap-code-panel textarea{font:14px/1.6 ui-monospace,monospace;resize:vertical;width:100%;min-height:190px;border:1px solid var(--sap-line);border-radius:7px;background:#10243a;color:#f4f9ff;padding:14px}.sap-code-actions{display:flex;flex-wrap:wrap;gap:9px}.sap-applied{border-color:var(--sap-good);background:var(--sap-good-bg);color:var(--sap-good)}.sap-applied>div{display:flex;justify-content:space-between;gap:10px;padding:7px 0;border-bottom:1px solid var(--sap-line)}.sap-applied p{font-weight:650;margin-bottom:0}.sap-footer{padding:18px 0;color:var(--sap-muted);font-size:12px;line-height:1.5}
 @media(max-width:980px){.sap-workspace{grid-template-columns:1fr}.sap-coach{position:static;order:-1}.sap-workspace>.sap-work-area{order:2}.sap-workspace>.sap-code-panel{order:2}.sap-context{display:none}}
 @media(max-width:640px){.sap-main{padding:15px 12px}.sap-shell{padding:10px 12px}.sap-brand{gap:6px}.sap-brand small{display:none}.sap-spaces{padding:0 8px;gap:0}.sap-spaces button{padding:12px 9px;font-size:12px}.sap-spaces span{display:none}.sap-paths{grid-template-columns:1fr}.sap-apps{grid-template-columns:repeat(2,minmax(0,1fr))}.sap-form{grid-template-columns:1fr}.sap-form h3{grid-column:auto}.sap-mission-row{flex-wrap:wrap;padding:12px}.sap-mission-row button{margin-left:auto}.sap-document-flow{gap:4px;padding:8px}.sap-document-flow>div{padding:10px 3px}.sap-document-flow>div strong{font-size:11px}.sap-panel{padding:14px}.sap-record,.sap-rubric{padding:0}.sap-coach{gap:9px}}
+.sap-skip{position:absolute;left:12px;top:-80px;background:white;color:#123454;z-index:80;padding:10px 14px;border-radius:6px}
+.sap-skip:focus{top:10px}
+.sap-rubric>summary{display:flex;align-items:center;gap:12px;cursor:pointer;list-style:none;background:var(--sap-panel);padding:14px 16px;border-radius:9px;font-weight:650}
+.sap-rubric>summary::-webkit-details-marker{display:none}
+.sap-rubric>summary:focus-visible{outline:3px solid var(--sap-blue);outline-offset:-3px}
+.sap-rubric>summary>span:first-child{flex:1;min-width:0;display:grid;gap:3px}
+.sap-rubric>summary strong{font-size:18px;line-height:1.3}
+.sap-rubric>summary small{font-size:11px;color:var(--sap-muted)}
+.sap-rubric[open]>summary{background:var(--sap-soft);border-bottom:1px solid var(--sap-line);border-radius:9px 9px 0 0}
+.sap-rubric[open]>summary>svg{transform:rotate(90deg)}
+.sap-rubric:not([open])>.sap-mission-row{display:none}

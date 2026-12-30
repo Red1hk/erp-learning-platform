@@ -40,3 +40,17 @@
 .sf-editor-label{margin:12px 0 6px}.sf-editor{resize:vertical;width:100%;box-sizing:border-box;padding:14px;background:#142c43;color:#f0f6fc;border:1px solid var(--sf-line);border-radius:6px;font:14px/1.6 ui-monospace,monospace;tab-size:4}.sf-coach pre{white-space:pre-wrap;overflow-wrap:anywhere;background:var(--sf-soft);padding:10px;color:var(--sf-ink);font-size:12px}
 @media(max-width:890px){.sf-workspace{grid-template-columns:minmax(0,1fr)}.sf-coach{grid-row:1}.sf-demo-label{margin-left:0}.sf-main{padding:14px}}
 @media(max-width:560px){.sf-top{gap:8px;padding:9px;position:static}.sf-tools{margin-left:0}.sf-tools button span{display:none}.sf-path-cards{grid-template-columns:1fr}.sf-intro{padding:15px}.sf-main{padding:10px}.sf-lab h1{font-size:24px}.sf-catalog-row{align-items:start;flex-direction:column}.sf-highlights{gap:10px}.sf-fields{grid-template-columns:1fr}.sf-stage-track button{font-size:10px}.sf-record-heading{padding:12px;flex-wrap:wrap}.sf-appbar{gap:7px}.sf-appbar nav{width:100%;gap:2px}.sf-appbar nav button{font-size:11px;padding:7px 6px}.sf-coach{padding:13px}}
+.sf-code-business{border:1px solid var(--sf-line,#c7d7e4);border-radius:8px;padding:14px;margin:12px 0 15px;background:var(--sf-panel,transparent)}
+.sf-code-business-title{display:flex;align-items:center;gap:9px;margin-bottom:12px}
+.sf-code-business-title .sf-object-icon{width:34px;height:34px;flex:none}
+.sf-code-business-title h3{font-size:17px;margin:2px 0 0}
+.sf-code-business-title small{font-size:11px}
+.sf-code-business-cases{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.sf-code-business-cases>div{border:1px solid var(--sf-line,#c7d7e4);border-radius:6px;display:grid;gap:7px;padding:10px;font-size:12px}
+.sf-code-decision{font-weight:700}
+.sf-code-decision.review{color:#a65b13}
+.sf-code-decision.accepted{color:#15714f}
+.sf-lab[data-theme="dark"] .sf-code-decision.review{color:#f3bd77}
+.sf-lab[data-theme="dark"] .sf-code-decision.accepted{color:#9de3c2}
+.sf-query-heading{font-size:14px;margin:14px 0 7px}
+@media(max-width:520px){.sf-code-business-cases{grid-template-columns:1fr}}

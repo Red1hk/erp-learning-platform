@@ -33,6 +33,20 @@ describe('Sales Cloud local simulation',()=>{
   expect(sfCriteria(won,'sf-close-won')).toEqual([true,true,true])
   expect(sfApply(won,{type:'products',quantity:10})).toMatchObject({ok:false,error:'closed'})
  })
+ it('invalidates acceptance on price-affecting quantity edits and requires acceptance of the final proposal',()=>{
+  const proposed=sfApply(sfSeed('sf-close-won'),{type:'role'}).state
+  const accepted=sfApply(proposed,{type:'accept'}).state
+  expect(sfApply(accepted,{type:'products',quantity:12}).state.accepted).toBe(true)
+  const changed=sfApply(accepted,{type:'products',quantity:9}).state
+  expect(changed.accepted).toBe(false)
+  const newAccepted=sfApply(changed,{type:'accept'}).state
+  const restored=sfApply(newAccepted,{type:'products',quantity:12}).state
+  expect(restored.accepted).toBe(false)
+  const negotiation=sfApply(restored,{type:'stage',stage:'Negotiation/Review'}).state
+  expect(sfApply(negotiation,{type:'stage',stage:'Closed Won'})).toMatchObject({ok:false,error:'approval'})
+  const confirmed=sfApply(negotiation,{type:'accept'}).state
+  expect(sfCriteria(sfApply(confirmed,{type:'stage',stage:'Closed Won'}).state,'sf-close-won')).toEqual([true,true,true])
+ })
  it('integrated assessment starts from a clean lead and checks the complete connected pipeline',()=>{
   let s=sfSeed('sf-integrated')
   expect(sfCriteria(s,'sf-integrated')).toEqual([false,false,false,false,false,false])

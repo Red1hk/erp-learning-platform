@@ -10,9 +10,12 @@ async function capture(page:Page,name:string){
  const dir=process.env.ERP_QA_SCREENSHOTS
  if(dir){await mkdir(dir,{recursive:true});await page.screenshot({path:join(dir,name+'.png'),animations:'disabled'})}
 }
+const outsideByPage=new WeakMap<Page,string[]>()
+const errorsByPage=new WeakMap<Page,string[]>()
 test.beforeEach(async({page,context,baseURL})=>{
  const origin=new URL(baseURL!).origin
  const outside:string[]=[],errors:string[]=[]
+ outsideByPage.set(page,outside);errorsByPage.set(page,errors)
  page.on('pageerror',error=>errors.push(error.message))
  page.on('console',message=>{if(message.type()==='error'&&/content security policy|CSP violation/i.test(message.text()))errors.push(message.text())})
  await context.route('**/*',async route=>{
@@ -21,8 +24,8 @@ test.beforeEach(async({page,context,baseURL})=>{
   outside.push(url.href);await route.abort()
  })
  await context.addInitScript(()=>{if(!localStorage.getItem('erp-lab-tour-v1'))localStorage.setItem('erp-lab-tour-v1',JSON.stringify({version:1,auto:false,seen:[]}))})
- page.on('close',()=>{expect(outside).toEqual([]);expect(errors).toEqual([])})
 })
+test.afterEach(async({page})=>{expect(outsideByPage.get(page)??[]).toEqual([]);expect(errorsByPage.get(page)??[]).toEqual([])})
 async function startPortal(page:Page){
  await page.goto('./')
  await expect(page.getByTestId('portal-home')).toBeVisible()
@@ -65,6 +68,8 @@ test('SAP full procure-to-invoice pipeline validates business guards and persist
  await startPortal(page)
  await page.getByTestId('choose-platform-sap').click()
  await page.getByTestId('sap-functional-path').click()
+ await expect(page.getByTestId('sap-module-sap-integrated')).not.toHaveAttribute('open','')
+ await page.getByTestId('sap-module-sap-integrated').locator('summary').click()
  await page.getByTestId('sap-mission-sap-integrated').click()
  await page.getByTestId('sap-check-work').click()
  await expect(page.getByTestId('sap-check-result')).toContainText('incomplete')
@@ -178,6 +183,16 @@ test('Salesforce integrated customer journey creates related records, builds pro
  await page.getByTestId('sf-add-role').click()
  await page.getByTestId('sf-activity').click()
  await page.getByTestId('sf-log-acceptance').click()
+ await page.getByTestId('sf-related').click()
+ await page.getByTestId('sf-product-quantity').fill('9')
+ await page.getByTestId('sf-add-product').click()
+ await expect(page.getByTestId('sf-feedback')).toContainText('Record customer acceptance')
+ await page.getByTestId('sf-product-quantity').fill('12')
+ await page.getByTestId('sf-add-product').click()
+ await stage(page,4)
+ await expect(page.getByTestId('sf-feedback')).toContainText('recorded acceptance')
+ await page.getByTestId('sf-activity').click()
+ await page.getByTestId('sf-log-acceptance').click()
  await stage(page,4)
  await expect(page.getByTestId('sf-stage')).toHaveText('Closed Won')
  await page.getByTestId('sf-check-mission').click()
@@ -202,6 +217,9 @@ test('Salesforce SOQL and Apex checks execute local data semantics with independ
   if(ticket.id==='sf-soql-pipeline'){
     await expect(page.getByText('Nord Workspace',{exact:true})).toBeVisible()
     await expect(page.getByText('Bay Labs — Desks',{exact:true})).toHaveCount(0)
+  }else{
+    await expect(page.getByTestId('sf-apex-preview')).toContainText('Manager review required')
+    await expect(page.getByTestId('sf-apex-preview')).toContainText('No additional review')
   }
   await capture(page,ticket.id)
   await page.getByTestId('salesforce-coding-path').click()

@@ -541,3 +541,13 @@
 .guide-vendor-bar small{font-size:10px}
 .guide-vendor-nav{display:flex;align-items:center;gap:6px;flex-wrap:wrap;border-bottom:1px solid var(--portal-border);padding-bottom:8px}
 .guide-vendor-nav span{font-size:11px;padding:5px 9px;background:var(--portal-soft);border:1px solid var(--portal-border);border-radius:5px;color:var(--portal-ink)}
+/* Keep all three desktop choices actionable in a standard laptop viewport. */
+@media(min-width:961px){
+ .learning-portal[data-testid="portal-platforms"] .portal-content{padding-top:20px}
+ .platform-page-heading{padding:8px 0 20px}
+ .platform-page-heading h1{font-size:clamp(30px,3vw,42px)}
+ .platform-selection-visual{min-height:142px}
+ .platform-selection-body{padding:15px;gap:8px}
+ .platform-selection-description{min-height:50px}
+ .platform-selection-progress{gap:8px;padding:6px 0}
+}
