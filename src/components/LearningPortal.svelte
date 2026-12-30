@@ -1,7 +1,7 @@
 <script lang="ts">
-  import { onMount, type Snippet } from 'svelte'
+  import type { Snippet } from 'svelte'
   import GuidePreview from './GuidePreview.svelte'
-  import OdooMiniature from './OdooMiniature.svelte'
+  import PlatformCardArt from './PlatformCardArt.svelte'
   import { guideGroups, type PortalLanguage, type PortalView, type Translation } from '../content/portal-guide'
   import '../portal.css'
 
@@ -42,9 +42,6 @@
     crm: t('CRM', 'CRM'), sales: t('Sales', 'Ventes'), purchase: t('Purchase', 'Achats'), inventory: t('Inventory', 'Inventaire'), accounting: t('Accounting', 'Comptabilité'), contacts:t('Contacts','Contacts'), project:t('Project','Projet'), capstone: t('Integrated assessment', 'Évaluation intégrée')
   }
   let slide = $state(0)
-  let playing = $state(false)
-  let pausedForPointer = $state(false)
-  let prefersReduced = $state(false)
   let showcase = $derived(slides[slide]!)
   let percentage = $derived(progress.total ? Math.min(100, Math.max(0, Math.round(progress.completed * 100 / progress.total))) : 0)
   const chooseSlide = (n: number) => { slide = (n + slides.length) % slides.length }
@@ -65,21 +62,8 @@
   function selectTopic(id:string){const i=guideTopics.findIndex(({brick})=>brick.id===id);if(i>=0)setTopic(i)}
 
 
-  onMount(() => {
-    const mq = window.matchMedia('(prefers-reduced-motion: reduce)')
-    const sync = () => { prefersReduced = mq.matches; if (mq.matches) playing = false }
-    sync()
-    playing = !prefersReduced
-    mq.addEventListener('change', sync)
-    return () => mq.removeEventListener('change', sync)
-  })
   $effect(() => {
     if (view === 'guide') requestAnimationFrame(() => window.scrollTo({top:0,behavior:'instant'}))
-  })
-  $effect(() => {
-    if (!playing || pausedForPointer || view !== 'home' || prefersReduced) return
-    const interval = window.setInterval(() => chooseSlide(slide + 1), 9000)
-    return () => window.clearInterval(interval)
   })
 </script>
 
@@ -113,54 +97,50 @@
 
   <main class={['portal-content',view==='home'&&'portal-home-main']} id="portal-main" tabindex="-1">
     {#if view === 'home'}
-      <section class="portal-hero" aria-roledescription="carousel" aria-label={tr('Welcome to ERP Learning Lab', 'Bienvenue dans ERP Learning Lab')}
-        onpointerenter={() => pausedForPointer = true} onpointerleave={() => pausedForPointer = false}
-        onfocusin={(e) => { if (!(pausedForPointer && e.target instanceof HTMLElement && e.target.closest('.portal-play'))) playing = false }}>
+      <section class="portal-hero" aria-roledescription="carousel" aria-label={tr('Welcome to ERP Learning Lab', 'Bienvenue dans ERP Learning Lab')}>
         <div class="portal-hero-inner">
           <div class="portal-hero-copy">
             <p class="portal-overline"><span></span>{pick(showcase.eyebrow)}</p>
-            <div aria-live={playing ? 'off' : 'polite'}>
+            <div aria-live="polite">
               {#key slide}<div class="portal-slide" data-testid="carousel-active-platform"><h1>{pick(showcase.title)}</h1><p>{pick(showcase.copy)}</p></div>{/key}
             </div>
             <div class="portal-hero-actions">
-              <button data-testid="portal-nav-odoo" class="portal-primary" onclick={() => onNavigate('odoo')}>{tr('Start learning', 'Commencer à apprendre')} <span aria-hidden="true">↗</span></button>
+              <button data-testid="portal-nav-odoo" class="portal-primary" onclick={() => onNavigate('odoo')}>{tr('Start learning', 'Commencer à apprendre')} <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h15m-6-6 6 6-6 6"/></svg></button>
             </div>
             <div class="portal-carousel">
-              <div class="portal-carousel-dots" aria-label={tr('Slides', 'Diapositives')}>
-                {#each slides as item, index}<button class={index === slide ? 'active' : ''} aria-label={tr('Slide', 'Diapositive') + ' ' + (index + 1) + ': ' + pick(item.title)} aria-pressed={index === slide} onclick={() => { chooseSlide(index); playing = false }}></button>{/each}
+              <button data-testid="carousel-prev" class="portal-carousel-arrow" onclick={() => chooseSlide(slide - 1)} aria-label={tr('Previous slide', 'Diapositive précédente')}><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m14 6-6 6 6 6"/></svg></button>
+              <div class="portal-carousel-dots" role="group" aria-label={tr('Slides', 'Diapositives')}>
+                {#each slides as item, index}<button class={index === slide ? 'active' : ''} aria-label={pick(item.title)} aria-pressed={index === slide} onclick={() => chooseSlide(index)}></button>{/each}
               </div>
-              <span class="portal-carousel-index">0{slide + 1} / 0{slides.length}</span>
-              <button data-testid="carousel-prev" class="portal-carousel-arrow" onclick={() => { chooseSlide(slide - 1); playing = false }} aria-label={tr('Previous slide', 'Diapositive précédente')}>‹</button>
-              <button data-testid="carousel-next" class="portal-carousel-arrow" onclick={() => { chooseSlide(slide + 1); playing = false }} aria-label={tr('Next slide', 'Diapositive suivante')}>›</button>
-              {#if !prefersReduced}<button class="portal-carousel-arrow portal-play" onclick={() => { playing = !playing }} aria-label={playing ? tr('Pause carousel', 'Mettre le carrousel en pause') : tr('Play carousel', 'Lancer le carrousel')}>{playing ? 'Ⅱ' : '▶'}</button>{/if}
+              <button data-testid="carousel-next" class="portal-carousel-arrow" onclick={() => chooseSlide(slide + 1)} aria-label={tr('Next slide', 'Diapositive suivante')}><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m10 6 6 6-6 6"/></svg></button>
             </div>
           </div>
-          <div class="portal-card-stage" aria-label={tr('Available platforms and roadmap', 'Plateformes disponibles et à venir')}>
+          <div class="portal-card-stage" role="group" aria-label={tr('Available platforms and roadmap', 'Plateformes disponibles et à venir')}>
             <div class="portal-card-glow" aria-hidden="true"></div>
             <div class="portal-stack">
-              <article class="portal-stack-card card-salesforce" data-testid="platform-card-salesforce">
+              <article class="portal-stack-card card-odoo" data-testid="platform-card-odoo">
                 <div class="stack-card-content">
-                  <div class="stack-meta"><span>03 / CRM</span><span>{tr('COMING SOON', 'À VENIR')}</span></div>
-                  <h2 class="stack-brand">Salesforce</h2>
-                  <span class="stack-bottom">Sales Cloud</span>
+                  <h2 class="stack-brand">Odoo</h2>
+                  <span class="stack-bottom">{tr('Functional + coding', 'Fonctionnel + code')}</span>
+                  <span class="stack-status stack-available">{tr('Available', 'Disponible')}</span>
                 </div>
-                <div class="stack-art stack-wire-crm" aria-hidden="true"><div><i></i><i></i></div><div><i></i><i></i><i></i></div><div><i></i><i></i></div></div>
+                <div class="stack-art" aria-hidden="true" data-testid="odoo-hero-artifact"><PlatformCardArt platform="odoo" {language}/></div>
               </article>
               <article class="portal-stack-card card-sap" data-testid="platform-card-sap">
                 <div class="stack-card-content">
-                  <div class="stack-meta"><span>02 / ERP</span><span>{tr('COMING SOON', 'À VENIR')}</span></div>
                   <h2 class="stack-brand">SAP</h2>
                   <span class="stack-bottom">S/4HANA</span>
+                  <span class="stack-status">{tr('Coming soon', 'À venir')}</span>
                 </div>
-                <div class="stack-art stack-wire-grid" aria-hidden="true"><div></div><div></div><div></div><div></div><div></div><div></div></div>
+                <div class="stack-art" aria-hidden="true" data-testid="sap-hero-artifact"><PlatformCardArt platform="sap" {language}/></div>
               </article>
-              <article class="portal-stack-card card-odoo" data-testid="platform-card-odoo">
+              <article class="portal-stack-card card-salesforce" data-testid="platform-card-salesforce">
                 <div class="stack-card-content">
-                  <div class="stack-meta"><span>01 / ERP</span><span class="stack-available">{tr('AVAILABLE', 'DISPONIBLE')}</span></div>
-                  <h2 class="stack-brand">Odoo</h2>
-                  <span class="stack-bottom">{tr('Functional + coding', 'Fonctionnel + développement')}</span>
+                  <h2 class="stack-brand">Salesforce</h2>
+                  <span class="stack-bottom">Sales Cloud</span>
+                  <span class="stack-status">{tr('Coming soon', 'À venir')}</span>
                 </div>
-                <div class="stack-art stack-odoo-art" data-testid="odoo-hero-artifact"><OdooMiniature kind="launcher" {language}/></div>
+                <div class="stack-art" aria-hidden="true" data-testid="salesforce-hero-artifact"><PlatformCardArt platform="salesforce" {language}/></div>
               </article>
             </div>
           </div>
