@@ -552,7 +552,7 @@ test('quotation edits require saving or explicit discard; cancel email leaves dr
 test('module sections organize the curriculum and a bold business request precedes numbered guidance',async ({page})=>{
   await page.setViewportSize({width:1440,height:1000});
   await capture(page,'module-catalog');
-  const sections = ['crm','sales','purchase','inventory','accounting','capstone'];
+  const sections = ['crm','sales','purchase','inventory','accounting','contacts','project','capstone'];
   for(const section of sections){
     await expect(page.getByTestId('module-section-'+section)).toBeVisible();
   }
@@ -563,6 +563,8 @@ test('module sections organize the curriculum and a bold business request preced
   await expect(page.getByTestId('module-section-purchase').getByTestId('lesson-purchase-rfq')).toBeVisible();
   await expect(page.getByTestId('module-section-inventory').getByTestId('lesson-partial-delivery')).toBeVisible();
   await expect(page.getByTestId('module-section-accounting').getByTestId('lesson-invoice-payment')).toBeVisible();
+  await expect(page.getByTestId('module-section-contacts').getByTestId('lesson-contacts-related-contact')).toBeVisible();
+  await expect(page.getByTestId('module-section-project').getByTestId('lesson-project-task-dependency')).toBeVisible();
   await expect(page.getByTestId('module-section-capstone').getByTestId('lesson-full-erp-capstone')).toBeVisible();
   expect(await page.locator('[data-testid^="lesson-"]').count()).toBe(lessons.length);
   const search=page.getByRole('searchbox',{name:'Search missions'});
@@ -817,6 +819,11 @@ test('welcome portal presents three distinct platform cards and keyboard-accessi
   const cards=['odoo','sap','salesforce'].map(id=>page.getByTestId('platform-card-'+id));
   for (const card of cards) await expect(card).toBeVisible();
   await expect(cards[0]).toContainText(/Odoo/i);
+  // The available card now shows actual Odoo-style app context, not an abstract illustration.
+  const artifact=cards[0].getByTestId('odoo-hero-artifact');
+  await expect(artifact).toBeVisible();
+  await expect(artifact).toContainText(/sales/i);
+  await expect(artifact).toContainText(/crm/i);
   await expect(cards[1]).toContainText(/SAP/i);
   await expect(cards[2]).toContainText(/Salesforce/i);
   // Planned cards are honest labels, not fabricated running applications.
@@ -857,6 +864,8 @@ test('welcome portal presents three distinct platform cards and keyboard-accessi
   await expect(coding).toBeVisible();
   await expect(page.getByTestId('functional-path')).toContainText(/functional/i);
   await expect(page.getByTestId('coding-path')).toContainText(/coding/i);
+  await expect(page.getByTestId('functional-path-preview')).toBeVisible();
+  await expect(page.getByTestId('coding-path-preview')).toBeVisible();
   const size=[await page.getByTestId('functional-path').boundingBox(),await page.getByTestId('coding-path').boundingBox()];
   expect(size.every(box=>box && box.width>200 && box.height>125),'both modes are substantial distinct choices').toBe(true);
   await capture(page,'odoo-learning-paths');
@@ -945,7 +954,7 @@ test('portal guide presents annotated control-focused callouts, topic navigation
   for(const section of ['getting-started','practice','odoo-modules','coding']){
     await expect(page.getByTestId('guide-section-'+section)).toBeVisible();
   }
-  for(const brick of ['choose-platform','preferences','progress-data','request','workspace','evaluate','technical','crm','sales','purchase','inventory','accounting','capstone','code-reproduce','code-test','code-deploy']){
+  for(const brick of ['choose-platform','preferences','progress-data','request','workspace','evaluate','technical','crm','sales','purchase','inventory','accounting','contacts','project','capstone','code-reproduce','code-test','code-deploy']){
     await expect(page.getByTestId('guide-brick-'+brick)).toHaveCount(1);
   }
   const topic=page.getByTestId('guide-current-topic');
@@ -956,8 +965,16 @@ test('portal guide presents annotated control-focused callouts, topic navigation
   await page.keyboard.press('Enter');
   await expect(topic).toContainText(/choose/i);
   await expect(callout).toBeVisible();
+  await expect(callout).toHaveCount(1);
   await expect(highlight).toBeVisible();
+  await expect(highlight).toHaveCount(1);
+  // Remove decorative browser chrome; show one readable adjacent teaching cue.
+  await expect(page.locator('.guide-browser-dots')).toHaveCount(0);
   await expect(highlight).toContainText('Start learning');
+  const focusColor=await highlight.evaluate(node=>getComputedStyle(node).outlineColor);
+  const [fr,fg,fb]=focusColor.match(/[\d.]+/g)!.slice(0,3).map(Number);
+  expect(fr).toBeGreaterThan(fg);
+  expect(fr).toBeGreaterThan(fb);
   const explanation=(await callout.textContent()??'').trim();
   expect(explanation.length).toBeGreaterThan(15);
   expect(explanation.length).toBeLessThan(420);
@@ -978,6 +995,30 @@ test('portal guide presents annotated control-focused callouts, topic navigation
   await page.getByTestId('guide-brick-crm').click();
   await expect(topic).toContainText(/crm/i);
   await expect(highlight).toBeVisible();
+  await expect(page.getByTestId('guide-odoo-bar')).toBeVisible();
+  await expect(page.getByTestId('guide-record-fields')).toBeVisible();
+  await expect(page.getByTestId('guide-record-table')).toHaveCount(0);
+  // The guide must show different business context for actual module-specific
+  // documents rather than the same chair table regardless of module.
+  const crmFields=await page.getByTestId('guide-record-fields').innerText();
+  await page.getByTestId('guide-brick-sales').click();
+  await expect(page.getByTestId('guide-record-table')).toBeVisible();
+  await expect(page.getByTestId('guide-record-fields')).not.toHaveText(crmFields);
+  await page.getByTestId('guide-brick-accounting').click();
+  await expect(page.getByTestId('guide-record-fields')).toBeVisible();
+  await expect(page.getByTestId('guide-record-table')).toHaveCount(0);
+  for (const id of ['contacts','project']) {
+    await page.getByTestId('guide-brick-'+id).click();
+    await expect(topic).toContainText(new RegExp(id,'i'));
+    await expect(page.getByTestId('guide-record-fields')).toBeVisible();
+    await expect(highlight).toHaveCount(1);
+    await expect(callout).toHaveCount(1);
+    const marker=await highlight.boundingBox(), note=await callout.boundingBox();
+    expect(marker&&note).toBeTruthy();
+    const horizontalGap=Math.max(0,marker!.x-note!.x-note!.width,note!.x-marker!.x-marker!.width);
+    const verticalGap=Math.max(0,marker!.y-note!.y-note!.height,note!.y-marker!.y-marker!.height);
+    expect(Math.hypot(horizontalGap,verticalGap),'contextual note should sit beside the highlighted control').toBeLessThanOrEqual(100);
+  }
   await page.getByTestId('guide-brick-code-deploy').click();
   await expect(highlight).toContainText(/deploy/i);
   await expect(callout).toContainText(/deploy|rule/i);
@@ -1028,6 +1069,13 @@ test('mobile portal home, guide and Odoo catalog stay within the viewport',async
   await page.getByTestId('portal-nav-guide').click();
   await expect(page.getByTestId('portal-guide')).toBeVisible();
   expect(await width()).toBeLessThanOrEqual(392);
+  const topics=page.getByRole('combobox',{name:'Sujet du guide'});
+  await expect(topics).toBeVisible();
+  await topics.selectOption('sales');
+  await expect(page.getByTestId('guide-brick-sales')).toHaveAttribute('aria-current','step');
+  await expect(page.getByTestId('guide-highlight')).toBeVisible();
+  await expect(page.getByTestId('guide-callout')).toBeVisible();
+  expect(await width()).toBeLessThanOrEqual(392);
   await capture(page,'portal-mobile-guide');
   await page.getByTestId('portal-nav-home').click();
   await enterFunctional(page);
@@ -1037,6 +1085,8 @@ test('mobile portal home, guide and Odoo catalog stay within the viewport',async
 
 // The new technical lessons must execute actual learner code in local Pyodide,
 // not simply show a success badge or alter any functional mission record.
+// Bounded startup (90s) is separate from the 30s rule-execution budget.
+const codingWait=125000;
 type CodingTicket = (typeof codingTickets)[number];
 function codingTicket(id:string):CodingTicket{
   const item=codingTickets.find(ticket=>ticket.id===id);
@@ -1053,14 +1103,14 @@ async function openCoding(page:Page,id:string){
 function codingControl(page:Page,name:string){return page.getByTestId('coding-'+name);}
 async function codingRecordMatches(page:Page,ticket:CodingTicket,id:string,output:boolean){
   const record=codingControl(page,'record');
-  await expect(codingControl(page,'workbench')).toHaveAttribute('data-running','false',{timeout:35000});
+  await expect(codingControl(page,'workbench')).toHaveAttribute('data-running','false',{timeout:codingWait});
   await expect(record).toHaveAttribute('data-case-id',id);
   await expect(codingControl(page,'action-result')).toBeVisible();
-  await expect(record).toHaveAttribute('data-allowed',String(output),{timeout:35000});
+  await expect(record).toHaveAttribute('data-allowed',String(output),{timeout:codingWait});
   // A denied transactional action leaves the original document in draft. A
   // blocked action is the actual result, not a fabricated new business status.
   const transactional=['sales-discount','crm-required','purchase-minimum'].includes(ticket.id);
-  await expect(codingControl(page,'record-status')).toHaveText(!output&&transactional?ticket.initialStatus.en:ticket.outcomeLabels[output?'true':'false'].en,{timeout:35000});
+  await expect(codingControl(page,'record-status')).toHaveText(!output&&transactional?ticket.initialStatus.en:ticket.outcomeLabels[output?'true':'false'].en,{timeout:codingWait});
   await expect(codingControl(page,'action-result')).toContainText('Actual · '+ticket.outcomeLabels[output?'true':'false'].en);
 
   if(ticket.id==='sales-discount'){
@@ -1085,22 +1135,65 @@ async function reproduceAndReset(page:Page,ticket:CodingTicket){
     await expect(codingControl(page,'record')).toHaveAttribute('data-delivery-count','0');
   }
 }
-async function solveCoding(page:Page,ticket:CodingTicket){
+async function guideRoundTrip(page:Page,ticket:CodingTicket){
+  await page.getByRole('button',{name:'Help and about',exact:true}).click();
+  await expect(page).toHaveURL(/#\/guide$/);
+  await expect(page.getByTestId('portal-guide')).toBeVisible();
+  await page.getByTestId('guide-brick-code-test').click();
+  await page.goBack();
+  await expect(page).toHaveURL(new RegExp('#/odoo/coding/'+ticket.id+'$'));
+  await expect(codingControl(page,'workbench')).toBeVisible();
+}
+async function solveCoding(page:Page,ticket:CodingTicket,beforeDeploy?:()=>Promise<void>){
   await codingControl(page,'editor').fill(ticket.solutionCode);
   await codingControl(page,'run-tests').click();
-  await expect(codingControl(page,'workbench')).toHaveAttribute('data-running','false',{timeout:35000});
-  await expect(codingControl(page,'test-result')).toBeVisible({timeout:35000});
+  await expect(codingControl(page,'workbench')).toHaveAttribute('data-running','false',{timeout:codingWait});
+  await expect(codingControl(page,'test-result')).toBeVisible({timeout:codingWait});
   for(const c of ticket.cases){
     const row=codingControl(page,'test-case-'+c.id);
-    await expect(row).toBeVisible({timeout:35000});
-    await expect(row).toHaveAttribute('data-passed','true',{timeout:35000});
+    await expect(row).toBeVisible({timeout:codingWait});
+    await expect(row).toHaveAttribute('data-passed','true',{timeout:codingWait});
     await expect(row).toContainText(c.label.en);
     await expect(row.locator('td').nth(0)).toContainText(c.expected?'True':'False');
     await expect(row.locator('td').nth(1)).toContainText(c.expected?'True':'False');
   }
-  await expect(codingControl(page,'deploy')).toBeEnabled({timeout:35000});
+  await expect(codingControl(page,'deploy')).toBeEnabled({timeout:codingWait});
+  if(beforeDeploy) await beforeDeploy();
   await codingControl(page,'deploy').click();
   await expect(codingControl(page,'retest')).toBeEnabled();
+  await expect(page.locator('.coding-verified-count strong')).toHaveText('0/2');
+}
+async function cancelStartingCoding(page:Page,ticket:CodingTicket){
+  // Hold the real local module Worker request. This makes cancellation
+  // deterministic even on a very fast browser, without mocking Python output.
+  const pattern='**/assets/coding.worker-*.js';
+  let requested=false;
+  let release:(()=>void)|undefined;
+  const handler=async(route:import('@playwright/test').Route)=>{
+    requested=true;
+    await new Promise<void>(resolve=>{release=resolve});
+    await route.continue().catch(()=>{});
+  };
+  await page.route(pattern,handler);
+  try{
+    await codingControl(page,'editor').fill(ticket.solutionCode);
+    await codingControl(page,'run-tests').click();
+    await expect.poll(()=>requested,{timeout:10000}).toBe(true);
+    await expect(codingControl(page,'workbench')).toHaveAttribute('data-running','true');
+    await expect(codingControl(page,'workbench')).toHaveAttribute('data-runtime-phase','starting');
+    await codingControl(page,'cancel').click();
+    await expect(codingControl(page,'workbench')).toHaveAttribute('data-running','false');
+    await expect(codingControl(page,'workbench')).toHaveAttribute('data-runtime-phase','idle');
+    await expect(codingControl(page,'editor')).toHaveValue(ticket.solutionCode);
+    await expect(codingControl(page,'error')).toContainText(/cancelled/i);
+    await expect(codingControl(page,'deploy')).toBeDisabled();
+  }finally{
+    release?.();
+    await page.unroute(pattern,handler);
+  }
+  // Releasing the interrupted request must not change the editor or result.
+  await expect(codingControl(page,'editor')).toHaveValue(ticket.solutionCode);
+  await expect(codingControl(page,'deploy')).toBeDisabled();
 }
 async function replayCoding(page:Page,ticket:CodingTicket,id:string){
   const c=ticket.cases.find(c=>c.id===id)!;
@@ -1112,7 +1205,7 @@ async function replayCoding(page:Page,ticket:CodingTicket,id:string){
 test('Sales coding ticket reproduces, rejects a bad fix, deploys real Python and retests actual quotation outcomes',async ({page})=>{
   // Each Pyodide evaluation initializes a fresh isolated local worker; multiple
   // sequential evaluations need a cumulative allowance, not a looser worker bound.
-  test.setTimeout(240000);
+  test.setTimeout(420000);
   await openLesson(page,'quotation');
   for (const step of referenceActions.quotation) await runAction(page,step);
   await actionCheck(page);
@@ -1120,6 +1213,15 @@ test('Sales coding ticket reproduces, rejects a bad fix, deploys real Python and
   const ticket=codingTicket('sales-discount');
   await expect(page.getByRole('heading',{name:ticket.title.en,exact:true})).toBeVisible();
   await expect(page.getByText(ticket.brief.en,{exact:true})).toBeVisible();
+  await expect(codingControl(page,'editor')).toHaveValue(ticket.starterCode);
+  await expect(codingControl(page,'document-sheet')).toBeVisible();
+  // Read-only Odoo file context is inspectable while the executable patch is
+  // kept clearly separate; browsing files cannot overwrite the learner code.
+  for (const file of ['manifest','model','tests','patch']) await expect(codingControl(page,'file-'+file)).toBeVisible();
+  await codingControl(page,'file-model').click();
+  await expect(codingControl(page,'file-preview')).toContainText('from odoo');
+  await expect(codingControl(page,'file-preview').locator('textarea,input,[contenteditable=true]')).toHaveCount(0);
+  await codingControl(page,'file-patch').click();
   await expect(codingControl(page,'editor')).toHaveValue(ticket.starterCode);
   // Real model examples are optional read-only educational references and
   // must not masquerade as runnable server/ORM code in this static site.
@@ -1132,22 +1234,59 @@ test('Sales coding ticket reproduces, rejects a bad fix, deploys real Python and
   // only the legacy preview. An import cannot be deployed or run.
   await codingControl(page,'editor').fill('import os\ndef can_confirm(discount, role, threshold):\n    return True\n');
   await codingControl(page,'run-tests').click();
-  await expect(codingControl(page,'error')).toContainText(/unsupported code/i,{timeout:35000});
+  await expect(codingControl(page,'error')).toContainText(/unsupported code/i,{timeout:codingWait});
   await expect(codingControl(page,'deploy')).toBeDisabled();
   // A blanket prohibition is not a fix and must never deploy.
   await codingControl(page,'editor').fill('def can_confirm(discount, role, threshold):\n    return False\n');
   await codingControl(page,'run-tests').click();
-  await expect(codingControl(page,'test-case-standard')).toHaveAttribute('data-passed','false',{timeout:35000});
+  await expect(codingControl(page,'test-case-standard')).toHaveAttribute('data-passed','false',{timeout:codingWait});
   await expect(codingControl(page,'test-case-excess-salesperson')).toHaveAttribute('data-passed','true');
   await expect(codingControl(page,'deploy')).toBeDisabled();
-  await solveCoding(page,ticket);
+  // Opening the actual global guide and returning must preserve both the draft
+  // and its failed test evidence, and may not mark the ticket complete.
+  await guideRoundTrip(page,ticket);
+  await expect(codingControl(page,'editor')).toHaveValue('def can_confirm(discount, role, threshold):\n    return False\n');
+  await expect(codingControl(page,'stage')).toHaveAttribute('data-stage','edit');
+  await expect(codingControl(page,'test-case-standard')).toHaveAttribute('data-passed','false');
+  await expect(codingControl(page,'deploy')).toBeDisabled();
+  // Test success alone is still insufficient. Visit help in that intermediate
+  // stage as well, preserving the exact source and deployment readiness.
+  await solveCoding(page,ticket,async()=>{
+    await guideRoundTrip(page,ticket);
+    await expect(codingControl(page,'editor')).toHaveValue(ticket.solutionCode);
+    await expect(codingControl(page,'stage')).toHaveAttribute('data-stage','deploy');
+    await expect(codingControl(page,'test-case-standard')).toHaveAttribute('data-passed','true');
+    await expect(codingControl(page,'deploy')).toBeEnabled();
+    await expect(codingControl(page,'complete')).not.toBeVisible();
+  });
   // Failed reproduction is actually fixed in the same document view.
   await replayCoding(page,ticket,'excess-salesperson');
   await expect(codingControl(page,'complete')).not.toBeVisible();
+  // Compare real outcomes from the original reproduction and same-case retest,
+  // not a hard-coded success message: before allowed, after blocked.
+  await expect(codingControl(page,'change-review')).toBeVisible();
+  await expect(codingControl(page,'before')).toContainText(ticket.outcomeLabels.true.en);
+  await expect(codingControl(page,'before')).toContainText('1 delivery document');
+  await expect(codingControl(page,'after')).toContainText(ticket.outcomeLabels.false.en);
+  await expect(codingControl(page,'after')).toContainText('0 delivery documents');
+  await expect(page.locator('.coding-verified-count strong')).toHaveText('1/2');
+  await expect(codingControl(page,'smart-document')).toBeDisabled();
+  await guideRoundTrip(page,ticket);
+  await expect(codingControl(page,'stage')).toHaveAttribute('data-stage','retest');
+  await codingRecordMatches(page,ticket,'excess-salesperson',false);
+  await expect(codingControl(page,'change-review')).toBeVisible();
   // Both accepted and rejected samples are essential; 20% is inclusive and the
   // manager exception produces precisely one delivery demand for the ten chairs.
   await replayCoding(page,ticket,'standard');
   await expect(codingControl(page,'complete')).toBeVisible();
+  await expect(page.locator('.coding-verified-count strong')).toHaveText('2/2');
+  // The linked delivery preview opens only when actual code-created business
+  // consequences exist. It is a simulated related record, not an empty badge.
+  await expect(codingControl(page,'smart-document')).toBeEnabled();
+  await codingControl(page,'smart-document').click();
+  await expect(codingControl(page,'related-record')).toBeVisible();
+  await expect(codingControl(page,'related-record')).toContainText(/delivery/i);
+  await expect(codingControl(page,'related-record')).toContainText('10');
   await replayCoding(page,ticket,'boundary');
   await replayCoding(page,ticket,'manager-exception');
   await codingControl(page,'retest').click();
@@ -1183,10 +1322,11 @@ test('Sales coding ticket reproduces, rejects a bad fix, deploys real Python and
 
 for(const id of ['crm-required','purchase-minimum','inventory-low-stock','accounting-overdue']){
   test('Coding '+id+' reproduces the bug, tests actual code, deploys and retests opposite business outcomes',async ({page})=>{
-    test.setTimeout(150000);
+    test.setTimeout(300000);
     const ticket=codingTicket(id);
     await openCoding(page,id);
     await reproduceAndReset(page,ticket);
+    if(id==='crm-required') await cancelStartingCoding(page,ticket);
     await solveCoding(page,ticket);
     const failing=ticket.cases.find(c=>c.id===ticket.reproduceCaseId)!;
     await replayCoding(page,ticket,failing.id);
