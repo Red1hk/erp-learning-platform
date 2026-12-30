@@ -1052,6 +1052,57 @@ test('French and dark preferences persist across reload and apply to the Odoo wo
   await expect(state(page,'quoteTotal')).toContainText(/5[,.\s]?520/);
 });
 
+test('a confirmed edit survives an immediate reload while IndexedDB is still opening',async ({page})=>{
+  await openLesson(page,'quotation');
+  await salesRecord(page);
+  await expect(page.getByTestId('progress-save-status')).toHaveAttribute('data-saving','false');
+  await expect(state(page,'quoteTotal')).toHaveText(/120/);
+
+  // Simulate a slow storage connection in this document only. The delay is
+  // before the actual write transaction exists, not just a delayed UI event:
+  // reloading cancels the old document's work, as on a slow browser/CI runner.
+  // The next document has unmodified IndexedDB and must recover the accepted edit.
+  await page.evaluate(()=>{
+    const open=IDBFactory.prototype.open;
+    const success=Object.getOwnPropertyDescriptor(IDBRequest.prototype,'onsuccess')!;
+    IDBFactory.prototype.open=function(name,version){
+      const request=version===undefined?open.call(this,name):open.call(this,name,version);
+      if(name==='erp-learning-platform-progress'){
+        const descriptor:PropertyDescriptor={
+          configurable:true,
+          get(){return success.get!.call(request);},
+          set(handler:(event:Event)=>void){
+            success.set!.call(request,(event:Event)=>{
+              document.documentElement.dataset.delayedProgressOpen='true';
+              setTimeout(()=>handler.call(request,event),10_000);
+            });
+          }
+        };
+        Object.defineProperty(request,'onsuccess',descriptor);
+      }
+      return request;
+    };
+  });
+  await runAction(page,{type:'editQuote',quantity:50,unitPrice:120,discount:8});
+  await expect(state(page,'quoteTotal')).toContainText(/5[,. \s ]?520/);
+  await expect(page.locator('.erp-unsaved')).toHaveCount(0);
+  await expect(page.locator('html')).toHaveAttribute('data-delayed-progress-open','true');
+  await expect(page.getByTestId('progress-save-status')).toHaveAttribute('data-saving','true');
+
+  // Never wait for the old document's storage operation. Recovery must work
+  // even when the browser interrupts it between accepting the edit and commit.
+  await page.reload();
+  await salesRecord(page);
+  await expect(state(page,'quoteTotal')).toContainText(/5[,. \s ]?520/);
+  await expect(page.getByTestId('field-quantity')).toHaveValue('50');
+  await expect(page.getByTestId('field-discount')).toHaveValue('8');
+  await expect(page.getByTestId('progress-save-status')).toHaveAttribute('data-saving','false');
+  // A second reload verifies durable recovery, not a one-time visual fallback.
+  await page.reload();
+  await salesRecord(page);
+  await expect(state(page,'quoteTotal')).toContainText(/5[,. \s ]?520/);
+});
+
 // WCAG relative luminance for computed CSS rgb()/rgba() colors.
 function luminance(color:string){
   const rgb=color.match(/[\d.]+/g)?.slice(0,3).map(Number);
