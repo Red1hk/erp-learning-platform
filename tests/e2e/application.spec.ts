@@ -1179,8 +1179,10 @@ async function cancelStartingCoding(page:Page,ticket:CodingTicket){
     await codingControl(page,'run-tests').click();
     await expect.poll(()=>requested,{timeout:10000}).toBe(true);
     await expect(codingControl(page,'workbench')).toHaveAttribute('data-running','true');
+    await expect(codingControl(page,'workbench')).toHaveAttribute('data-runtime-phase','starting');
     await codingControl(page,'cancel').click();
     await expect(codingControl(page,'workbench')).toHaveAttribute('data-running','false');
+    await expect(codingControl(page,'workbench')).toHaveAttribute('data-runtime-phase','idle');
     await expect(codingControl(page,'editor')).toHaveValue(ticket.solutionCode);
     await expect(codingControl(page,'error')).toContainText(/cancelled/i);
     await expect(codingControl(page,'deploy')).toBeDisabled();
