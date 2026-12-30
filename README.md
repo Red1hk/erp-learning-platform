@@ -4,13 +4,13 @@ An independent, no-account ERP learning simulator. Practice with a fictional fur
 
 **Educational simulation, not Odoo, SAP or Salesforce software.** No affiliation, endorsement, real company data, or certification. All records are fictional. The current track targets selected Odoo 20.0 navigation, interface conventions, terminology and process concepts across selected business applications; simplified rules and documentation references are displayed in each mission. Salesforce is a CRM track. SAP and Salesforce orientations are on the roadmap after feedback on the full Odoo learning loop.
 
-## Learning preview (0.6.0)
+## Learning preview (0.6.1)
 
 [Changelog](CHANGELOG.md) · [Architecture](docs/architecture.md) · [Acceptance checklist](docs/acceptance.md) · [Design research](docs/design-reference.md) · [Student UX research and vote](docs/student-ux-decision.md) · [Curriculum and sources](docs/CURRICULUM.md)
 
 ## Learning portal
 
-The minimal home has an editorial welcome carousel and three stacked Odoo/SAP/Salesforce cards with one Start learning action. Odoo is illustrated through recognizable ERP controls rather than a generic workflow graphic. The product simulator, progress desk and visual annotated guide have their own destinations. The Odoo course opens a Functional or Coding path. Odoo is the only executable track; SAP and Salesforce cards describe planned tracks, never pretend to be active simulators. English/French and light/dark preferences are local, independent of learning progress. The guide is maintained as a bilingual registry; each new learning feature should add or revise the relevant guide entry before release.
+The minimal home has a manual-first editorial welcome carousel and three dimensional, platform-specific Odoo/SAP/Salesforce card surfaces with one Start learning action. Original visual motifs suggest each product’s domain; upcoming tracks remain clearly marked. The product simulator, progress desk and visual annotated guide have their own destinations. The Odoo course opens a Functional or Coding path. Odoo is the only executable track; SAP and Salesforce cards describe planned tracks, never pretend to be active simulators. English/French and light/dark preferences are local, independent of learning progress. The guide is maintained as a bilingual registry; each new learning feature should add or revise the relevant guide entry before release.
 
 - `#/home` (or the bare URL): learning portal.
 - `#/odoo`: choose Functional or Coding.

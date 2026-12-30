@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.6.1 — Editorial landing-page refinement
+
+- Redesign all three platform cards as visually distinct, dimensional gradient surfaces with original product-inspired artwork.
+- Replace visible ordinal counters and text-symbol carousel controls with a compact, accessible manual-first navigation treatment.
+- Preserve the single welcome CTA, responsive bilingual portal, course routes, coding workshops and learner progress.
+
+
 ## 0.6.0 — Product-led practice
 
 - Refine Odoo platform and path cards with recognizable business records and module previews; keep the minimal welcome.
