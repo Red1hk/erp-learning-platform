@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { BusinessState, Mode, ProgressData, ProgressRecord } from './contracts'
 import {
-  MAX_PROGRESS_BYTES, createProgressStore, emptyProgress, exportProgress, findProgress, importProgress,
+  MAX_PROGRESS_BYTES, PENDING_PROGRESS_KEY, createJournaledProgressStore, createProgressStore, emptyProgress, exportProgress, findProgress, importProgress,
   mergeProgress, partitionByRevision, resetProgress, upsertProgress, validateProgress,
 } from './progress'
 
@@ -215,5 +215,133 @@ describe('durable storage adapter', () => {
     const repo = createProgressStore()
     await expect(repo.loadProgress()).rejects.toThrow('Browser-local storage is unavailable')
     await expect(repo.saveProgress(data(record()))).rejects.toThrow('Progress was not saved')
+  })
+})
+
+describe('reload-safe browser journal', () => {
+  function fixtures(initial: unknown) {
+    type Revision = {time:number; id:string}
+    type Snapshot = {version:1; revision:Revision; data:ProgressData}
+    let stored: {data:unknown; revision:Revision|undefined} = { data: initial, revision: undefined }
+    const memory = new Map<string,string>()
+    const storage = {
+      getItem: (key:string) => memory.get(key) ?? null,
+      setItem: (key:string, value:string) => { memory.set(key,value) },
+      removeItem: (key:string) => { memory.delete(key) },
+    }
+    let delay: Promise<void> | undefined
+    let fail = false
+    const backend = {
+      readVersioned: async () => structuredClone(stored),
+      writeVersioned: async (next:Snapshot) => {
+        const gate=delay
+        delay=undefined
+        if(gate)await gate
+        if(fail)throw new Error('blocked')
+        if(!stored.revision||next.revision.time>stored.revision.time||
+           (next.revision.time===stored.revision.time&&next.revision.id>stored.revision.id))
+          stored=structuredClone({ data:next.data, revision:next.revision })
+      },
+    }
+    let id = 0
+    const make = (accessor=()=>storage) => createJournaledProgressStore(backend,accessor,()=>String(++id),()=>1000)
+    return { memory, make, storage, backend, blockNext: (p:Promise<void>)=>{delay=p}, fail:(v:boolean)=>{fail=v} }
+  }
+
+  it('recovers an accepted edit on a fresh repository before its original transaction starts or finishes', async () => {
+    const initial=data(record())
+    const next=data(record('odoo-quotation','guided',{state:{...seed,quantity:60,discount:8}}))
+    const f=fixtures(initial)
+    const old=f.make()
+    await old.loadProgress()
+    let end!:()=>void
+    f.blockNext(new Promise(resolve=>{end=resolve}))
+    const pending=old.stageAndSave(next)
+    expect(pending.recoverable).toBe(true)
+    expect(f.memory.has(PENDING_PROGRESS_KEY)).toBe(true)
+    await Promise.resolve() // old tab's transaction is now blocked.
+    const fresh=f.make()
+    expect(await fresh.loadProgress()).toEqual(next)
+    expect(f.memory.has(PENDING_PROGRESS_KEY)).toBe(false)
+    end()
+    await pending.committed
+    expect(await f.make().loadProgress()).toEqual(next)
+  })
+
+  it('preserves exact replace/reset snapshots, even with older or no record timestamps, and prevents a late older write', async () => {
+    const initial=data(record('a','guided',{updatedAt:900}))
+    const replacement=data(record('b','challenge',{updatedAt:1}))
+    const f=fixtures(initial)
+    const old=f.make()
+    await old.loadProgress()
+    let end!:()=>void
+    f.blockNext(new Promise(resolve=>{end=resolve}))
+    const pending=old.stageAndSave(replacement)
+    await Promise.resolve()
+    const fresh=f.make()
+    expect(await fresh.loadProgress()).toEqual(replacement)
+    await fresh.stageAndSave(emptyProgress()).committed
+    end()
+    await pending.committed
+    expect(await f.make().loadProgress()).toEqual(emptyProgress())
+  })
+
+  it('never clears a newer journal when an earlier queued snapshot succeeds', async () => {
+    const f=fixtures(emptyProgress())
+    const one=f.make()
+    let end!:()=>void
+    f.blockNext(new Promise(resolve=>{end=resolve}))
+    const first=one.stageAndSave(data(record('a')))
+    await Promise.resolve()
+    let laterEnd!:()=>void
+    f.blockNext(new Promise(resolve=>{laterEnd=resolve}))
+    const second=one.stageAndSave(data(record('b')))
+    end()
+    await first.committed
+    expect(JSON.parse(f.memory.get(PENDING_PROGRESS_KEY)!).data.records[0].lessonId).toBe('b')
+    laterEnd()
+    await second.committed
+    expect(f.memory.has(PENDING_PROGRESS_KEY)).toBe(false)
+  })
+
+  it('does not resurrect an older valid pending journal over committed newer progress', async () => {
+    const f=fixtures(emptyProgress())
+    const one=f.make()
+    const staged=one.stageAndSave(data(record('a')))
+    const stale=f.memory.get(PENDING_PROGRESS_KEY)!
+    await staged.committed
+    await one.stageAndSave(data(record('b'))).committed
+    f.memory.set(PENDING_PROGRESS_KEY,stale)
+    expect(await f.make().loadProgress()).toEqual(data(record('b')))
+    expect(f.memory.has(PENDING_PROGRESS_KEY)).toBe(false)
+  })
+
+  it('ignores a corrupt journal and preserves existing durable progress', async () => {
+    const initial=data(record())
+    const f=fixtures(initial)
+    f.memory.set(PENDING_PROGRESS_KEY,JSON.stringify({version:1,revision:{time:99999,id:'x'},data:data(record('a','guided',{revision:0}))}))
+    expect(await f.make().loadProgress()).toEqual(initial)
+    expect((await f.backend.readVersioned()).data).toEqual(initial)
+  })
+
+  it('retains recoverable journal through failed IDB writes and replays it after the backend works', async () => {
+    const f=fixtures(emptyProgress())
+    const repo=f.make()
+    f.fail(true)
+    const accepted=repo.stageAndSave(data(record()))
+    expect(accepted.recoverable).toBe(true)
+    await expect(accepted.committed).rejects.toThrow('Progress was not saved')
+    expect(f.memory.has(PENDING_PROGRESS_KEY)).toBe(true)
+    f.fail(false)
+    expect(await f.make().loadProgress()).toEqual(data(record()))
+  })
+
+  it('allows a durable write when synchronous storage is unavailable, but exposes the non-recoverable interval', async () => {
+    const f=fixtures(emptyProgress())
+    const repo=f.make(()=>{throw new Error('QuotaExceededError')})
+    const accepted=repo.stageAndSave(data(record()))
+    expect(accepted.recoverable).toBe(false)
+    await accepted.committed
+    expect(await f.make().loadProgress()).toEqual(data(record()))
   })
 })
