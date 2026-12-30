@@ -4,6 +4,18 @@
 export type WorkspaceLanguage = 'en' | 'fr'
 
 const french: Readonly<Record<string, string>> = {
+  "Manufacturing": "Fabrication",
+  "Manufacturer": "Opérateur de production",
+  "Quality": "Qualité",
+  "Quality inspector": "Contrôleur qualité",
+  "Maintenance": "Maintenance",
+  "Maintenance technician": "Technicien de maintenance",
+  "Bill of Materials": "Nomenclature",
+  "Manufacturing Orders": "Ordres de fabrication",
+  "Work Orders": "Ordres de travail",
+  "Work Center": "Poste de travail",
+  "Quality Checks": "Contrôles qualité",
+  "Maintenance Requests": "Demandes de maintenance",
   "Project": "Projet",
   "Projects": "Projets",
   "Project manager": "Chef de projet",

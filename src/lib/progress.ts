@@ -1,5 +1,6 @@
-import type { BusinessState, Mode, ProgressData, ProgressRecord } from './contracts'
-import { extendedStateProblem, CONTACT_KEYS, PROJECT_KEYS, CONTACT_KINDS, PROJECT_STAGES, PROJECT_STATUSES } from './simulation'
+import type { BusinessState, Lesson, Mode, ProgressData, ProgressRecord } from './contracts'
+import { evaluate, extendedStateProblem, CONTACT_KEYS, PROJECT_KEYS, CONTACT_KINDS, PROJECT_STAGES, PROJECT_STATUSES, MRP_KEYS, MRP_ORDER_STATUSES, MRP_QUALITY_STATUSES, MRP_EQUIPMENT_STATUSES, MRP_MAINTENANCE_STATUSES } from './simulation'
+import { lessons } from '../content/lessons'
 
 /**
  * Browser-local practice state, never an authority for credentials or scores.
@@ -15,7 +16,7 @@ const DB_VERSION = 1
 const STORE = 'progress'
 const CURRENT_KEY = 'current'
 
-const roles = ['salesperson', 'manager', 'warehouse', 'accountant', 'buyer', 'project-manager'] as const
+const roles = ['salesperson', 'manager', 'warehouse', 'accountant', 'buyer', 'project-manager', 'manufacturer', 'quality-inspector', 'maintenance-technician'] as const
 const crmStages = ['new', 'qualified', 'won'] as const
 const purchaseStatuses = ['draft', 'sent', 'confirmed'] as const
 const modes = ['guided', 'challenge', 'technical'] as const
@@ -84,7 +85,7 @@ const stateKeys = [
 function validateState(value: unknown, path: string): BusinessState {
   const crmKeys = ['crmStage', 'crmQuotationCreated'] as const
   const purchaseKeys = ['purchaseStatus', 'purchaseSupplier', 'purchaseQuantity', 'purchaseUnitPrice'] as const
-  const s = object(value, stateKeys, path, ['deliveredBeforeReceipt', ...crmKeys, ...purchaseKeys, ...CONTACT_KEYS, ...PROJECT_KEYS])
+  const s = object(value, stateKeys, path, ['deliveredBeforeReceipt', ...crmKeys, ...purchaseKeys, ...CONTACT_KEYS, ...PROJECT_KEYS, ...MRP_KEYS])
   const n = (key: string, max = MAX_AMOUNT, integer = false) => number(s[key], `${path}.${key}`, max, integer)
   const state: BusinessState = {
     role: enumValue(s.role, roles, `${path}.role`),
@@ -148,6 +149,22 @@ function validateState(value: unknown, path: string): BusinessState {
     state.projectTaskStage = enumValue(s.projectTaskStage, PROJECT_STAGES, `${path}.projectTaskStage`)
     state.projectTaskStatus = enumValue(s.projectTaskStatus, PROJECT_STATUSES, `${path}.projectTaskStatus`)
   }
+  if (MRP_KEYS.some(key => Object.hasOwn(s, key))) {
+    state.mrpProduct = string(s.mrpProduct, `${path}.mrpProduct`, 160, true)
+    state.mrpOrderQuantity = number(s.mrpOrderQuantity, `${path}.mrpOrderQuantity`, 250_000, true, 1)
+    const quantities = [
+      'mrpBomPanels','mrpBomHardware','mrpInitialPanels','mrpInitialHardware','mrpPanelsStock','mrpHardwareStock',
+      'mrpPanelsReserved','mrpHardwareReserved','mrpPanelsConsumed','mrpHardwareConsumed','mrpFinishedStock',
+    ] as const
+    for (const key of quantities) state[key] = number(s[key], `${path}.${key}`, 1_000_000, true)
+    state.mrpOrderStatus = enumValue(s.mrpOrderStatus, MRP_ORDER_STATUSES, `${path}.mrpOrderStatus`)
+    state.mrpQualityStatus = enumValue(s.mrpQualityStatus, MRP_QUALITY_STATUSES, `${path}.mrpQualityStatus`)
+    state.mrpQualityFailures = number(s.mrpQualityFailures, `${path}.mrpQualityFailures`, 1, true)
+    state.mrpReworkCount = number(s.mrpReworkCount, `${path}.mrpReworkCount`, 1, true)
+    state.mrpEquipmentStatus = enumValue(s.mrpEquipmentStatus, MRP_EQUIPMENT_STATUSES, `${path}.mrpEquipmentStatus`)
+    state.mrpMaintenanceStatus = enumValue(s.mrpMaintenanceStatus, MRP_MAINTENANCE_STATUSES, `${path}.mrpMaintenanceStatus`)
+    state.mrpMaintenanceRequired = bool(s.mrpMaintenanceRequired, `${path}.mrpMaintenanceRequired`)
+  }
   const moduleProblem = extendedStateProblem(state)
   if (moduleProblem) invalid(path, moduleProblem)
   // Reject impossible quantities that could leave a lesson in an unrecoverable state.
@@ -162,16 +179,47 @@ const recordFields = [
   'lessonId', 'revision', 'mode', 'state', 'completed', 'hintsUsed', 'solutionRevealed', 'updatedAt',
 ] as const
 
+/** Known, current production missions cannot resume another scenario's snapshot.
+ * Unknown and older revisions remain structurally valid for version-1 portability;
+ * the app's existing revision gate prevents them from resuming as a current lesson. */
+export function mrpMissionProgressProblem(state: BusinessState, lesson: Lesson, completed: boolean): string | undefined {
+  const seed = lesson.seed
+  const hasMrp = MRP_KEYS.some(key => Object.hasOwn(state,key))
+  if (!seed.mrpProduct) return hasMrp ? 'Manufacturing data does not belong to this lesson.' : undefined
+  if (!hasMrp || !state.mrpProduct) return 'Manufacturing data required by this lesson is missing.'
+  if (state.mrpProduct !== seed.mrpProduct ||
+      state.mrpInitialPanels !== seed.mrpInitialPanels || state.mrpInitialHardware !== seed.mrpInitialHardware ||
+      state.mrpMaintenanceRequired !== seed.mrpMaintenanceRequired ||
+      (state.mrpQualityStatus === 'notRequired') !== (seed.mrpQualityStatus === 'notRequired')) {
+    return 'Manufacturing scenario does not match this lesson’s fixed product, opening stock or required gates.'
+  }
+  const seededStage = MRP_ORDER_STATUSES.indexOf(seed.mrpOrderStatus!)
+  const actualStage = MRP_ORDER_STATUSES.indexOf(state.mrpOrderStatus!)
+  if (actualStage < seededStage || ((seededStage >= MRP_ORDER_STATUSES.indexOf('reserved')) && state.mrpOrderQuantity !== seed.mrpOrderQuantity)) {
+    return 'Manufacturing order cannot regress before the seeded stage or change its reserved batch quantity.'
+  }
+  if (completed && (state.mrpOrderStatus !== 'done' || !evaluate(state,lesson.criteria).every(check=>check.passed))) {
+    return 'Manufacturing completion must satisfy the current lesson criteria.'
+  }
+  return undefined
+}
+
 function validateRecord(value: unknown, path: string): ProgressRecord {
   const record = object(value, recordFields, path)
   const lessonId = string(record.lessonId, `${path}.lessonId`, 128, true)
   if (!/^[A-Za-z0-9][A-Za-z0-9._/-]*$/.test(lessonId)) invalid(`${path}.lessonId`, 'invalid lesson identifier')
+  const revision = number(record.revision, `${path}.revision`, Number.MAX_SAFE_INTEGER, true, 1)
+  const state = validateState(record.state, `${path}.state`)
+  const completed = bool(record.completed, `${path}.completed`)
+  const lesson = lessons.find(candidate=>candidate.id===lessonId && candidate.revision===revision)
+  if (lesson) {
+    const issue = mrpMissionProgressProblem(state, lesson, completed)
+    if (issue) invalid(path, issue)
+  }
   return {
-    lessonId,
-    revision: number(record.revision, `${path}.revision`, Number.MAX_SAFE_INTEGER, true, 1),
+    lessonId, revision,
     mode: enumValue(record.mode, modes, `${path}.mode`),
-    state: validateState(record.state, `${path}.state`),
-    completed: bool(record.completed, `${path}.completed`),
+    state, completed,
     hintsUsed: number(record.hintsUsed, `${path}.hintsUsed`, 10000, true),
     solutionRevealed: bool(record.solutionRevealed, `${path}.solutionRevealed`),
     updatedAt: number(record.updatedAt, `${path}.updatedAt`, Number.MAX_SAFE_INTEGER, true),
