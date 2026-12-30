@@ -175,8 +175,7 @@
       stage='edit'
     } else actionReport=null
     try {
-      const job=runCodingRule(current.id,source,kind==='tests'?undefined:[chosenCase])
-      phase='running'
+      const job=runCodingRule(current.id,source,kind==='tests'?undefined:[chosenCase],undefined,next=>{if(run===generation)phase=next})
       cancelWork=job.cancel
       const output=await job.result
       if(run!==generation)return
