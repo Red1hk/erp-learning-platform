@@ -813,25 +813,101 @@ async function openPortalHome(page:Page){
   await expect(page.getByTestId('portal-home')).toBeVisible();
 }
 
+
+async function verifyHeroCards(page:Page,lang:'en'|'fr'='en'){
+  const cards=['odoo','sap','salesforce'].map(id=>page.getByTestId('platform-card-'+id));
+  for(const [index,brand] of ['Odoo','SAP','Salesforce'].entries()){
+    const card=cards[index];
+    await expect(card).toBeVisible();
+    const name=card.getByRole('heading',{name:brand,exact:true});
+    const status=card.getByText(index===0?(lang==='en'?/^Available$/i:/^Disponible$/i):(lang==='en'?/^Coming soon$/i:/^À venir$/i),{exact:true});
+    await expect(name).toBeVisible();
+    await expect(status).toBeVisible();
+    await expect(card.getByRole('button')).toHaveCount(0);
+    await expect(card.getByRole('link')).toHaveCount(0);
+    await expect(card).not.toContainText(/\b0?[123]\s*\/\s*(?:ERP|CRM)\b/i);
+    // isVisible alone ignores overlap by a neighboring tilted card. Test the
+    // rendered text bounds of each label against the actual owning card.
+    for(const label of [name,status]){
+      await label.scrollIntoViewIfNeeded();
+      expect(await label.evaluate(node=>{
+        const range=document.createRange();
+        range.selectNodeContents(node);
+        const boxes=[...range.getClientRects()].filter(box=>box.width>2&&box.height>2);
+        const owner=node.closest('[data-testid^="platform-card-"]');
+        return boxes.length>0 && boxes.every(box=>[.15,.5,.85].every(fraction=>{
+          const hit=document.elementFromPoint(box.x+box.width*fraction,box.y+box.height/2);
+          return Boolean(hit && hit.closest('[data-testid^="platform-card-"]')===owner);
+        }));
+      }),brand+' name/status must not be hidden beneath neighboring cards').toBe(true);
+    }
+  }
+  const controls=page.locator('.portal-carousel');
+  await expect(controls).not.toContainText(/\b0?[123]\s*\/\s*0?[123]\b|Ⅱ|\bII\b|▶/);
+  await expect(controls.locator('.portal-carousel-index')).toHaveCount(0);
+  await expect(controls.getByRole('button',{name:/play|pause|lancer|pause/i})).toHaveCount(0);
+  await expect(page.locator('.portal-hero-actions button')).toHaveCount(1);
+  await expect(page.locator('main > section')).toHaveCount(1);
+}
+
+test('welcome carousel is manual by default and cards remain legible at compact desktop width',async ({page})=>{
+  await page.setViewportSize({width:1280,height:720});
+  await page.emulateMedia({reducedMotion:'no-preference'});
+  await page.clock.install();
+  await page.goto('./');
+  await expect(page.getByTestId('portal-home')).toBeVisible();
+  const slide=page.getByTestId('carousel-active-platform');
+  const first=(await slide.textContent()??'').trim();
+  await page.clock.fastForward(20000); // More than twice the former 9-second autoplay interval.
+  await expect(slide).toHaveText(first);
+  await verifyHeroCards(page);
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(1282);
+  await capture(page,'portal-home-compact-en');
+  await page.getByTestId('language-select').selectOption('fr');
+  await page.getByTestId('theme-toggle').click();
+  await verifyHeroCards(page,'fr');
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(1282);
+  await capture(page,'portal-home-compact-fr-dark');
+  const firstFrench=(await slide.textContent()??'').trim();
+  const next=page.getByTestId('carousel-next');
+  await next.focus();
+  await page.keyboard.press('Enter');
+  const second=(await slide.textContent()??'').trim();
+  expect(second).not.toBe(firstFrench);
+  await expect(page.locator('.portal-carousel-dots button').nth(1)).toHaveAttribute('aria-pressed','true');
+  await page.clock.fastForward(20000);
+  await expect(slide).toHaveText(second);
+});
+
 test('welcome portal presents three distinct platform cards and keyboard-accessible carousel',async ({page})=>{
   await page.setViewportSize({width:1440,height:900});
   await openPortalHome(page);
   const cards=['odoo','sap','salesforce'].map(id=>page.getByTestId('platform-card-'+id));
   for (const card of cards) await expect(card).toBeVisible();
-  await expect(cards[0]).toContainText(/Odoo/i);
-  // The available card now shows actual Odoo-style app context, not an abstract illustration.
+  await verifyHeroCards(page);
+  // Each card uses its own rendered dimensional surface and original ERP motif,
+  // not merely another solid panel or repeated color on the same gray sticker.
+  const surfaces=await Promise.all(cards.map(card=>card.evaluate(node=>{
+    const styles=[getComputedStyle(node),getComputedStyle(node,'::before'),getComputedStyle(node,'::after')];
+    return {gradient:styles.map(style=>style.backgroundImage).filter(image=>image.includes('gradient')).join('; '),shadow:styles.map(style=>style.boxShadow).join('; ')};
+  })));
+  expect(surfaces.every(surface=>surface.gradient.length>0),'all three products have actual gradient surfaces').toBe(true);
+  expect(new Set(surfaces.map(surface=>surface.gradient)).size,'platform-specific color treatment').toBe(3);
+  expect(surfaces.every(surface=>!/^none; none; none$/.test(surface.shadow)),'all cards have visible dimensional shadow treatment').toBe(true);
+  const motifs=[];
+  for(const id of ['odoo','sap','salesforce']){
+    const artifact=page.getByTestId(id+'-hero-artifact');
+    await expect(artifact).toBeVisible();
+    const svg=artifact.locator('svg');
+    await expect(svg).toHaveCount(1);
+    const signature=await svg.evaluate(node=>[...node.querySelectorAll('path,rect,circle,ellipse,line,polyline,polygon')].map(shape=>[shape.tagName,...['d','x','y','cx','cy','points','width','height'].map(key=>shape.getAttribute(key))].join(':')).join('|'));
+    expect(signature.split('|').length,'motif contains composed artwork, not one flat rectangle').toBeGreaterThan(3);
+    motifs.push(signature);
+  }
+  expect(new Set(motifs).size,'each product has different artwork geometry').toBe(3);
   const artifact=cards[0].getByTestId('odoo-hero-artifact');
-  await expect(artifact).toBeVisible();
   await expect(artifact).toContainText(/sales/i);
   await expect(artifact).toContainText(/crm/i);
-  await expect(cards[1]).toContainText(/SAP/i);
-  await expect(cards[2]).toContainText(/Salesforce/i);
-  // Planned cards are honest labels, not fabricated running applications.
-  for(const card of cards.slice(1)){
-    await expect(card).toContainText(/planned|coming soon|upcoming/i);
-    await expect(card.getByRole('button')).toHaveCount(0);
-    await expect(card.getByRole('link')).toHaveCount(0);
-  }
   // The visual cards also form a three-card stack to the right of the welcome.
   const stack=page.locator('.portal-stack-card');
   await expect(stack).toHaveCount(3);
@@ -847,10 +923,38 @@ test('welcome portal presents three distinct platform cards and keyboard-accessi
   const next=page.getByTestId('carousel-next');
   await next.focus();
   await expect(next).toBeFocused();
+  expect(await next.evaluate(node=>node.matches(':focus-visible')&&getComputedStyle(node).outlineStyle!=='none'&&parseFloat(getComputedStyle(node).outlineWidth)>=2)).toBe(true);
   await page.keyboard.press('Enter');
   await expect(slide).not.toHaveText(first);
-  await page.getByTestId('carousel-prev').click();
+  const previous=page.getByTestId('carousel-prev');
+  await previous.focus();
+  await expect(previous).toBeFocused();
+  await page.keyboard.press('Space');
   await expect(slide).toHaveText(first);
+  const dots=page.locator('.portal-carousel-dots button');
+  await expect(dots).toHaveCount(3);
+  await expect(dots.nth(0)).toHaveAttribute('aria-pressed','true');
+  for(const dot of await dots.all()){
+    await expect(dot).toHaveAccessibleName(/\S/);
+    const hit=await dot.boundingBox();
+    expect(hit!.width).toBeGreaterThanOrEqual(24);
+    expect(hit!.height).toBeGreaterThanOrEqual(24);
+  }
+  // The visual order and keyboard tab order match: previous → dots → next.
+  await previous.focus();
+  for(const dot of await dots.all()){
+    await page.keyboard.press('Tab');
+    await expect(dot).toBeFocused();
+    expect(await dot.evaluate(node=>node.matches(':focus-visible')&&getComputedStyle(node).outlineStyle!=='none'&&parseFloat(getComputedStyle(node).outlineWidth)>=2)).toBe(true);
+  }
+  await page.keyboard.press('Space');
+  await expect(dots.nth(2)).toHaveAttribute('aria-pressed','true');
+  await expect(slide).not.toHaveText(first);
+  await expect(page.locator('.portal-carousel-dots button[aria-pressed="true"]')).toHaveCount(1);
+  await next.focus();
+  await page.keyboard.press('Enter'); // Wrap from the final slide to the welcome.
+  await expect(slide).toHaveText(first);
+  await expect(dots.nth(0)).toHaveAttribute('aria-pressed','true');
   await capture(page,'portal-home-light');
   // Exactly one primary start action and no duplicate platform library or learning-loop content.
   await expect(page.getByTestId('portal-nav-odoo')).toContainText('Start learning');
@@ -1061,11 +1165,16 @@ test('mobile portal home, guide and Odoo catalog stay within the viewport',async
   await openPortalHome(page);
   const width=()=>page.evaluate(()=>document.documentElement.scrollWidth);
   expect(await width()).toBeLessThanOrEqual(392);
+  await verifyHeroCards(page);
+  await page.evaluate(()=>window.scrollTo(0,0));
   await capture(page,'portal-mobile-home');
   await page.getByTestId('language-select').selectOption('fr');
   await page.getByTestId('theme-toggle').click();
   await expect(page.locator('html')).toHaveAttribute('lang','fr');
   expect(await width()).toBeLessThanOrEqual(392);
+  await verifyHeroCards(page,'fr');
+  await page.evaluate(()=>window.scrollTo(0,0));
+  await capture(page,'portal-mobile-home-fr-dark');
   await page.getByTestId('portal-nav-guide').click();
   await expect(page.getByTestId('portal-guide')).toBeVisible();
   expect(await width()).toBeLessThanOrEqual(392);
