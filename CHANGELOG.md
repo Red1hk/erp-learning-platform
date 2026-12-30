@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.8.0 — Contextual onboarding
+
+- Add an in-page, learner-paced first-visit walkthrough across the major learning areas, using the actual interface rather than a separate tutorial.
+- Offer accessible Next, Back, Done and Skip, with replay available for returning learners and versioned local onboarding state.
+- Preserve the existing visual guide, homepage, functional missions, code assessments and all saved learning progress.
+
+
 ## 0.7.0 — Production practice and platform polish
 
 - Add Manufacturing, Quality and Maintenance rubriques with bill-of-materials practice, work order and stock operations, quality rework and corrective equipment recovery.
