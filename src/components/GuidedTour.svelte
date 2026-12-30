@@ -54,6 +54,7 @@
           const rect = candidate.getBoundingClientRect();
           const style = getComputedStyle(candidate);
           if (candidate !== dialog && !dialog?.contains(candidate) && rect.width > 0 && rect.height > 0 &&
+              rect.right > 0 && rect.left < window.innerWidth &&
               style.visibility !== 'hidden' && style.display !== 'none' && style.opacity !== '0') return candidate;
         }
       } catch { /* A stale selector must not block the tour. */ }
