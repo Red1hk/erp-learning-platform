@@ -29,7 +29,7 @@ Learning paths are organized by module: Contacts, CRM, Sales, Purchase, Inventor
 
 Five independent development tickets cover Sales (discount policy), CRM (required fields), Purchase (minimum quantity), Inventory (low-stock indicator) and Accounting (overdue indicator). Reproduce the faulty behavior in a small Odoo-style record, reset the fixture, edit only the relevant bounded Python rule, pass the cases, deploy it **only** into the current training simulation, and retest the business action. The visible document, operational state and related-record count give the rule output a business context. Positive and negative retests distinguish real policy behavior from a rule that always returns a constant. The Sales coding ticket uses the guide's inclusive 20% threshold; the existing functional capstone remains its independent 10% approval scenario.
 
-Coding completion is stored independently from functional mission progress. The existing optional Python preview remains accessible via old mission links; the new Coding course is the main development path.
+Coding completion is stored independently from functional mission progress. The current coding draft, tests, stage and isolated record remain available when navigating within the same browser tab; a full reload starts the attempt again. The existing optional Python preview remains accessible via old mission links; the new Coding course is the main development path.
 
 ## Running locally
 

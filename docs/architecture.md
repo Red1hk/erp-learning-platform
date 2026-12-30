@@ -36,3 +36,9 @@ The root URL now presents the platform-neutral portal, not an Odoo record or pro
 The EN/FR display layer translates lesson prose, criterion labels and engine messages without transforming canonical state or history. Preferences are saved under a separate localStorage key; backups remain version 1 progress only. Unknown or inaccessible preference storage falls back safely to English/light without affecting the progress store.
 
 The guide registry groups independent expandable entries by getting started, practice, and Odoo modules. When shipping a feature, add the related bilingual guide entry or update its existing instructions, keep stable IDs, and extend guide integrity / browser coverage. Do not advertise unsupported vendor features.
+
+## Product-led practice (0.6.0)
+
+The original five-module opportunity-to-cash simulation and capstone remain intact. Contacts adds a linked person/company record; Project adds a task board with assignment and a predecessor dependency. These two standalone labs have isolated, versioned seeds and observable business-state criteria. They do not share state with the existing capstone or a real Odoo installation.
+
+The coding workbench renders simulated module-specific record forms and related documents from the actual Python result, with a compact read-only add-on context and one editable rule. A failed action leaves the business record unchanged; any related record is a simulated demand or record, not a live vendor transaction. The before/after snapshot compares the same original fixture, and completion still requires the original retest plus an opposite outcome. In-tab navigation preserves an attempt; reload does not. Each worker has a bounded 90-second initialization stage and a separate rule execution budget of at most 30 seconds, starting only after genuine readiness. No external services or arbitrary Python packages are added.
