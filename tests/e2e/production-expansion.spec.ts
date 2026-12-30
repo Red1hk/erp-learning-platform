@@ -268,7 +268,7 @@ test('Polished learning shell: module filter and guide navigation work, and func
   expect(exportPosition).toBeLessThan(720)
   await capture(page,'production-progress-polished')
   await page.getByTestId('portal-nav-guide').click()
-  await expect(page.getByRole('progressbar',{name:'Guide position'})).toHaveAttribute('max','23')
+  await expect(page.getByRole('progressbar',{name:'Guide position'})).toHaveAttribute('max','29')
   for(const [id,control] of [['manufacturing','Check Availability'],['quality','Fail'],['maintenance','Mark Repaired'],['production-capstone','Assessment criteria']]){
     const target=page.getByTestId('guide-brick-'+id)
     await expect(target).toHaveCount(1)

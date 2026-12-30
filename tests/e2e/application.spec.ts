@@ -1479,8 +1479,8 @@ test('Sales coding ticket reproduces, rejects a bad fix, deploys real Python and
   await expect(codingControl(page,'retest')).toHaveCount(0);
   await page.goto('./#/progress');
   await expect(page.getByTestId('portal-coding-progress')).toBeVisible();
-  await expect(page.getByRole('progressbar',{name:'Coding progress'})).toHaveAttribute('value','1');
-  await expect(page.getByRole('progressbar',{name:'Coding progress'})).toHaveAttribute('max','5');
+  await expect(page.getByRole('progressbar',{name:'Coding progress',exact:true})).toHaveAttribute('value','1');
+  await expect(page.getByRole('progressbar',{name:'Coding progress',exact:true})).toHaveAttribute('max','5');
   await expect(page.getByRole('progressbar',{name:'Overall progress'})).toHaveAttribute('value','1');
   const dl=page.waitForEvent('download');
   await page.getByTestId('export-progress').click();
@@ -1490,8 +1490,8 @@ test('Sales coding ticket reproduces, rejects a bad fix, deploys real Python and
   expect(exported.records).toHaveLength(1);
   expect(exported.records[0]).toMatchObject({lessonId:'quotation',completed:true,state:{quoteStatus:'sent'}});
   await page.reload();
-  await expect(page.getByRole('progressbar',{name:'Coding progress'})).toHaveAttribute('value','1');
-  await expect(page.getByRole('progressbar',{name:'Coding progress'})).toHaveAttribute('max','5');
+  await expect(page.getByRole('progressbar',{name:'Coding progress',exact:true})).toHaveAttribute('value','1');
+  await expect(page.getByRole('progressbar',{name:'Coding progress',exact:true})).toHaveAttribute('max','5');
   await page.goto('./#/catalog');
   await openLesson(page,'quotation');
   await salesRecord(page);
