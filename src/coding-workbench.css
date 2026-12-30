@@ -264,3 +264,6 @@
 .coding-record-content>.coding-change-review .coding-change-heading h3{font-size:13px}
 .coding-record-content>.coding-change-review .coding-change-heading p{font-size:10px}
 .coding-statusbar span{clip-path:none;border:0;border-left:3px solid #85667e;border-radius:2px}
+.coding-verification-checks{display:flex;flex-wrap:wrap;gap:6px 12px;list-style:none;padding:0;margin:7px 0 0;font-size:11px;font-weight:600}
+.coding-verification-checks li{display:flex;gap:4px;align-items:center;color:var(--cw-muted)}
+.coding-verification-checks li.verified{color:var(--cw-green)}
