@@ -18,6 +18,13 @@ test.beforeEach(async ({page,context,baseURL})=>{
     if(url.origin===origin||url.protocol==='blob:'||url.protocol==='data:')return route.continue()
     blocked.push(url.href);await route.abort('blockedbyclient')
   })
+  // These are existing business workflows, not onboarding tests.
+  // Disable only automatic onboarding in this isolated browser context.
+  await context.addInitScript(() => {
+    if (!localStorage.getItem('erp-lab-tour-v1')) {
+      localStorage.setItem('erp-lab-tour-v1', JSON.stringify({version:1,auto:false,seen:[]}));
+    }
+  });
   await page.goto('./#/catalog')
 })
 test.afterEach(async ({page})=>{

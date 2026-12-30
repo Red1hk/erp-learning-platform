@@ -31,6 +31,13 @@ test.beforeEach(async ({page,context})=>{
     await route.abort('blockedbyclient');
   });
   // No private or account data; every test starts with an independent browser context.
+  // These are existing business workflows, not onboarding tests.
+  // Disable only automatic onboarding in this isolated browser context.
+  await context.addInitScript(() => {
+    if (!localStorage.getItem('erp-lab-tour-v1')) {
+      localStorage.setItem('erp-lab-tour-v1', JSON.stringify({version:1,auto:false,seen:[]}));
+    }
+  });
   await page.goto('./#/catalog');
 });
 test.afterEach(async ({page})=>{
