@@ -923,6 +923,7 @@ test('welcome portal presents three distinct platform cards and keyboard-accessi
   const next=page.getByTestId('carousel-next');
   await next.focus();
   await expect(next).toBeFocused();
+  expect(await next.evaluate(node=>node.matches(':focus-visible')&&getComputedStyle(node).outlineStyle!=='none'&&parseFloat(getComputedStyle(node).outlineWidth)>=2)).toBe(true);
   await page.keyboard.press('Enter');
   await expect(slide).not.toHaveText(first);
   const previous=page.getByTestId('carousel-prev');
@@ -939,8 +940,13 @@ test('welcome portal presents three distinct platform cards and keyboard-accessi
     expect(hit!.width).toBeGreaterThanOrEqual(24);
     expect(hit!.height).toBeGreaterThanOrEqual(24);
   }
-  await dots.nth(2).focus();
-  await expect(dots.nth(2)).toBeFocused();
+  // The visual order and keyboard tab order match: previous → dots → next.
+  await previous.focus();
+  for(const dot of await dots.all()){
+    await page.keyboard.press('Tab');
+    await expect(dot).toBeFocused();
+    expect(await dot.evaluate(node=>node.matches(':focus-visible')&&getComputedStyle(node).outlineStyle!=='none'&&parseFloat(getComputedStyle(node).outlineWidth)>=2)).toBe(true);
+  }
   await page.keyboard.press('Space');
   await expect(dots.nth(2)).toHaveAttribute('aria-pressed','true');
   await expect(slide).not.toHaveText(first);
