@@ -481,3 +481,63 @@
   .learning-portal[data-testid="portal-progress"] .history-empty{flex-wrap:wrap}
   .learning-portal[data-testid="portal-progress"] .history-empty button{margin-left:30px}
 }
+
+/* Dedicated platform selection after the single welcome CTA. The three
+   original hero illustrations are reused without putting extra sections on home. */
+.platform-page-heading {max-width:900px;padding-top:10px}
+.platform-selection{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px}
+.platform-selection-card{border:1px solid var(--portal-border);border-radius:16px;background:var(--portal-paper);overflow:hidden;min-width:0;display:flex;flex-direction:column;box-shadow:0 6px 22px #1722350a}
+.platform-selection-visual{position:relative;min-height:172px;overflow:hidden;display:flex;align-items:center;padding:18px;color:#fff;isolation:isolate;background:linear-gradient(140deg,#26223d,#764b76)}
+.selection-sap .platform-selection-visual{background:linear-gradient(135deg,#0c2648,#126497)}
+.selection-salesforce .platform-selection-visual{background:linear-gradient(135deg,#102e48,#0e7189)}
+.platform-selection-visual-copy{position:relative;z-index:1;align-self:start;display:grid;gap:7px;padding-top:6px}
+.platform-selection-visual-copy span{font-size:11px;font-weight:700;letter-spacing:1.2px;color:#d8f1fa}
+.platform-selection-visual-copy strong{font-size:24px;letter-spacing:-.9px;font-weight:750;line-height:1.1;text-shadow:0 1px 8px #10223577}
+.platform-selection-art{position:absolute;width:65%;right:-4%;top:-3%;height:113%;opacity:.95}
+.platform-selection-art svg{height:100%;width:100%}
+.platform-selection-body{display:flex;flex:1;flex-direction:column;padding:18px;gap:11px}
+.platform-selection-title{display:flex;gap:7px;align-items:flex-start;justify-content:space-between}
+.platform-selection-title h2{font-size:21px;line-height:1.2;letter-spacing:-.5px;font-weight:730}
+.platform-selection-title .portal-status{flex:none}
+.platform-selection-category{font-size:11px;color:var(--portal-accent);font-weight:700}
+.platform-selection-description{font-size:13.5px;color:var(--portal-muted);line-height:1.5;min-height:61px}
+.platform-selection-progress{display:grid;gap:10px;margin-top:auto;padding:13px 0}
+.platform-selection-progress>div{display:grid;grid-template-columns:1fr auto;gap:5px;align-items:center;font-size:12px;color:var(--portal-muted)}
+.platform-selection-progress>div>span{display:flex;gap:6px;align-items:center}
+.platform-selection-progress>div>strong{font-size:12px;font-variant-numeric:tabular-nums;color:var(--portal-ink)}
+.platform-selection-progress progress{grid-column:1/-1;height:6px}
+.platform-selection .platform-open{display:flex;align-items:center;justify-content:space-between;min-height:44px;padding:10px 14px;font-weight:700;width:100%;border-radius:8px}
+.platform-learning-note{display:flex;align-items:flex-start;gap:9px;color:var(--portal-muted);font-size:12.5px;margin-top:20px!important}
+.platform-learning-note svg{flex:none;color:var(--portal-accent)}
+.vendor-progress-card{border:1px solid var(--portal-border);border-radius:11px;background:var(--portal-paper);padding:17px 20px;margin-top:12px;display:grid;gap:12px}
+.vendor-progress-heading{display:flex;align-items:center;gap:12px}
+.vendor-progress-heading>div{flex:1;min-width:0}
+.vendor-progress-heading h2{font-size:19px;line-height:1.25}
+.vendor-progress-heading button{min-width:110px;display:flex;gap:8px;align-items:center;justify-content:center;padding:10px 12px;border-radius:8px;font-weight:700}
+.vendor-progress-symbol{width:45px;height:45px;display:grid;place-items:center;border-radius:8px;background:#174c78;color:#fff;flex:none}
+.vendor-progress-symbol.symbol-salesforce{background:#146f83}
+.vendor-progress-meters{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+.vendor-progress-meters>div{display:grid;gap:5px;color:var(--portal-muted);font-size:12px;font-weight:600}
+.vendor-progress-card small{font-size:11px;color:var(--portal-subtle)}
+@media(max-width:960px){
+  .platform-selection{grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+}
+@media(max-width:620px){
+  .platform-selection{grid-template-columns:1fr;gap:14px}
+  .platform-selection-visual{min-height:135px}
+  .platform-selection-title h2{font-size:20px}
+  .platform-selection-body{padding:15px}
+  .platform-selection-description{min-height:0}
+  .platform-selection-progress{padding:6px 0}
+  .vendor-progress-card{padding:13px}
+  .vendor-progress-heading{flex-wrap:wrap}
+  .vendor-progress-heading h2{font-size:17px}
+  .vendor-progress-heading button{width:100%}
+}
+.guide-vendor-bar{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:12px 16px;background:#164c74;color:white}
+.guide-vendor-bar.guide-vendor-salesforce{background:#176c91}
+.guide-vendor-bar strong{font-size:14px}
+.guide-vendor-bar span{font-size:12px;flex:1}
+.guide-vendor-bar small{font-size:10px}
+.guide-vendor-nav{display:flex;align-items:center;gap:6px;flex-wrap:wrap;border-bottom:1px solid var(--portal-border);padding-bottom:8px}
+.guide-vendor-nav span{font-size:11px;padding:5px 9px;background:var(--portal-soft);border:1px solid var(--portal-border);border-radius:5px;color:var(--portal-ink)}

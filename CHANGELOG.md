@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.10.0 — Three distinct learning platforms
+
+- Preserve the minimal landing page and add a dedicated platform chooser. Activate SAP S/4HANA and Salesforce Sales Cloud alongside the existing Odoo track.
+- Add separate SAP procurement, receipt, invoice and ABAP practice, and Salesforce lead conversion, opportunity management, SOQL and Apex practice. Each is an intentionally limited independent simulation.
+- Track completions per vendor and per path, extend bilingual guides and contextual onboarding; retain Odoo missions, versions, backup format and repository-only hosting.
+
 ## 0.9.1 — Clearer functional course navigation
 
 - Separate large module headings from indented mission rows. Each module can expand or collapse independently; start with CRM expanded for a compact overview.

@@ -8,6 +8,12 @@
   import TechnicalLab from './components/TechnicalLab.svelte'
   import OdooWorkspace from './components/OdooWorkspace.svelte'
   import LearningPortal from './components/LearningPortal.svelte'
+  import SapLab from './components/SapLab.svelte'
+  import SalesforceLab from './components/SalesforceLab.svelte'
+  import {sapExerciseIds,sapFunctionalIds,sapCodingIds} from './content/sap-learning'
+  import {salesforceExerciseIds,salesforceFunctionalIds,salesforceCodingIds} from './content/salesforce-learning'
+  import {completeVendorExercise,loadVendorProgress,vendorCounts} from './lib/vendorProgress'
+  import type { PortalView } from './content/portal-guide'
   import CodingWorkbench from './components/CodingWorkbench.svelte'
   import OdooVersionBar from './components/OdooVersionBar.svelte'
   import VersionFunctional from './components/VersionFunctional.svelte'
@@ -26,13 +32,23 @@
   import type { Action, Lesson, Mode, Role, ProgressData, ProgressRecord, BusinessState, CheckResult } from './lib/contracts'
 
   type Theme='light'|'dark'
-  type Page='home'|'odoo'|'catalog'|'coding'|'coding-ticket'|'progress'|'guide'|'lesson'
+  type Page='home'|'platforms'|'sap'|'salesforce'|'odoo'|'catalog'|'coding'|'coding-ticket'|'progress'|'guide'|'lesson'
   let language=$state<Language>('en')
   let theme=$state<Theme>('light')
   let odooVersion=$state<OdooVersion>('20')
   const versionExerciseIds=[...new Set(odooVersions.flatMap(v=>[functionalIds(v).product,functionalIds(v).valuation,...(v==='20'?[functionalIds(v).package]:[]),...versionExercises(v).map(exercise=>exercise.id)]))]
   let versionCompleted=$state<string[]>([])
   let versionStorageError=$state(false)
+  const vendorExerciseIds=[...sapExerciseIds,...salesforceExerciseIds]
+  let vendorCompleted=$state<string[]>([])
+  let vendorStorageError=$state(false)
+  let sapProgress=$derived(vendorCounts(vendorCompleted,sapFunctionalIds,sapCodingIds))
+  let salesforceProgress=$derived(vendorCounts(vendorCompleted,salesforceFunctionalIds,salesforceCodingIds))
+  function completeVendor(id:string,scope:readonly string[]){
+    if(!scope.includes(id))return
+    const result=completeVendorExercise(id,vendorCompleted,vendorExerciseIds)
+    vendorCompleted=result.completed;vendorStorageError=!result.durable
+  }
   function completeVersionExercise(id:string){
     const result=saveVersionCompletion(id,versionCompleted,versionExerciseIds)
     versionCompleted=result.completed
@@ -183,7 +199,7 @@
   let groups = $derived(moduleSections.map(section=>({...section,missions:lessons.filter(l=>sectionOf(l)===section.id),visible:filtered.filter(l=>sectionOf(l)===section.id)})))
   let latest=$derived([...progress.records].filter(r=>lessons.some(l=>l.id===r.lessonId&&l.revision===r.revision)).sort((a,b)=>b.updatedAt-a.updatedAt)[0])
   let portalProgress=$derived({completed:completeCount,total:lessons.length,modules:groups.map(g=>({id:g.id,label:g.title,completed:g.missions.filter(isComplete).length,total:g.missions.length}))})
-  function portalNavigate(to:'home'|'progress'|'guide'|'odoo'){navigate(to)}
+  function portalNavigate(to:PortalView){navigate(to)}
   function isComplete(l:Lesson){ return progress.records.some(r=>r.lessonId===l.id&&r.revision===l.revision&&r.mode!=='technical'&&r.completed) }
   function displayTitle(l:Lesson){return l.title.replace(/^\d+\s*·\s*/, '')}
   function verificationLabel(l:Lesson){return l.verification==='real-tested'?tr("Verified in real environment","Vérifié en environnement réel"):l.verification==='documentation-checked'?tr("Documentation-checked","Vérifié par la documentation"):tr("Unverified simulation","Simulation non vérifiée")}
@@ -276,7 +292,7 @@
       else if(id==='functional')page='catalog'
       else page='odoo'
     }
-    else if(seg==='progress'||seg==='guide'||seg==='catalog'){page=seg}
+    else if(seg==='progress'||seg==='guide'||seg==='catalog'||seg==='platforms'||seg==='sap'||seg==='salesforce'){page=seg}
     else if(seg==='about'){page='guide'}
     else page='home'
   }
@@ -293,8 +309,9 @@
     preferencesReady=true
     codingCompleted=loadCodingProgress()
     versionCompleted=loadVersionCompletions(versionExerciseIds)
+    vendorCompleted=loadVendorProgress(vendorExerciseIds)
     if(codingCompleted.length)returningVisitor=true
-    if(versionCompleted.length)returningVisitor=true
+    if(versionCompleted.length||vendorCompleted.length)returningVisitor=true
     loadProgress(error=>{
       if(active)storageError=tr("Recovered local progress could not be committed. Export a copy to preserve your work.","La progression locale a été récupérée mais n’a pas pu être enregistrée. Exportez une copie pour conserver votre travail.")
       console.warn(error)
@@ -377,14 +394,18 @@
 {#snippet transferDetails()}
   <div class="portal-progress-details">
     <p class="persistence-status" role="status" data-testid="progress-save-status" data-saving={saving}>{saving?latestWriteRecoverable?tr('Saving progress…','Enregistrement de la progression…'):tr('Saving progress… Keep this page open.','Enregistrement… Gardez cette page ouverte.'):storageError?tr('Not saved; export a backup','Non enregistrée ; exportez une sauvegarde'):tr('Progress saved on this device','Progression enregistrée sur cet appareil')}</p>
-          <section class="record-card progress-list progress-transfer"><div class="section-label"><h2>{tr("Transfer progress","Transférer la progression")}</h2></div><p>{tr("Functional progress is stored in this browser. Export a functional backup before clearing site data or switching devices. Coding and version exercise completions are stored separately on this device. No account or server is used.","La progression fonctionnelle est enregistrée dans ce navigateur. Exportez une sauvegarde avant d’effacer les données ou de changer d’appareil. Les réussites en programmation et par version sont conservées séparément sur cet appareil. Aucun compte ni serveur.")}</p>{#if progress.records.some(r=>!lessons.some(l=>l.id===r.lessonId&&l.revision===r.revision))}<p class="global-notice warning">{tr("Some records belong to older or unknown mission revisions. They remain in your backup but do not count toward the current curriculum.","Certains résultats concernent des versions anciennes ou inconnues. Ils restent dans la sauvegarde sans compter pour le programme actuel.")}</p>{/if}<div class="row wrap"><button class="secondary" data-testid="export-progress" onclick={exportLocal}><Icon name="download" size={18}/> {tr("Export progress","Exporter la progression")}</button><button class="secondary" onclick={()=>importInput?.click()}><Icon name="upload" size={18}/> {tr("Import progress","Importer la progression")}</button><input type="file" accept=".json,application/json" class="sr-only" data-testid="import-progress" aria-label={tr("Import progress JSON","Importer la progression JSON")} bind:this={importInput} onchange={readImport}/></div>
+          <section class="record-card progress-list progress-transfer"><div class="section-label"><h2>{tr("Transfer progress","Transférer la progression")}</h2></div><p>{tr("Odoo functional progress is stored in this browser. Export an Odoo functional backup before clearing site data or switching devices. Coding, version exercises, SAP and Salesforce completions are stored separately on this device and are not part of this backup. No account or server is used.","La progression fonctionnelle Odoo est enregistrée dans ce navigateur. Exportez sa sauvegarde avant d’effacer les données ou de changer d’appareil. Les réussites en programmation, par version, SAP et Salesforce restent séparées sur cet appareil et ne font pas partie de cette sauvegarde. Aucun compte ni serveur.")}</p>{#if progress.records.some(r=>!lessons.some(l=>l.id===r.lessonId&&l.revision===r.revision))}<p class="global-notice warning">{tr("Some records belong to older or unknown mission revisions. They remain in your backup but do not count toward the current curriculum.","Certains résultats concernent des versions anciennes ou inconnues. Ils restent dans la sauvegarde sans compter pour le programme actuel.")}</p>{/if}<div class="row wrap"><button class="secondary" data-testid="export-progress" onclick={exportLocal}><Icon name="download" size={18}/> {tr("Export progress","Exporter la progression")}</button><button class="secondary" onclick={()=>importInput?.click()}><Icon name="upload" size={18}/> {tr("Import progress","Importer la progression")}</button><input type="file" accept=".json,application/json" class="sr-only" data-testid="import-progress" aria-label={tr("Import progress JSON","Importer la progression JSON")} bind:this={importInput} onchange={readImport}/></div>
             {#if importError}<div class="inline-feedback warning" role="alert">{translateMessage(language,importError)}</div>{/if}
             {#if importCandidate}<div class="import-preview"><h3>{tr('Import preview:','Aperçu de l’import :')} {importName}</h3><p>{importCandidate.records.length} {tr('records','résultats')}. {importCandidate.records.filter(r=>r.completed).length} {tr('marked complete','terminés')}. {importCandidate.records.filter(r=>!lessons.some(l=>l.id===r.lessonId&&l.revision===r.revision)).length} {tr('outdated/unknown revisions','versions anciennes/inconnues')}.</p><p>{tr("Merge keeps the newer record for each mission/mode. Replace discards your current local records and uses the backup.","La fusion conserve le résultat le plus récent pour chaque mission/mode. Le remplacement utilise la sauvegarde à la place des résultats locaux.")}</p><div class="row wrap"><button class="primary" onclick={()=>acceptImport('newest')}>{tr("Merge newest","Fusionner les plus récents")}</button><button class="secondary" onclick={()=>acceptImport('replace')}>{tr("Replace local progress","Remplacer la progression locale")}</button><button class="link-button" onclick={()=>importCandidate=null}>{tr("Cancel","Annuler")}</button></div></div>{/if}
           </section>
   </div>
 {/snippet}
-{#if loaded&&(page==='home'||page==='progress'||page==='guide')}
-  <LearningPortal view={page} {language} {theme} onReplayTour={replayTour} codingProgress={{completed:codingCompleteCount,total:codingTickets.length}} onCoding={()=>navigate('coding')} onNavigate={portalNavigate} onLanguageChange={setLanguage} onThemeChange={setTheme} progress={portalProgress} {progressDetails} {transferDetails} storageError={storageError} onResume={()=>nextLesson?selectLesson(nextLesson.id):navigate('catalog')} versionProgress={{completed:versionCompleted.length,total:versionExerciseIds.length}}/>
+{#if loaded&&(page==='home'||page==='platforms'||page==='progress'||page==='guide')}
+  <LearningPortal view={page} {language} {theme} onReplayTour={replayTour} codingProgress={{completed:codingCompleteCount,total:codingTickets.length}} onCoding={()=>navigate('coding')} onNavigate={portalNavigate} onLanguageChange={setLanguage} onThemeChange={setTheme} progress={portalProgress} {progressDetails} {transferDetails} storageError={storageError} onResume={()=>nextLesson?selectLesson(nextLesson.id):navigate('catalog')} versionProgress={{completed:versionCompleted.length,total:versionExerciseIds.length}} {sapProgress} {salesforceProgress} {vendorStorageError}/>
+{:else if loaded&&page==='sap'}
+  <SapLab {language} {theme} onHome={()=>navigate('platforms')} onGuide={()=>navigate('guide')} onLanguageChange={setLanguage} onThemeChange={setTheme} completed={vendorCompleted.filter(id=>(sapExerciseIds as readonly string[]).includes(id))} onComplete={id=>completeVendor(id,sapExerciseIds)} onReplayTour={replayTour}/>
+{:else if loaded&&page==='salesforce'}
+  <SalesforceLab {language} {theme} onHome={()=>navigate('platforms')} onGuide={()=>navigate('guide')} onLanguageChange={setLanguage} onThemeChange={setTheme} completed={vendorCompleted.filter(id=>(salesforceExerciseIds as readonly string[]).includes(id))} onComplete={id=>completeVendor(id,salesforceExerciseIds)} onReplayTour={replayTour}/>
 {:else}
 <a class="skip" href="#main" onclick={(e)=>{e.preventDefault();document.getElementById('main')?.focus()}}>{tr("Skip to main content","Aller au contenu principal")}</a>
 <div class={['app-shell','learning-path-shell', {'odoo-shell': page==='lesson'&&mode!=='technical'}]} data-learning-view={page}>
@@ -667,4 +688,7 @@
 
 {/if}
 
+{#if vendorStorageError&&(page==='sap'||page==='salesforce')}
+  <div class="vendor-save-alert" role="status">{tr('Completion saved for this session only. Local storage could not be updated.','Réussite enregistrée pour cette session uniquement. Le stockage local n’a pas pu être mis à jour.')}</div>
+{/if}
 <GuidedTour {area} {steps} {language} {theme} enabled={loaded&&preferencesReady} autoEligible={!returningVisitor} replayRequest={tourReplay}/>

@@ -184,6 +184,8 @@ async function navigateProgress(page:Page){
 }
 async function enterFunctional(page:Page){
   await page.getByTestId('portal-nav-odoo').click();
+  await expect(page.getByTestId('portal-platforms')).toBeVisible();
+  await page.getByTestId('choose-platform-odoo').click();
   await expect(page).toHaveURL(/#\/odoo$/);
   await page.getByTestId('start-functional').click();
   await expect(page).toHaveURL(/#\/catalog$/);
@@ -194,6 +196,8 @@ async function navigateCatalog(page:Page){
   } else if(await page.getByTestId('portal-nav-home').isVisible()){
     await page.getByTestId('portal-nav-home').click();
     await page.getByTestId('portal-nav-odoo').click();
+  await expect(page.getByTestId('portal-platforms')).toBeVisible();
+  await page.getByTestId('choose-platform-odoo').click();
   } else {
     await page.getByRole('button',{name:'ERP Lab home',exact:true}).click();
   }
@@ -833,7 +837,7 @@ async function verifyHeroCards(page:Page,lang:'en'|'fr'='en'){
     const card=cards[index];
     await expect(card).toBeVisible();
     const name=card.getByRole('heading',{name:brand,exact:true});
-    const status=card.getByText(index===0?(lang==='en'?/^Available$/i:/^Disponible$/i):(lang==='en'?/^Coming soon$/i:/^À venir$/i),{exact:true});
+    const status=card.getByText((lang==='en'?/^Available$/i:/^Disponible$/i),{exact:true});
     await expect(name).toBeVisible();
     await expect(status).toBeVisible();
     await expect(card.getByRole('button')).toHaveCount(0);
@@ -974,6 +978,8 @@ test('welcome portal presents three distinct platform cards and keyboard-accessi
   await expect(page.locator('.portal-hero-actions button')).toHaveCount(1);
   await expect(page.locator('main > section')).toHaveCount(1);
   await page.getByTestId('portal-nav-odoo').click();
+  await expect(page.getByTestId('portal-platforms')).toBeVisible();
+  await page.getByTestId('choose-platform-odoo').click();
   await expect(page).toHaveURL(/#\/odoo$/);
   const functional=page.getByTestId('start-functional');
   const coding=page.getByTestId('start-coding');
@@ -1517,6 +1523,8 @@ test('coding catalogue and workbench keep language, dark theme and responsive la
   await page.getByTestId('language-select').selectOption('fr');
   await page.getByTestId('theme-toggle').click();
   await page.getByTestId('portal-nav-odoo').click();
+  await expect(page.getByTestId('portal-platforms')).toBeVisible();
+  await page.getByTestId('choose-platform-odoo').click();
   await expect(page.getByTestId('odoo-path-selector')).toBeVisible();
   await expect(page.getByTestId('functional-path')).toContainText(/fonctionnel/i);
   await page.getByTestId('start-coding').click();

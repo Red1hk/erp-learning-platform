@@ -9,8 +9,9 @@
   type Theme = 'light' | 'dark'
   type ModuleProgress = { id: string; label: string; completed: number; total: number }
   type Progress = { completed: number; total: number; modules: ModuleProgress[] }
+  type VendorProgress = {functional:{completed:number;total:number};coding:{completed:number;total:number}}
   type Props = {
-    view: 'home' | 'progress' | 'guide'
+    view: 'home' | 'platforms' | 'progress' | 'guide'
     language: PortalLanguage
     theme: Theme
     onNavigate: (view: PortalView) => void
@@ -21,6 +22,9 @@
     onResume?: () => void
     codingProgress?: { completed: number; total: number }
     versionProgress?: { completed: number; total: number }
+    sapProgress?: VendorProgress
+    salesforceProgress?: VendorProgress
+    vendorStorageError?: boolean
     onCoding?: () => void
     progressDetails?: Snippet
     transferDetails?: Snippet
@@ -28,20 +32,25 @@
     loaded?: boolean
   }
 
-  let { view, language, theme, onNavigate, onLanguageChange, onThemeChange, onReplayTour, progress, onResume, codingProgress, versionProgress, onCoding, progressDetails, transferDetails, storageError, loaded = true }: Props = $props()
+  let { view, language, theme, onNavigate, onLanguageChange, onThemeChange, onReplayTour, progress, onResume, codingProgress, versionProgress, sapProgress, salesforceProgress, vendorStorageError=false, onCoding, progressDetails, transferDetails, storageError, loaded = true }: Props = $props()
   const tr = (en: string, fr: string) => language === 'fr' ? fr : en
   const pick = (value: Translation) => value[language]
   const t = (en: string, fr: string): Translation => ({ en, fr })
   const slides = [
     { eyebrow: t('LEARN THROUGH PRACTICE', 'APPRENDRE PAR LA PRATIQUE'), title: t('Welcome to ERP Learning Lab.', 'Bienvenue dans ERP Learning Lab.'), copy: t('Learn business operations and development by practising in a realistic ERP simulation.', 'Apprenez les processus métier et le développement dans une simulation ERP réaliste.') },
     { eyebrow: t('BUILD YOUR CONFIDENCE', 'GAGNER EN AUTONOMIE'), title: t('Don’t just read. Do it.', 'Ne lisez pas seulement. Pratiquez.'), copy: t('Take on practical business missions and see how each decision changes the record.', 'Résolvez des missions métier et observez l’effet de chaque décision.') },
-    { eyebrow: t('ONE LEARNING JOURNEY', 'UN PARCOURS DE FORMATION'), title: t('Different platforms. One goal.', 'Plusieurs plateformes. Un objectif.'), copy: t('Odoo is available now. Learn at your own pace as new platforms arrive.', 'Odoo est disponible. Apprenez à votre rythme, puis explorez les futures plateformes.') }
+    { eyebrow: t('ONE LEARNING JOURNEY', 'UN PARCOURS DE FORMATION'), title: t('Different platforms. One goal.', 'Plusieurs plateformes. Un objectif.'), copy: t('Explore Odoo, SAP S/4HANA and Salesforce Sales Cloud at your own pace.', 'Explorez Odoo, SAP S/4HANA et Salesforce Sales Cloud à votre rythme.') }
   ]
   const platforms = [
-    { id: 'odoo', name: 'Odoo', category: t('Integrated business suite', 'Suite de gestion intégrée'), description: t('Work across CRM, sales, purchases, stock and accounting, then connect them in one assessment.', 'Travaillez sur le CRM, les ventes, les achats, le stock et la comptabilité, puis combinez-les dans une évaluation.'), available: true, color: '#875a7b', short: 'o' },
-    { id: 'sap', name: 'SAP', category: t('S/4HANA · Enterprise processes', 'S/4HANA · Processus d’entreprise'), description: t('A dedicated environment for enterprise workflows and SAP-style practice is planned.', 'Un espace dédié aux processus d’entreprise et à la pratique de type SAP est prévu.'), available: false, color: '#d7eef9', short: 'S' },
-    { id: 'salesforce', name: 'Salesforce', category: t('Sales Cloud · Customer management', 'Sales Cloud · Gestion de la clientèle'), description: t('A separate CRM learning experience with its own workspace is planned.', 'Un parcours CRM distinct, avec son propre espace de travail, est prévu.'), available: false, color: '#b8d9f4', short: 'SF' }
-  ]
+    { id: 'odoo', name: 'Odoo', category: t('Integrated business suite', 'Suite de gestion intégrée'), description: t('Sales, purchases, inventory, production and accounting. Extend business rules in Python.', 'Ventes, achats, stocks, production et comptabilité. Étendez les règles métier en Python.'), language: 'Python' },
+    { id: 'sap', name: 'SAP S/4HANA', category: t('Procurement · Inventory · Finance', 'Achats · Stocks · Finance'), description: t('Navigate a Fiori-inspired workspace, follow linked procurement documents and practise small ABAP rules.', 'Naviguez dans un espace inspiré de Fiori, suivez les documents d’achat liés et pratiquez de petites règles ABAP.'), language: 'ABAP' },
+    { id: 'salesforce', name: 'Salesforce Sales Cloud', category: t('Sales CRM', 'CRM commercial'), description: t('Qualify and convert leads, manage opportunities and practise focused Apex and SOQL exercises.', 'Qualifiez et convertissez des pistes, gérez les opportunités et pratiquez Apex et SOQL.'), language: 'Apex · SOQL' }
+  ] as const
+  let platformProgress=$derived({
+    odoo:{functional:{completed:progress.completed,total:progress.total},coding:codingProgress??{completed:0,total:0}},
+    sap:sapProgress??{functional:{completed:0,total:0},coding:{completed:0,total:0}},
+    salesforce:salesforceProgress??{functional:{completed:0,total:0},coding:{completed:0,total:0}},
+  })
   const moduleNames: Record<string, Translation> = {
     crm: t('CRM', 'CRM'), sales: t('Sales', 'Ventes'), purchase: t('Purchase', 'Achats'), inventory: t('Inventory', 'Inventaire'), accounting: t('Accounting', 'Comptabilité'), contacts:t('Contacts','Contacts'), project:t('Project','Projet'), manufacturing:t('Manufacturing','Production'), quality:t('Quality','Qualité'), maintenance:t('Maintenance','Maintenance'), capstone: t('Integrated assessment', 'Évaluation intégrée')
   }
@@ -81,7 +90,7 @@
       </button>
       <nav aria-label={tr('Learning portal', 'Portail de formation')}>
         <button data-testid="portal-nav-home" class={view === 'home' ? 'active' : ''} aria-current={view === 'home' ? 'page' : undefined} onclick={() => onNavigate('home')}>{tr('Learn', 'Apprendre')}</button>
-        <button data-testid="nav-odoo-catalog" onclick={() => onNavigate('odoo')}>Odoo</button>
+        <button data-testid="portal-nav-platforms" class={view==='platforms'?'active':''} aria-current={view==='platforms'?'page':undefined} onclick={() => onNavigate('platforms')}>{tr('Platforms','Plateformes')}</button>
         <button data-testid="portal-nav-progress" class={view === 'progress' ? 'active' : ''} aria-current={view === 'progress' ? 'page' : undefined} onclick={() => onNavigate('progress')}>{tr('My progress', 'Ma progression')}</button>
         <button data-testid="portal-nav-guide" class={view === 'guide' ? 'active' : ''} aria-current={view === 'guide' ? 'page' : undefined} onclick={() => onNavigate('guide')}>{tr('Guide', 'Guide')}</button>
       </nav>
@@ -110,7 +119,7 @@
               {#key slide}<div class="portal-slide" data-testid="carousel-active-platform"><h1>{pick(showcase.title)}</h1><p>{pick(showcase.copy)}</p></div>{/key}
             </div>
             <div class="portal-hero-actions">
-              <button data-testid="portal-nav-odoo" class="portal-primary" onclick={() => onNavigate('odoo')}>{tr('Start learning', 'Commencer à apprendre')} <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h15m-6-6 6 6-6 6"/></svg></button>
+              <button data-testid="portal-nav-odoo" class="portal-primary" onclick={() => onNavigate('platforms')}>{tr('Start learning', 'Commencer à apprendre')} <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h15m-6-6 6 6-6 6"/></svg></button>
             </div>
             <div class="portal-carousel">
               <button data-testid="carousel-prev" class="portal-carousel-arrow" onclick={() => chooseSlide(slide - 1)} aria-label={tr('Previous slide', 'Diapositive précédente')}><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m14 6-6 6 6 6"/></svg></button>
@@ -120,7 +129,7 @@
               <button data-testid="carousel-next" class="portal-carousel-arrow" onclick={() => chooseSlide(slide + 1)} aria-label={tr('Next slide', 'Diapositive suivante')}><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m10 6 6 6-6 6"/></svg></button>
             </div>
           </div>
-          <div class="portal-card-stage" role="group" aria-label={tr('Available platforms and roadmap', 'Plateformes disponibles et à venir')}>
+          <div class="portal-card-stage" role="group" aria-label={tr('Available platforms', 'Plateformes disponibles')}>
             <div class="portal-card-glow" aria-hidden="true"></div>
             <div class="portal-stack">
               <article class="portal-stack-card card-odoo" data-testid="platform-card-odoo">
@@ -135,7 +144,7 @@
                 <div class="stack-card-content">
                   <h2 class="stack-brand">SAP</h2>
                   <span class="stack-bottom">S/4HANA</span>
-                  <span class="stack-status">{tr('Coming soon', 'À venir')}</span>
+                  <span class="stack-status stack-available">{tr('Available', 'Disponible')}</span>
                 </div>
                 <div class="stack-art" aria-hidden="true" data-testid="sap-hero-artifact"><PlatformCardArt platform="sap" {language}/></div>
               </article>
@@ -143,7 +152,7 @@
                 <div class="stack-card-content">
                   <h2 class="stack-brand">Salesforce</h2>
                   <span class="stack-bottom">Sales Cloud</span>
-                  <span class="stack-status">{tr('Coming soon', 'À venir')}</span>
+                  <span class="stack-status stack-available">{tr('Available', 'Disponible')}</span>
                 </div>
                 <div class="stack-art" aria-hidden="true" data-testid="salesforce-hero-artifact"><PlatformCardArt platform="salesforce" {language}/></div>
               </article>
@@ -151,8 +160,35 @@
           </div>
         </div>
       </section>
+    {:else if view === 'platforms'}
+      <div class="portal-page-heading platform-page-heading">
+        <p class="portal-kicker">{tr('CHOOSE YOUR WORKSPACE','CHOISISSEZ VOTRE ESPACE')}</p>
+        <h1>{tr('Which platform will you learn?','Quelle plateforme souhaitez-vous apprendre ?')}</h1>
+        <p>{tr('Learn the real workflows through focused, independent training environments. No account or installation needed.','Apprenez les processus métier dans des environnements pédagogiques indépendants. Aucun compte ni installation nécessaire.')}</p>
+      </div>
+      <section class="platform-selection" aria-label={tr('Available learning platforms','Plateformes de formation disponibles')}>
+        {#each platforms as platform}
+          <article class={['platform-selection-card','selection-'+platform.id]} data-testid={'platform-choice-'+platform.id}>
+            <div class="platform-selection-visual">
+              <div class="platform-selection-visual-copy"><span>{platform.id==='salesforce'?'CRM':tr('ERP','ERP')}</span><strong>{platform.id==='salesforce'?'Sales Cloud':platform.id==='sap'?'S/4HANA':'Odoo'}</strong></div>
+              <div class="platform-selection-art"><PlatformCardArt platform={platform.id} {language}/></div>
+            </div>
+            <div class="platform-selection-body">
+              <div class="platform-selection-title"><h2>{platform.name}</h2><span class="portal-status available"><span aria-hidden="true"></span>{tr('Available','Disponible')}</span></div>
+              <p class="platform-selection-category">{pick(platform.category)}</p>
+              <p class="platform-selection-description">{pick(platform.description)}</p>
+              <div class="platform-selection-progress">
+                <div><span><Icon name="layers" size={16}/>{tr('Functional','Fonctionnel')}</span><strong>{platformProgress[platform.id].functional.completed}/{platformProgress[platform.id].functional.total}</strong><progress aria-label={platform.name+' '+tr('functional','fonctionnel')} value={platformProgress[platform.id].functional.completed} max={platformProgress[platform.id].functional.total||1}></progress></div>
+                <div><span><Icon name="code" size={16}/>{platform.language}</span><strong>{platformProgress[platform.id].coding.completed}/{platformProgress[platform.id].coding.total}</strong><progress aria-label={platform.name+' '+tr('coding','développement')} value={platformProgress[platform.id].coding.completed} max={platformProgress[platform.id].coding.total||1}></progress></div>
+              </div>
+              <button class="platform-open portal-dark-primary" data-testid={'choose-platform-'+platform.id} onclick={()=>onNavigate(platform.id)}>{tr('Open workspace','Ouvrir le parcours')} <Icon name="arrow" size={18}/></button>
+            </div>
+          </article>
+        {/each}
+      </section>
+      <p class="platform-learning-note"><Icon name="light" size={18}/>{tr('Practice the interface and business logic, not the entire product. These are independent, simplified simulations.','Familiarisez-vous avec l’interface et la logique métier, pas avec l’intégralité du produit. Ce sont des simulations indépendantes et simplifiées.')}</p>
     {:else if view === 'progress'}
-      <div class="portal-page-heading"><p class="portal-kicker">{tr('YOUR LEARNING JOURNEY', 'VOTRE PARCOURS')}</p><h1>{tr('My progress', 'Ma progression')}</h1><p>{tr('Track your completed functional missions independently of the ERP workspaces.', 'Suivez vos missions fonctionnelles terminées indépendamment des espaces ERP.')}</p></div>
+      <div class="portal-page-heading"><p class="portal-kicker">{tr('YOUR LEARNING JOURNEY', 'VOTRE PARCOURS')}</p><h1>{tr('My progress', 'Ma progression')}</h1><p>{tr('Track your practice across the three platforms. Every learning path has independent progress.', 'Suivez votre pratique sur les trois plateformes. Chaque parcours possède sa propre progression.')}</p></div>
       {#if storageError}<p role="alert" class="portal-alert">{storageError}</p>{/if}
       <section class="portal-progress-overview">
         <div class="portal-progress-summary"><span class="portal-stat-mark">odoo</span><div><span class="portal-label">{tr('ODOO LEARNING PATH', 'PARCOURS ODOO')}</span><h2>{tr('Functional missions', 'Missions fonctionnelles')}</h2><p>{tr('Complete modules and apply your skills in integrated business cases.', 'Terminez les modules et appliquez vos acquis aux cas intégrés.')}</p></div></div>
@@ -175,8 +211,21 @@
           <button class="portal-dark-primary" onclick={()=>onNavigate('odoo')}>{tr('Browse versions','Parcourir les versions')} <span aria-hidden="true">→</span></button>
         </section>
       {/if}
+      {#if vendorStorageError}<p role="status" class="portal-alert">{tr('SAP and Salesforce completion is saved for this session only; local storage is unavailable.','La réussite SAP et Salesforce reste disponible pour cette session uniquement ; le stockage local est indisponible.')}</p>{/if}
+      {#each [{id:'sap',name:'SAP S/4HANA',data:sapProgress},{id:'salesforce',name:'Salesforce Sales Cloud',data:salesforceProgress}] as vendor}
+        {#if vendor.data}
+          <section data-testid={'portal-'+vendor.id+'-progress'} class="vendor-progress-card">
+            <div class="vendor-progress-heading"><span class={'vendor-progress-symbol symbol-'+vendor.id}><Icon name={vendor.id==='sap'?'box':'user'} size={22}/></span><div><span class="portal-label">{tr('INDEPENDENT LEARNING PATH','PARCOURS INDÉPENDANT')}</span><h2>{vendor.name}</h2></div><button class="portal-dark-primary" onclick={()=>onNavigate(vendor.id as 'sap'|'salesforce')}>{tr('Continue','Continuer')} <Icon name="arrow" size={16}/></button></div>
+            <div class="vendor-progress-meters">
+              <div><span>{tr('Functional','Fonctionnel')} · {vendor.data.functional.completed}/{vendor.data.functional.total}</span><progress aria-label={vendor.name+' '+tr('functional progress','progression fonctionnelle')} value={vendor.data.functional.completed} max={vendor.data.functional.total||1}></progress></div>
+              <div><span>{tr('Coding','Développement')} · {vendor.data.coding.completed}/{vendor.data.coding.total}</span><progress aria-label={vendor.name+' '+tr('coding progress','progression développement')} value={vendor.data.coding.completed} max={vendor.data.coding.total||1}></progress></div>
+            </div>
+            <small>{tr('Completion is stored locally and not included in Odoo functional backup.','La réussite reste locale et ne fait pas partie de la sauvegarde fonctionnelle Odoo.')}</small>
+          </section>
+        {/if}
+      {/each}
       <section class="portal-progress-modules">
-        <div class="portal-section-head"><div><h2>{tr('Module breakdown', 'Progression par module')}</h2><p>{tr('Each completed mission counts once, across guided and challenge modes.', 'Chaque mission terminée compte une fois, en mode guidé ou défi.')}</p></div></div>
+        <div class="portal-section-head"><div><h2>{tr('Odoo module breakdown', 'Progression Odoo par module')}</h2><p>{tr('Each completed mission counts once, across guided and challenge modes.', 'Chaque mission terminée compte une fois, en mode guidé ou défi.')}</p></div></div>
         <div class="portal-module-list">
           {#each progress.modules as module}
             <div class="portal-module-row"><div><strong>{moduleNames[module.id] ? pick(moduleNames[module.id]!) : module.label}</strong><span>{module.completed}/{module.total} {tr('missions complete', 'missions terminées')}</span></div><progress aria-label={moduleNames[module.id] ? pick(moduleNames[module.id]!) : module.label} value={module.completed} max={module.total || 1}></progress><span class="portal-module-fraction">{module.total ? Math.round(module.completed * 100 / module.total) : 0}%</span></div>

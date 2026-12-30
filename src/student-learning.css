@@ -599,3 +599,5 @@ button.coding-ticket-card:hover,.coding-ticket-card:has(button:focus-visible) {b
 .app-shell:not(.odoo-shell) .catalog-page .version-practice-panel {margin:12px 0 16px}
 .app-shell:not(.odoo-shell) .catalog-page .curriculum-title {margin:16px 0 10px}
 .module-title, .module-description, .mission-name h4 {overflow-wrap:anywhere}
+
+.vendor-save-alert{position:fixed;z-index:60;right:16px;bottom:16px;max-width:min(420px,calc(100% - 32px));padding:12px 16px;border:1px solid #b98424;border-radius:8px;background:#fff4d5;color:#62480e;font:600 13px/1.45 system-ui}
