@@ -625,6 +625,98 @@ export const lessons: Lesson[] = [
     recap: 'A sale originates in CRM, commits customer demand through Sales, secures missing supply through Purchase, moves physical goods through Inventory and closes the receivable through Accounting. This is one connected business process, not five independent forms.',
     vocabulary: [vocab('Cross-module workflow', 'A process where linked records carry business facts across applications.'), vocab('Procure to pay', 'A broader supplier process; this lab covers procurement and receipt but not vendor billing or payment.'), vocab('Order to cash', 'A customer-order process that completes through delivery, invoicing and settlement.')],
   },
+  {
+    ...common,
+    id:'contacts-related-contact', section:'contacts', module:'Contacts',
+    title:'11 · Create a related contact',
+    level:'Beginner', minutes:7, role:'salesperson', prerequisites:[],
+    businessContext:'Mosaic Offices already has a company record. Its new facilities coordinator, Lina Torres, must be registered under that company so colleagues can identify the right person without duplicating the commercial account.',
+    ticket:'Add Lina Torres as a regular related Contact under Mosaic Offices. Set her job position to Facilities Coordinator and email to lina.torres@example.org. Keep the existing company and quotation unchanged.',
+    objective:'Distinguish an organization record from its individual contact and record their relationship correctly.',
+    seed:snapshot({contactCompany:'Mosaic Offices',contactSaved:false,contactKind:'contact',contactName:'',contactPosition:'',contactEmail:'',notes:[]}),
+    actions:['saveContact'],
+    criteria:[
+      equal('parent-company','Parent company remains Mosaic Offices','contactCompany','Mosaic Offices'),
+      equal('contact-created','Related contact record saved','contactSaved',true),
+      equal('contact-kind','Regular contact, not a separate invoice or delivery address','contactKind','contact'),
+      equal('contact-name','Contact name: Lina Torres','contactName','Lina Torres'),
+      equal('contact-position','Role: Facilities Coordinator','contactPosition','Facilities Coordinator'),
+      equal('contact-email','Email: lina.torres@example.org','contactEmail','lina.torres@example.org'),
+      equal('quote-preserved','Commercial quotation remains a draft','quoteStatus','draft'),
+    ],
+    steps:[
+      'Open Contacts and select the existing Mosaic Offices company.',
+      'In the Contacts tab, add a related contact rather than opening a separate company.',
+      'Choose Contact; enter the person’s name, job position and email, then save.',
+      'Open the saved related record to verify its parent company and run the assessment.',
+    ],
+    hints:[
+      'One company can have many people; the parent record carries the commercial relationship.',
+      'A regular Contact represents a person. Invoice and delivery contacts serve other address purposes.',
+      'The person is Lina Torres, Facilities Coordinator, and the email ends in example.org.',
+    ],
+    solution:[
+      'Open the Mosaic Offices company card. Under Contacts, select Add and keep the Contact type.',
+      'Enter Lina Torres / Facilities Coordinator / lina.torres@example.org, then Save. Select the new contact card to inspect the saved values and parent company.',
+    ],
+    sources:[source('Odoo 20 — Contacts','applications/essentials/contacts.html','Company records and the Contacts tab support related contacts, including regular contacts, invoice and delivery addresses.')],
+    assumptions:[
+      'Independent browser simulation based on the Odoo 20 Contacts documentation; no real customer data or emails.',
+      'One pre-existing company and one editable related-contact slot. This exercise requires a job position and valid email, not universal Odoo required fields. Address and accounting settings are omitted.',
+      'Contact information is saved in this mission only. The example.org address is fictional and no actual message is sent.',
+    ],
+    recap:'Related contacts keep the company as the commercial account while retaining the individual person and their role. This structure is useful to Sales, Purchase and other modules without creating duplicate company records.',
+    vocabulary:[vocab('Parent company','The company record that owns related contact records.'),vocab('Related contact','A person or address linked to that company.'),vocab('Invoice address','An address designated for invoices, not simply another employee.')],
+  },
+  {
+    ...common,
+    id:'project-task-dependency', section:'project', module:'Project',
+    title:'12 · Plan a dependent task',
+    level:'Intermediate', minutes:10, role:'project-manager', prerequisites:[],
+    businessContext:'Atlas Seating is fitting out Mosaic Offices. Before installation can begin, Maya Chen needs to finish the site survey. Omar Idrissi will install the workstations after the survey, then the manager will review the installation.',
+    ticket:'Create Install workstations in Mosaic Offices fit-out, assign it to Omar Idrissi and block it by Site survey. Mark the survey Done, then advance the installation through In Progress to Review and mark it Done.',
+    objective:'Manage linked work items, distinguish Kanban stages from task statuses, and observe a dependency release when its prerequisite is completed.',
+    seed:snapshot({role:'project-manager',projectName:'Mosaic Offices fit-out',surveyDone:false,projectTaskName:'',projectAssignee:'',taskBlockedBySurvey:false,projectTaskStage:'todo',projectTaskStatus:'notCreated',notes:[]}),
+    actions:['saveProjectTask','completeSurvey','moveProjectTask','completeProjectTask'],
+    criteria:[
+      equal('project','Correct project: Mosaic Offices fit-out','projectName','Mosaic Offices fit-out'),
+      equal('task-name','Installation task created','projectTaskName','Install workstations'),
+      equal('assignee','Assigned to Omar Idrissi','projectAssignee','Omar Idrissi'),
+      equal('dependency','Site survey linked as a predecessor','taskBlockedBySurvey',true),
+      equal('survey','Site survey is Done','surveyDone',true),
+      equal('review','Installation reached the Review stage','projectTaskStage','review'),
+      equal('done','Installation task marked Done','projectTaskStatus','done'),
+    ],
+    steps:[
+      'Open the Mosaic Offices fit-out project card and inspect its task board.',
+      'Create Install workstations with Omar Idrissi as assignee; set Blocked by to Site survey and save.',
+      'Try advancing the task while Waiting. Close the survey as Done to remove the blocker.',
+      'Return to the installation, move to In Progress and then Review; Mark Done.',
+    ],
+    hints:[
+      'A predecessor is work that must finish before its successor can start. Check the Blocked by field.',
+      'Waiting is a task status, not a Kanban column; the project’s columns are configurable.',
+      'Move the successor to Review before Mark Done (Atlas Seating’s training workflow).',
+    ],
+    solution:[
+      'From the project card, select New and enter Install workstations. Choose Omar Idrissi and Site survey as the blocker; save with status Waiting.',
+      'Go back to the Tasks board and open Site survey. Mark Done; the successor changes from Waiting to In Progress status but stays in its To Do column.',
+      'Open Install workstations; select the In Progress column, then Review and Mark Done. Return to Tasks to confirm both cards show Done.',
+    ],
+    sources:[
+      source('Odoo 20 — Creating tasks','applications/services/project/tasks/email_alias.html','Task creation, project, assignee and Kanban entry point.'),
+      source('Odoo 20 — Task dependencies','applications/services/project/tasks/task_dependencies.html','The Blocked by relationship assigns Waiting until a predecessor is approved, canceled or done.'),
+      source('Odoo 20 — Task stages and statuses','applications/services/project/tasks/task_stages_statuses.html','Kanban stages are configurable and distinct from task statuses.'),
+    ],
+    assumptions:[
+      'Independent browser simulation based on Odoo 20 Project documentation; no real Odoo instance.',
+      'This project has one survey and one editable successor slot. Stages To Do, In Progress and Review are custom; in this training only Done releases the blocker, and Review is required before completing installation.',
+      'Task billing, actual employee permissions, timesheets, attachments, automated emails, cancellation and approval are outside the scope.',
+    ],
+    recap:'Dependencies express what must happen before work can begin. A stage organizes tasks on the board, while status describes whether the task is waiting, active or done; the two can differ.',
+    vocabulary:[vocab('Assignee','The team member responsible for a task.'),vocab('Predecessor','A task that blocks another until its requirement is satisfied.'),vocab('Kanban stage','A configurable column in a project’s workflow.'),vocab('Task status','Activity state, independent of a stage.')],
+  },
+
 ]
 
 export interface Track {
@@ -641,7 +733,7 @@ export const tracks: Track[] = [
   {
     id: 'odoo',
     title: 'Odoo',
-    description: 'Ten interactive missions in five Odoo-style modules: CRM, Sales, Purchase, Inventory and Accounting. Finish with a full ERP assessment.',
+    description: 'Twelve interactive missions in seven Odoo-style modules: CRM, Sales, Purchase, Inventory, Accounting, Contacts and Project, plus a full ERP assessment.',
     status: 'available',
     productVersion: '20.0 · educational simulation',
     lessonIds: lessons.map(lesson => lesson.id),
@@ -680,6 +772,11 @@ export const tracks: Track[] = [
 // outcomes instead of requiring this exact action order. Keep this export out of
 // normal lesson interaction code, and never treat it as evidence from a real ERP.
 export const referenceActions: Record<string, Action[]> = {
+  'contacts-related-contact': [{type:'saveContact',kind:'contact',name:'Lina Torres',position:'Facilities Coordinator',email:'lina.torres@example.org'}],
+  'project-task-dependency': [
+    {type:'saveProjectTask',name:'Install workstations',assignee:'Omar Idrissi',dependsOnSurvey:true},
+    {type:'completeSurvey'}, {type:'moveProjectTask',stage:'inProgress'}, {type:'moveProjectTask',stage:'review'}, {type:'completeProjectTask'},
+  ],
   'crm-opportunity': [
     { type: 'qualifyOpportunity' }, { type: 'createQuotationFromOpportunity' },
   ],

@@ -1,8 +1,11 @@
 export type Platform = 'odoo' | 'sap' | 'salesforce'
-export type Role = 'salesperson' | 'manager' | 'warehouse' | 'accountant' | 'buyer'
-export type LessonSection = 'crm' | 'sales' | 'purchase' | 'inventory' | 'accounting' | 'capstone'
+export type Role = 'salesperson' | 'manager' | 'warehouse' | 'accountant' | 'buyer' | 'project-manager'
+export type LessonSection = 'crm' | 'sales' | 'purchase' | 'inventory' | 'accounting' | 'contacts' | 'project' | 'capstone'
 export type CrmStage = 'new' | 'qualified' | 'won'
 export type PurchaseStatus = 'draft' | 'sent' | 'confirmed'
+export type ContactKind = 'contact' | 'invoice' | 'delivery'
+export type ProjectTaskStage = 'todo' | 'inProgress' | 'review'
+export type ProjectTaskStatus = 'notCreated' | 'waiting' | 'inProgress' | 'done'
 export type Mode = 'guided' | 'challenge' | 'technical'
 export type QuoteStatus = 'draft' | 'sent' | 'approval' | 'approved' | 'confirmed'
 export interface BusinessState {
@@ -17,11 +20,20 @@ export interface BusinessState {
   crmStage?: CrmStage; crmQuotationCreated?: boolean;
   /** Optional, atomic purchase RFQ/order snapshot; absent on legacy direct-receipt lessons. */
   purchaseStatus?: PurchaseStatus; purchaseSupplier?: string; purchaseQuantity?: number; purchaseUnitPrice?: number;
+  /** One training related-contact slot on a real parent-company record. */
+  contactCompany?: string; contactSaved?: boolean; contactKind?: ContactKind;
+  contactName?: string; contactEmail?: string; contactPosition?: string;
+  /** One predecessor and one learner-created successor task in a single project. */
+  projectName?: string; surveyDone?: boolean; projectTaskName?: string;
+  projectAssignee?: string; taskBlockedBySurvey?: boolean; projectTaskStage?: ProjectTaskStage; projectTaskStatus?: ProjectTaskStatus;
 }
 export interface HistoryEvent { action: string; role: Role; message: string }
 export type Action =
  | {type:'role'; role:Role}
  | {type:'qualifyOpportunity'} | {type:'createQuotationFromOpportunity'} | {type:'markOpportunityWon'}
+ | {type:'saveContact'; kind:ContactKind; name:string; email:string; position:string}
+ | {type:'saveProjectTask'; name:string; assignee:string; dependsOnSurvey:boolean}
+ | {type:'completeSurvey'} | {type:'moveProjectTask'; stage:ProjectTaskStage} | {type:'completeProjectTask'}
  | {type:'editPurchase'; supplier?:string; quantity?:number; unitPrice?:number}
  | {type:'sendRfq'} | {type:'confirmPurchase'}
  | {type:'editQuote'; customer?:string; quantity?:number; unitPrice?:number; discount?:number}

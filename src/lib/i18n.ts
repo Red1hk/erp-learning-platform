@@ -8,7 +8,7 @@ export function t(language: Language, english: string, french: string): string {
 
 const roleNames: Record<string, string> = {
   salesperson: 'Commercial', manager: 'Responsable des ventes',
-  warehouse: 'Magasinier', accountant: 'Comptable', buyer: 'Acheteur',
+  warehouse: 'Magasinier', accountant: 'Comptable', buyer: 'Acheteur', 'project-manager': 'Chef de projet',
 }
 export const roleLabel = (language: Language, role: string): string =>
   language === 'fr' ? (roleNames[role] ?? role) : role
@@ -16,6 +16,30 @@ export const roleLabel = (language: Language, role: string): string =>
 // Translate engine output for display, not persistence. Old snapshots continue to
 // contain their original history strings and action names; no migration needed.
 const messages: Record<string, string> = {
+  'Related contact data must be valid and complete.': 'Les données du contact associé doivent être valides et complètes.',
+  'Project task data must be valid and complete.': 'Les données de la tâche doivent être valides et complètes.',
+  'Project task dependency and status are inconsistent.': 'La dépendance de la tâche et son statut sont incohérents.',
+  'A completed task must be in Review in this exercise.': 'Dans cet exercice, une tâche terminée doit être en Révision.',
+  'Switch to Salesperson or Manager to save the related contact.': 'Passez au rôle Commercial ou Responsable des ventes pour enregistrer le contact.',
+  'This scenario has no Contacts company.': 'Ce scénario ne contient aucune société dans Contacts.',
+  'Enter a valid contact name, email and job position.': 'Saisissez un nom, un e-mail et un poste valides.',
+  'Related contact saved under its parent company.': 'Contact associé enregistré sous sa société parente.',
+  'Switch to Project manager to edit this task.': 'Passez au rôle Chef de projet pour modifier la tâche.',
+  'This scenario has no project.': 'Ce scénario ne contient aucun projet.',
+  'Return the task to To Do before editing its planning fields.': 'Remettez la tâche à À faire avant de modifier ses champs de planification.',
+  'Choose a valid task title, assignee and dependency.': 'Choisissez un titre, un assignataire et une dépendance valides.',
+  'Task saved. Waiting for Site survey to be completed.': 'Tâche enregistrée. En attente de la fin de Site survey.',
+  'Task saved and ready to work.': 'Tâche enregistrée et prête à commencer.',
+  'Site survey is already marked Done.': 'Site survey est déjà marquée terminée.',
+  'Site survey marked Done. Its dependent task can now start.': 'Site survey marquée terminée. Sa tâche dépendante peut maintenant commencer.',
+  'Create the installation task first.': 'Créez d’abord la tâche d’installation.',
+  'This task is already marked Done.': 'Cette tâche est déjà marquée terminée.',
+  'Choose an available project stage.': 'Choisissez une étape disponible.',
+  'Complete Site survey before moving this dependent task.': 'Terminez Site survey avant de déplacer cette tâche dépendante.',
+  'Move through In Progress before Review in this exercise.': 'Passez par En cours avant Révision dans cet exercice.',
+  'Task stage updated.': 'Étape de la tâche mise à jour.',
+  'Move the task to Review before marking it Done.': 'Placez la tâche en Révision avant de la marquer terminée.',
+  'Installation task marked Done.': 'Tâche d’installation marquée terminée.',
   'CRM stage and linked quotation flag must be a valid complete pair.': 'L’étape CRM et le lien du devis doivent former un ensemble valide et complet.',
   'Qualify the opportunity before creating its quotation.': 'Qualifiez l’opportunité avant de créer son devis.',
   'The opportunity must have a linked quotation before a sales document can advance.': 'L’opportunité doit avoir un devis lié avant de poursuivre le document commercial.',

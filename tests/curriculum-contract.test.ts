@@ -7,9 +7,9 @@ describe('Odoo module curriculum release gate', () => {
   it('has a coherent versioned curriculum with explicit scope and actionable lesson content', () => {
     expect(lessons.map(l=>l.id)).toEqual([
       'crm-opportunity','quotation','discount-approval','purchase-rfq','reservation','partial-delivery',
-      'backorder','invoice-payment','independent-challenge','full-erp-capstone',
+      'backorder','invoice-payment','independent-challenge','full-erp-capstone','contacts-related-contact','project-task-dependency',
     ]);
-    expect(lessons.map(l=>l.section)).toEqual(['crm','sales','sales','purchase','inventory','inventory','inventory','accounting','capstone','capstone']);
+    expect(lessons.map(l=>l.section)).toEqual(['crm','sales','sales','purchase','inventory','inventory','inventory','accounting','capstone','capstone','contacts','project']);
     expect(Object.keys(referenceActions).sort()).toEqual(lessons.map(l=>l.id).sort());
     const previous = new Set<string>();
     for (const lesson of lessons) {

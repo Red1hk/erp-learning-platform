@@ -6,9 +6,19 @@ import type {
 const MAX_UNITS = 1_000_000
 const MAX_UNIT_PRICE = 1_000_000
 const MAX_MONEY = MAX_UNITS * MAX_UNIT_PRICE
-const ROLES = ['salesperson', 'manager', 'warehouse', 'accountant', 'buyer'] as const
+const ROLES = ['salesperson', 'manager', 'warehouse', 'accountant', 'buyer', 'project-manager'] as const
 const CRM_STAGES = ['new', 'qualified', 'won'] as const
 const PURCHASE_STATUSES = ['draft', 'sent', 'confirmed'] as const
+export const CONTACT_KINDS = ['contact', 'invoice', 'delivery'] as const
+export const PROJECT_STAGES = ['todo', 'inProgress', 'review'] as const
+export const PROJECT_STATUSES = ['notCreated', 'waiting', 'inProgress', 'done'] as const
+export const PROJECT_ASSIGNEES = ['Maya Chen', 'Omar Idrissi'] as const
+export const CONTACT_KEYS = ['contactCompany','contactSaved','contactKind','contactName','contactEmail','contactPosition'] as const
+export const PROJECT_KEYS = ['projectName','surveyDone','projectTaskName','projectAssignee','taskBlockedBySurvey','projectTaskStage','projectTaskStatus'] as const
+const textField = (value: unknown, max = 160): value is string => typeof value === 'string' && value.trim() === value &&
+  value.length > 0 && value.length <= max && !/[\u0000-\u001f\u007f]/.test(value)
+const validEmail = (value: unknown): value is string => textField(value, 254) && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value)
+const validAssignee = (value: unknown): value is string => typeof value === 'string' && (PROJECT_ASSIGNEES as readonly string[]).includes(value)
 const QUOTE_STATUSES = ['draft', 'sent', 'approval', 'approved', 'confirmed'] as const
 const INVOICE_STATUSES = ['none', 'draft', 'posted', 'paid'] as const
 
@@ -93,6 +103,32 @@ export function extendedStateProblem(state: BusinessState): string | undefined {
     if (state.replenished > 0 && state.purchaseStatus !== 'confirmed') return 'Goods cannot be received against an unconfirmed purchase order.'
     if (state.replenished > state.purchaseQuantity) return 'Received units cannot exceed the confirmed purchase quantity.'
   }
+  if (CONTACT_KEYS.some(key => state[key] !== undefined)) {
+    if (!textField(state.contactCompany) || typeof state.contactSaved !== 'boolean' ||
+        !state.contactKind || !CONTACT_KINDS.includes(state.contactKind)) return 'Related contact data must be valid and complete.'
+    if (state.contactSaved
+      ? !textField(state.contactName) || !validEmail(state.contactEmail) || !textField(state.contactPosition)
+      : state.contactName !== '' || state.contactEmail !== '' || state.contactPosition !== '' || state.contactKind !== 'contact') {
+      return 'Related contact data must be valid and complete.'
+    }
+  }
+  if (PROJECT_KEYS.some(key => state[key] !== undefined)) {
+    if (!textField(state.projectName) || typeof state.surveyDone !== 'boolean' || typeof state.taskBlockedBySurvey !== 'boolean' ||
+      !state.projectTaskStage || !PROJECT_STAGES.includes(state.projectTaskStage) ||
+      !state.projectTaskStatus || !PROJECT_STATUSES.includes(state.projectTaskStatus)) return 'Project task data must be valid and complete.'
+    if (state.projectTaskStatus === 'notCreated') {
+      if (state.projectTaskName !== '' || state.projectAssignee !== '' || state.taskBlockedBySurvey !== false || state.projectTaskStage !== 'todo') {
+        return 'Project task data must be valid and complete.'
+      }
+    } else {
+      if (!textField(state.projectTaskName) || !validAssignee(state.projectAssignee)) return 'Project task data must be valid and complete.'
+      const waiting = state.taskBlockedBySurvey && !state.surveyDone
+      if (waiting ? state.projectTaskStatus !== 'waiting' || state.projectTaskStage !== 'todo' : state.projectTaskStatus === 'waiting') {
+        return 'Project task dependency and status are inconsistent.'
+      }
+      if (state.projectTaskStatus === 'done' && state.projectTaskStage !== 'review') return 'A completed task must be in Review in this exercise.'
+    }
+  }
   return undefined
 }
 
@@ -176,6 +212,62 @@ export function dispatch(state: BusinessState, action: Action, lesson?: Lesson):
       if (action.role === state.role) return { state, ok: true, message: `Already acting as ${action.role}.` }
       next.role = action.role
       return done(state, next, action, `Switched role to ${action.role}.`)
+    }
+
+    case 'saveContact': {
+      if (!roleAllowed(state, 'salesperson', 'manager')) return fail(state, 'Switch to Salesperson or Manager to save the related contact.')
+      if (!state.contactCompany) return fail(state, 'This scenario has no Contacts company.')
+      if (!CONTACT_KINDS.includes(action.kind) || !textField(typeof action.name === 'string' ? action.name.trim() : null) ||
+        !validEmail(typeof action.email === 'string' ? action.email.trim() : null) || !textField(typeof action.position === 'string' ? action.position.trim() : null)) return fail(state, 'Enter a valid contact name, email and job position.')
+      next.contactSaved = true
+      next.contactKind = action.kind
+      next.contactName = action.name.trim()
+      next.contactEmail = action.email.trim()
+      next.contactPosition = action.position.trim()
+      return done(state, next, action, 'Related contact saved under its parent company.')
+    }
+
+    case 'saveProjectTask': {
+      if (state.role !== 'project-manager') return fail(state, 'Switch to Project manager to edit this task.')
+      if (!state.projectName) return fail(state, 'This scenario has no project.')
+      if (state.projectTaskStatus === 'done' || state.projectTaskStage !== 'todo') return fail(state, 'Return the task to To Do before editing its planning fields.')
+      if (!textField(typeof action.name === 'string' ? action.name.trim() : null) || action.name.trim() === 'Site survey' || !validAssignee(action.assignee) ||
+        typeof action.dependsOnSurvey !== 'boolean') return fail(state, 'Choose a valid task title, assignee and dependency.')
+      next.projectTaskName = action.name.trim()
+      next.projectAssignee = action.assignee
+      next.taskBlockedBySurvey = action.dependsOnSurvey
+      next.projectTaskStatus = action.dependsOnSurvey && !state.surveyDone ? 'waiting' : 'inProgress'
+      return done(state, next, action, next.projectTaskStatus === 'waiting' ? 'Task saved. Waiting for Site survey to be completed.' : 'Task saved and ready to work.')
+    }
+
+    case 'completeSurvey': {
+      if (state.role !== 'project-manager') return fail(state, 'Switch to Project manager to edit this task.')
+      if (!state.projectName) return fail(state, 'This scenario has no project.')
+      if (state.surveyDone) return fail(state, 'Site survey is already marked Done.')
+      next.surveyDone = true
+      if (state.projectTaskStatus === 'waiting') next.projectTaskStatus = 'inProgress'
+      return done(state, next, action, 'Site survey marked Done. Its dependent task can now start.')
+    }
+
+    case 'moveProjectTask': {
+      if (state.role !== 'project-manager') return fail(state, 'Switch to Project manager to edit this task.')
+      if (!state.projectName || state.projectTaskStatus === 'notCreated') return fail(state, 'Create the installation task first.')
+      if (state.projectTaskStatus === 'done') return fail(state, 'This task is already marked Done.')
+      if (!PROJECT_STAGES.includes(action.stage)) return fail(state, 'Choose an available project stage.')
+      if (state.projectTaskStatus === 'waiting' && action.stage !== 'todo') return fail(state, 'Complete Site survey before moving this dependent task.')
+      if (action.stage === 'review' && state.projectTaskStage === 'todo') return fail(state, 'Move through In Progress before Review in this exercise.')
+      next.projectTaskStage = action.stage
+      return done(state, next, action, 'Task stage updated.')
+    }
+
+    case 'completeProjectTask': {
+      if (state.role !== 'project-manager') return fail(state, 'Switch to Project manager to edit this task.')
+      if (!state.projectName || state.projectTaskStatus === 'notCreated') return fail(state, 'Create the installation task first.')
+      if (state.projectTaskStatus === 'done') return fail(state, 'This task is already marked Done.')
+      if (state.projectTaskStatus === 'waiting') return fail(state, 'Complete Site survey before moving this dependent task.')
+      if (state.projectTaskStage !== 'review') return fail(state, 'Move the task to Review before marking it Done.')
+      next.projectTaskStatus = 'done'
+      return done(state, next, action, 'Installation task marked Done.')
     }
 
     case 'qualifyOpportunity': {
