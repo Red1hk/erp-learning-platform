@@ -3,7 +3,7 @@ export const sfStages=['Qualification','Needs Analysis','Proposal/Price Quote','
 export type SfStage=typeof sfStages[number]
 export type SfState={lead:'Open'|'Qualified'|'Converted';discovery:boolean;account:string;contact:string;opportunity:string;stage:SfStage;quantity:number;decisionMaker:boolean;accepted:boolean}
 export const sfSeed=(id:SfMissionId):SfState=>{
- const converted=id!=='sf-lead-conversion', proposal=id==='sf-close-won'
+ const converted=id!=='sf-lead-conversion'&&id!=='sf-integrated', proposal=id==='sf-close-won'
  return {lead:converted?'Converted':'Open',discovery:converted,account:converted?'Atlas Workspaces':'',contact:converted?'Nadia Amrani':'',opportunity:converted?'Atlas — Office chairs':'',stage:proposal?'Proposal/Price Quote':'Qualification',quantity:proposal?12:0,decisionMaker:false,accepted:false}
 }
 export type SfAction={type:'discover'|'qualify'|'role'|'accept'}|{type:'convert';name:string}|{type:'products';quantity:number}|{type:'stage';stage:SfStage}
@@ -39,6 +39,7 @@ export function sfCriteria(s:SfState,id:SfMissionId):boolean[]{
  case 'sf-lead-conversion':return [s.discovery,s.lead==='Converted',!!s.account&&!!s.contact&&!!s.opportunity]
  case 'sf-opportunity-proposal':return [s.quantity===12,s.quantity*250===3000,s.stage==='Proposal/Price Quote']
  case 'sf-close-won':return [s.decisionMaker,s.accepted,s.stage==='Closed Won'&&s.quantity===12]
+ case 'sf-integrated':return [s.discovery,s.lead==='Converted'&&!!s.opportunity&&!!s.contact&&!!s.account,s.quantity===12,s.decisionMaker,s.accepted,s.stage==='Closed Won']
  }
 }
 type Row={Name:string;Amount:number;StageName:string}

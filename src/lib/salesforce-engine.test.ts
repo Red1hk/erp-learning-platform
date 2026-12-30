@@ -33,6 +33,15 @@ describe('Sales Cloud local simulation',()=>{
   expect(sfCriteria(won,'sf-close-won')).toEqual([true,true,true])
   expect(sfApply(won,{type:'products',quantity:10})).toMatchObject({ok:false,error:'closed'})
  })
+ it('integrated assessment starts from a clean lead and checks the complete connected pipeline',()=>{
+  let s=sfSeed('sf-integrated')
+  expect(sfCriteria(s,'sf-integrated')).toEqual([false,false,false,false,false,false])
+  for(const action of [{type:'discover'},{type:'qualify'},{type:'convert',name:'Atlas chairs'},{type:'products',quantity:12},{type:'stage',stage:'Needs Analysis'},{type:'stage',stage:'Proposal/Price Quote'},{type:'role'},{type:'accept'},{type:'stage',stage:'Negotiation/Review'},{type:'stage',stage:'Closed Won'}] as const){
+   const outcome=sfApply(s,action);expect(outcome.ok).toBe(true);s=outcome.state
+  }
+  expect(sfCriteria(s,'sf-integrated')).toEqual([true,true,true,true,true,true])
+  expect(sfSeed('sf-integrated').opportunity).toBe('')
+ })
  it('SOQL evaluates a supported SELECT against independent fixtures',()=>{
   const c=salesforceCoding[0]
   expect(sfRunCode(c.id,c.starter)).toMatchObject({valid:true,passed:false})
@@ -52,6 +61,6 @@ describe('Sales Cloud local simulation',()=>{
   expect(result.rows.find(r=>r.Discount===15.01)?.NeedsReview).toBe(true)
   expect(sfRunCode(c.id,c.solution.replace('> 15','>= 15')).passed).toBe(false)
   expect(sfRunCode(c.id,'while (true) {}').valid).toBe(false)
-  expect(new Set(salesforceExerciseIds).size).toBe(5)
+  expect(new Set(salesforceExerciseIds).size).toBe(6)
  })
 })

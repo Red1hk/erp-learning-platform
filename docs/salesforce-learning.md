@@ -14,11 +14,13 @@ The learner sees a recognizable object-centric workflow, but only elements requi
 
 ## Functional stories
 
-Three independent snapshots of a single fictional customer journey allow practice in any order, with local progress tracked separately. All prices, identities and training policy guards are invented; real orgs can customize statuses, paths, workflows and conversion behavior. The lab requires discovery before qualification and sequential stage marking for the scenario; this is **not** a claim that Salesforce enforces those guards by default.
+Three guided snapshots plus one integrated assessment of a single fictional customer journey allow practice in any order, with local progress tracked separately. All prices, identities and training policy guards are invented; real orgs can customize statuses, paths, workflows and conversion behavior. The lab requires discovery before qualification and sequential stage marking for the scenario; this is **not** a claim that Salesforce enforces those guards by default.
 
 1. Qualify and convert: log discovery, qualify, convert with an opportunity name, see linked Account/Contact/Opportunity.
 2. Proposal: add twelve chairs at EUR250 from a fixed price book, advance from Qualification through Needs Analysis to Proposal/Price Quote, inspect EUR3,000 amount.
 3. Close: prepared proposal, assign Decision Maker contact role, log acceptance, advance to Negotiation/Review and close. Closure requires the case evidence and prevents further editing. Reset restores the snapshot.
+
+4. Integrated assessment: begin with a clean lead, convert and manage the same connected records through a won sale; verify six criteria together. Independent from guided snapshot attempts.
 
 ## Coding exercises
 
