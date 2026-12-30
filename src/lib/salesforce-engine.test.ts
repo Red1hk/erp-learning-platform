@@ -1,0 +1,57 @@
+import {describe,it,expect} from 'vitest'
+import {sfSeed,sfApply,sfCriteria,sfRunCode} from './salesforce-engine'
+import {salesforceCoding,salesforceExerciseIds} from '../content/salesforce-learning'
+describe('Sales Cloud local simulation',()=>{
+ it('requires discovery, qualification and descriptive name before linking records',()=>{
+  const s=sfSeed('sf-lead-conversion')
+  expect(sfApply(s,{type:'qualify'})).toMatchObject({ok:false,error:'discovery'})
+  expect(sfApply(s,{type:'convert',name:'Atlas'})).toMatchObject({ok:false,error:'qualified'})
+  const qualified=sfApply(sfApply(s,{type:'discover'}).state,{type:'qualify'}).state
+  expect(sfApply(qualified,{type:'convert',name:' '})).toMatchObject({ok:false,error:'name'})
+  const done=sfApply(qualified,{type:'convert',name:'Atlas chairs'}).state
+  expect(done).toMatchObject({lead:'Converted',account:'Atlas Workspaces',contact:'Nadia Amrani',opportunity:'Atlas chairs',stage:'Qualification'})
+  expect(sfCriteria(done,'sf-lead-conversion')).toEqual([true,true,true])
+  expect(sfApply(done,{type:'convert',name:'Again'})).toMatchObject({ok:false,error:'converted'})
+  expect(s.lead).toBe('Open')
+ })
+ it('requires sequential stage progression and product lines',()=>{
+  const s=sfSeed('sf-opportunity-proposal')
+  expect(sfApply(s,{type:'stage',stage:'Proposal/Price Quote'})).toMatchObject({ok:false,error:'stage'})
+  const analysis=sfApply(s,{type:'stage',stage:'Needs Analysis'}).state
+  expect(sfApply(analysis,{type:'stage',stage:'Proposal/Price Quote'})).toMatchObject({ok:false,error:'products'})
+  for(const quantity of [0,-1,12.5,1001,NaN])expect(sfApply(analysis,{type:'products',quantity})).toMatchObject({ok:false,error:'quantity'})
+  const proposal=sfApply(sfApply(analysis,{type:'products',quantity:12}).state,{type:'stage',stage:'Proposal/Price Quote'}).state
+  expect(sfCriteria(proposal,'sf-opportunity-proposal')).toEqual([true,true,true])
+  expect(sfCriteria({...proposal,quantity:11},'sf-opportunity-proposal')).toEqual([false,false,true])
+ })
+ it('requires decision maker and acceptance to win and prevents editing closed opportunities',()=>{
+  const s=sfSeed('sf-close-won')
+  const neg=sfApply(s,{type:'stage',stage:'Negotiation/Review'}).state
+  expect(sfApply(neg,{type:'stage',stage:'Closed Won'})).toMatchObject({ok:false,error:'approval'})
+  const ready=sfApply(sfApply(neg,{type:'role'}).state,{type:'accept'}).state
+  const won=sfApply(ready,{type:'stage',stage:'Closed Won'}).state
+  expect(sfCriteria(won,'sf-close-won')).toEqual([true,true,true])
+  expect(sfApply(won,{type:'products',quantity:10})).toMatchObject({ok:false,error:'closed'})
+ })
+ it('SOQL evaluates a supported SELECT against independent fixtures',()=>{
+  const c=salesforceCoding[0]
+  expect(sfRunCode(c.id,c.starter)).toMatchObject({valid:true,passed:false})
+  const result=sfRunCode(c.id,c.solution)
+  expect(result.passed).toBe(true)
+  expect(result.rows).toEqual([{Name:'Atlas — Office chairs',Amount:3000},{Name:'Nord Workspace',Amount:4800}])
+  expect(sfRunCode(c.id,"SELECT Name, Amount FROM Opportunity WHERE StageName = 'Qualification'")).toMatchObject({valid:true,passed:false,rows:[{Name:'Bay Labs — Desks',Amount:2400}]})
+  expect(sfRunCode(c.id,'DELETE FROM Opportunity')).toMatchObject({valid:false,passed:false})
+  expect(sfRunCode(c.id,'SELECT Name,Name FROM Opportunity')).toMatchObject({valid:false})
+ })
+ it('Apex evaluates all boundary cases but rejects arbitrary code',()=>{
+  const c=salesforceCoding[1]
+  expect(sfRunCode(c.id,c.starter).passed).toBe(false)
+  const result=sfRunCode(c.id,c.solution)
+  expect(result.passed).toBe(true)
+  expect(result.rows.find(r=>r.Discount===15)?.NeedsReview).toBe(false)
+  expect(result.rows.find(r=>r.Discount===15.01)?.NeedsReview).toBe(true)
+  expect(sfRunCode(c.id,c.solution.replace('> 15','>= 15')).passed).toBe(false)
+  expect(sfRunCode(c.id,'while (true) {}').valid).toBe(false)
+  expect(new Set(salesforceExerciseIds).size).toBe(5)
+ })
+})
