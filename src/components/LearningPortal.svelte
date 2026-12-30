@@ -20,6 +20,7 @@
     progress: Progress
     onResume?: () => void
     codingProgress?: { completed: number; total: number }
+    versionProgress?: { completed: number; total: number }
     onCoding?: () => void
     progressDetails?: Snippet
     transferDetails?: Snippet
@@ -27,7 +28,7 @@
     loaded?: boolean
   }
 
-  let { view, language, theme, onNavigate, onLanguageChange, onThemeChange, onReplayTour, progress, onResume, codingProgress, onCoding, progressDetails, transferDetails, storageError, loaded = true }: Props = $props()
+  let { view, language, theme, onNavigate, onLanguageChange, onThemeChange, onReplayTour, progress, onResume, codingProgress, versionProgress, onCoding, progressDetails, transferDetails, storageError, loaded = true }: Props = $props()
   const tr = (en: string, fr: string) => language === 'fr' ? fr : en
   const pick = (value: Translation) => value[language]
   const t = (en: string, fr: string): Translation => ({ en, fr })
@@ -164,6 +165,13 @@
           <div class="portal-progress-summary"><span class="portal-stat-mark portal-code-mark" aria-hidden="true">&lt;/&gt;</span><div><span class="portal-label">{tr('ODOO DEVELOPMENT','DÉVELOPPEMENT ODOO')}</span><h2>{tr('Coding tickets','Tickets de développement')}</h2><p>{tr('Fix and test business rules in an isolated simulation.','Corrigez et testez des règles métier dans une simulation indépendante.')}</p></div></div>
           <div class="portal-progress-meter"><strong>{codingPercentage}%</strong><span>{codingProgress.completed}/{codingProgress.total} {tr('completed','terminés')}</span><progress aria-label={tr('Coding progress','Progression du développement')} value={codingProgress.completed} max={codingProgress.total||1}></progress></div>
           <button class="portal-dark-primary" onclick={()=>onCoding?onCoding():onNavigate('odoo')}>{tr('Continue coding','Continuer le développement')} <span aria-hidden="true">→</span></button>
+        </section>
+      {/if}
+      {#if versionProgress}
+        <section class="portal-progress-overview portal-version-overview" data-testid="portal-version-progress">
+          <div class="portal-progress-summary"><span class="portal-stat-mark" aria-hidden="true">17–20</span><div><span class="portal-label">{tr('ODOO VERSIONS','VERSIONS ODOO')}</span><h2>{tr('Version-specific practice','Pratique par version')}</h2><p>{tr('Each distinct variant counts once. Completion is stored locally, separately from the functional backup.','Chaque variante distincte compte une fois. La réussite est stockée localement, en dehors de la sauvegarde fonctionnelle.')}</p></div></div>
+          <div class="portal-progress-meter"><strong>{Math.round(100*versionProgress.completed/Math.max(1,versionProgress.total))}%</strong><span>{versionProgress.completed}/{versionProgress.total} {tr('completed','terminés')}</span><progress aria-label={tr('Version exercise progress','Progression par version')} value={versionProgress.completed} max={Math.max(1,versionProgress.total)}></progress></div>
+          <button class="portal-dark-primary" onclick={()=>onNavigate('odoo')}>{tr('Browse versions','Parcourir les versions')} <span aria-hidden="true">→</span></button>
         </section>
       {/if}
       {#if transferDetails}<div class="portal-progress-transfer">{@render transferDetails()}</div>{/if}

@@ -2,7 +2,7 @@ export type PortalLanguage = 'en' | 'fr'
 export type PortalView = 'home' | 'progress' | 'guide' | 'odoo'
 export type Translation = { en: string; fr: string }
 export type GuideScene = {
-  layout: 'home' | 'preferences' | 'progress' | 'tracks' | 'workspace' | 'record' | 'coding'
+  layout: 'home' | 'preferences' | 'progress' | 'tracks' | 'workspace' | 'record' | 'coding' | 'versions'
   area: Translation
   target: Translation
   message: Translation
@@ -246,6 +246,21 @@ export const guideGroups: GuideGroup[] = [
         description:t('Observe the effect on a simulated business record.','Observez l’effet sur un document métier simulé.'),
         steps:[t('Deploy the tested rule within the simulation only.','Déployez la règle testée uniquement dans la simulation.'),t('Retry the action on the simulated business record.','Réessayez l’action sur le document métier simulé.')],
         scene:{layout:'coding',area:t('Sales · Development','Ventes · Développement'),target:t('Deploy to simulation','Déployer dans la simulation'),message:t('Deploy the passing rule. Retest the original and an opposite case on the ERP record; the change stays in the simulation.','Déployez la règle validée. Retestez le cas initial et un cas opposé sur le document ; tout reste dans la simulation.'),focus:'action'}
+      }
+    ]
+  },
+  {
+    id:'versions',
+    title:t('Odoo versions','Versions Odoo'),
+    intro:t('Practise the shared workflows once, then explore documented differences.','Pratiquez les processus communs une fois, puis explorez les différences documentées.'),
+    bricks:[
+      {
+        id:'version-selection',
+        title:t('Select a version','Choisir une version'),
+        description:t('The selected version controls the relevant exercises and documented interface differences.','La version sélectionnée détermine les exercices pertinents et les différences documentées de l’interface.'),
+        steps:[t('Choose Odoo 17, 18, 19 or 20 on the learning paths or either catalog.','Choisissez Odoo 17, 18, 19 ou 20 dans les parcours ou l’un des catalogues.'),t('Open the version-specific practice panel. Complete the variant that matches your version.','Ouvrez le panneau des exercices par version. Réalisez la variante correspondante.'),t('Use the shared functional missions and coding tickets only once. Their progress is not duplicated.','Réalisez les missions et tickets communs une seule fois. Leur progression n’est pas dupliquée.')],
+        scene:{layout:'versions',area:t('Odoo · Learning paths','Odoo · Parcours'),target:t('Odoo version','Version Odoo'),message:t('Switch versions to compare real changes. Shared missions keep the same progress, and the selected context is saved on this device.','Changez de version pour comparer les évolutions réelles. Le tronc commun conserve sa progression et la version reste sélectionnée.'),focus:'navigation'},
+        destination:'odoo'
       }
     ]
   }

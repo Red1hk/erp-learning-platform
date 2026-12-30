@@ -4,7 +4,7 @@ import { guideGroups } from './portal-guide'
 
 describe('contextual guided tour registry', () => {
   it('has short clearly bilingual tours for all supported page areas', () => {
-    const expectedCounts = {home:4,odoo:3,catalog:3,functional:5,production:5,coding:3,'coding-ticket':5,progress:3,guide:3}
+    const expectedCounts = {home:4,odoo:4,catalog:4,functional:5,production:5,coding:4,'coding-ticket':5,progress:3,guide:3}
     expect(Object.keys(tourSteps).sort()).toEqual(Object.keys(expectedCounts).sort())
     for(const [area, steps] of Object.entries(tourSteps)) {
       expect(steps).toHaveLength(expectedCounts[area as keyof typeof expectedCounts])
@@ -39,6 +39,6 @@ describe('contextual guided tour registry', () => {
     expect(functional[4]!.target).toBe(production[4]!.target)
   })
   it('does not replace or alter the existing illustrated guide topics', () => {
-    expect(guideGroups.flatMap(group=>group.bricks)).toHaveLength(22)
+    expect(guideGroups.flatMap(group=>group.bricks)).toHaveLength(23)
   })
 })

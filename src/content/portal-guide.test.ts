@@ -10,8 +10,8 @@ describe('learning guide registry', () => {
   })
   it('keeps prior topics and adds a visible coding walkthrough', () => {
     const topics=guideGroups.flatMap(group=>group.bricks)
-    expect(topics.length).toBe(22)
-    expect(topics.map(topic=>topic.id)).toEqual(expect.arrayContaining(['choose-platform','preferences','progress-data','request','workspace','evaluate','technical','crm','sales','purchase','inventory','accounting','contacts','project','capstone','manufacturing','quality','maintenance','production-capstone','code-reproduce','code-test','code-deploy']))
+    expect(topics.length).toBe(23)
+    expect(topics.map(topic=>topic.id)).toEqual(expect.arrayContaining(['choose-platform','preferences','progress-data','request','workspace','evaluate','technical','crm','sales','purchase','inventory','accounting','contacts','project','capstone','manufacturing','quality','maintenance','production-capstone','code-reproduce','code-test','code-deploy','version-selection']))
     expect(topics.filter(topic=>topic.scene.layout==='coding').length).toBe(3)
   })
   it('uses task-specific record data and exact focus controls', () => {
@@ -48,7 +48,7 @@ describe('learning guide registry', () => {
           expect(brick.scene.target[lang].trim().length).toBeGreaterThan(0)
           expect(brick.scene.message[lang].trim().length).toBeGreaterThan(0)
           expect(brick.scene.message[lang].length).toBeLessThanOrEqual(180)
-          expect(['home','preferences','progress','tracks','workspace','record','coding']).toContain(brick.scene.layout)
+          expect(['home','preferences','progress','tracks','workspace','record','coding','versions']).toContain(brick.scene.layout)
           if (brick.scene.fields) expect(brick.scene.fields.every(field=>field.every(value=>value[lang].trim().length>0))).toBe(true)
           if (brick.destination) expect(['home','progress','guide','odoo']).toContain(brick.destination)
         }

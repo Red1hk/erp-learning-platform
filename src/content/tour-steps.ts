@@ -32,6 +32,9 @@ export const tourSteps: Record<TourArea, readonly TourStep[]> = {
       'Le Guide complet reste accessible à tout moment. Utilisez l’icône ampoule pour revoir la visite de la page actuelle.'),
   ],
   odoo: [
+    step('version', test('odoo-version-selector'), 'Choose your Odoo version', 'Choisissez votre version Odoo',
+      'Choose 17, 18, 19 or 20. Only version-specific exercises and documented differences change. Shared work and progress stay the same.',
+      'Choisissez 17, 18, 19 ou 20. Seuls les exercices par version et les différences documentées changent. Le tronc commun reste inchangé.'),
     step('functional-path', test('start-functional'), 'Functional path', 'Parcours fonctionnel',
       'Practise business processes in an Odoo-style training database, from CRM to production and finance.',
       'Pratiquez les processus métier dans une base pédagogique de type Odoo, du CRM à la production et la finance.'),
@@ -43,6 +46,9 @@ export const tourSteps: Record<TourArea, readonly TourStep[]> = {
       'Commencez par le fonctionnel si vous débutez en ERP. Chaque parcours suit sa progression séparément.'),
   ],
   catalog: [
+    step('version', test('odoo-version-selector'), 'Choose your Odoo version', 'Choisissez votre version Odoo',
+      'Choose 17, 18, 19 or 20. Only version-specific exercises and documented differences change. Shared work and progress stay the same.',
+      'Choisissez 17, 18, 19 ou 20. Seuls les exercices par version et les différences documentées changent. Le tronc commun reste inchangé.'),
     step('continue', '.course-continue button', 'Pick up where you left off', 'Reprenez votre parcours',
       'Start the next unfinished mission or review the entire course if you have finished.',
       'Commencez la prochaine mission non terminée ou revoyez le parcours après l’avoir achevé.'),
@@ -88,6 +94,9 @@ export const tourSteps: Record<TourArea, readonly TourStep[]> = {
       'Vérifiez les résultats lorsque vous êtes prêt. Les évaluations intégrées regroupent les critères par module ; cette visite ne valide aucun ordre de fabrication.'),
   ],
   coding: [
+    step('version', test('odoo-version-selector'), 'Choose your Odoo version', 'Choisissez votre version Odoo',
+      'Choose 17, 18, 19 or 20. Only version-specific exercises and documented differences change. Shared work and progress stay the same.',
+      'Choisissez 17, 18, 19 ou 20. Seuls les exercices par version et les différences documentées changent. Le tronc commun reste inchangé.'),
     step('resume', anchor('coding-resume'), 'Start a coding workshop', 'Commencez un atelier de code',
       'Open the first unfinished coding ticket. Your coding completion is separate from functional missions.',
       'Ouvrez le premier ticket de code non terminé. Votre progression en programmation est indépendante des missions fonctionnelles.'),
@@ -123,8 +132,8 @@ export const tourSteps: Record<TourArea, readonly TourStep[]> = {
       'Coding tickets are tracked separately. Passing a coding ticket does not complete a functional mission.',
       'Les tickets de programmation sont suivis séparément. Réussir un ticket de code ne termine pas une mission fonctionnelle.'),
     step('backup', test('export-progress'), 'Back up your progress', 'Sauvegardez votre progression',
-      'Progress stays in this browser. Export or import your functional backup here; coding completion is stored separately and is not part of that backup.',
-      'La progression reste dans ce navigateur. Exportez ou importez ici votre sauvegarde fonctionnelle ; la programmation est conservée séparément et n’en fait pas partie.'),
+      'Progress stays in this browser. Export or import your functional backup here; coding and version exercise completions are separate and are not part of that backup.',
+      'La progression reste dans ce navigateur. Exportez ou importez ici votre sauvegarde fonctionnelle ; la programmation et les exercices par version sont conservés séparément.'),
   ],
   guide: [
     step('topics', ['.guide-mobile-selector', '.guide-topic-nav button.selected'], 'Find the topic you need', 'Trouvez le sujet nécessaire',

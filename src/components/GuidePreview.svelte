@@ -58,6 +58,15 @@
         <div class="guide-mini-stack" aria-hidden="true"><i>Odoo</i><i>SAP</i><i>Salesforce</i></div>
       </div>
     </div>
+  {:else if scene.layout==='versions'}
+    <div class="guide-mock-nav"><b>Odoo</b><span>{tr('Learning paths','Parcours')}</span></div>
+    <div class="guide-mock-content">
+      <div class="guide-mock-subtitle"><h3>{tr('Choose your learning path','Choisissez votre parcours')}</h3></div>
+      {@render focusTarget('navigation')}
+      <div class="guide-mock-action-row">{#each ['17.0','18.0','19.0','20.0'] as v}<span class="guide-ui-option">{v}</span>{/each}</div>
+      <div class="guide-mock-subtitle"><strong>{tr('Version-specific practice','Pratique par version')}</strong><p>{tr('Documented changes · selected version','Évolutions documentées · version sélectionnée')}</p></div>
+      <div class="guide-mock-subtitle"><strong>{tr('Shared core · 17–20','Tronc commun · 17–20')}</strong></div>
+    </div>
   {:else if scene.layout==='tracks'}
     <div class="guide-mock-nav"><b>Odoo</b><span>{tr('Learning paths','Parcours pédagogique')}</span></div>
     <div class="guide-mock-content">

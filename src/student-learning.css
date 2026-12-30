@@ -532,3 +532,18 @@ button.coding-ticket-card:hover,.coding-ticket-card:has(button:focus-visible) {b
   .odoo-coach>.task-card,[data-theme="dark"] .odoo-coach>.task-card{padding:13px}
   .erp-desktop .erp-kanban{min-height:155px}
 }
+
+/* Major-version learning context is deliberately separate from common mission records. */
+.version-practice-panel{margin:17px 0 22px;border:1px solid var(--border);border-left:3px solid #875a7b;background:var(--study-surface,#fff);border-radius:9px;min-width:0;overflow:hidden}
+.version-practice-panel>summary{list-style:none;display:flex;align-items:center;justify-content:space-between;gap:14px;padding:14px 17px;cursor:pointer}
+.version-practice-panel>summary::-webkit-details-marker{display:none}
+.version-practice-panel>summary:focus-visible{outline:2px solid #168197;outline-offset:-3px}
+.version-practice-panel>summary strong{display:block;font-size:15px;font-weight:750}
+.version-practice-panel>summary small{font-size:12px;color:var(--muted);display:block;margin-top:4px}
+.version-panel-action{display:inline-flex;align-items:center;gap:6px;white-space:nowrap;color:var(--text);font-size:12px;font-weight:650}
+.version-practice-panel[open]>summary{border-bottom:1px solid var(--border)}.version-practice-panel[open]>.version-panel-action svg,.version-practice-panel[open]>summary .version-panel-action svg{transform:rotate(90deg)}
+.version-save-warning{padding:10px;color:var(--warning);font-size:13px}
+.shared-context{margin-bottom:15px;padding:10px 13px;border:1px solid var(--border);border-radius:8px;display:flex;flex-wrap:wrap;gap:5px 14px;font-size:12px;background:var(--study-surface,#fff)}
+.shared-context>span{color:var(--muted)}
+[data-theme="dark"] .version-practice-panel,[data-theme="dark"] .shared-context{background:#242b38;border-color:#424657;color:#e9e8f0}
+@media(max-width:560px){.version-practice-panel>summary{padding:12px;gap:9px}.version-panel-action{font-size:11px}.version-practice-panel>summary strong{font-size:14px}.version-practice-panel>summary small{font-size:11px}}

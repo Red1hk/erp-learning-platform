@@ -135,13 +135,13 @@ test('first visitor sees the real home target, advances only on explicit action,
   await expect(page.getByTestId('portal-home')).toBeVisible();
   await expect(tour(page)).not.toBeVisible();
   await target.click();
-  await assertStep(page,1,3);
+  await assertStep(page,1,4);
   await expect(page.getByTestId('odoo-path-selector')).toBeVisible();
-  await finish(page,3);
+  await finish(page,4);
   expect((await state(page)).seen).toEqual(['home','odoo']);
   await page.getByTestId('start-functional').click();
-  await assertStep(page,1,3);
-  await finish(page,3);
+  await assertStep(page,1,4);
+  await finish(page,4);
   await page.reload();
   await expect(page.getByTestId('functional-catalog')).toBeVisible();
   await expect(tour(page)).not.toBeVisible();
@@ -172,8 +172,8 @@ test('direct lesson tour and production tour explain live controls without mutat
 
 test('coding catalogue, coding ticket and progress have independent tours and do not execute the exercise',async({page})=>{
   await page.goto('./#/odoo/coding');
-  await assertStep(page,1,3);
-  await finish(page,3);
+  await assertStep(page,1,4);
+  await finish(page,4);
   await page.goto('./#/odoo/coding/sales-discount');
   await assertStep(page,1,5);
   await expect(page.getByTestId('coding-stage')).toHaveAttribute('data-stage','reproduce');
@@ -205,13 +205,13 @@ test('Skip and Escape suppress automatic tours but manual replay on the same pag
   await expect(tour(page)).not.toBeVisible();
   const url=page.url();
   await replay(page).click();
-  await assertStep(page,1,3);
+  await assertStep(page,1,4);
   await page.keyboard.press('Escape');
   await expect(tour(page)).not.toBeVisible();
   await expect(replay(page)).toBeFocused();
   await expect(page).toHaveURL(url);
   await replay(page).click();
-  await finish(page,3);
+  await finish(page,4);
   await expect(replay(page)).toBeFocused();
   await expect(page).toHaveURL(url);
   expect((await state(page)).auto).toBe(false);
@@ -261,14 +261,14 @@ test('390px French dark visit keeps message and true target inside viewport with
     else await done(page).click();
   }
   await page.getByTestId('portal-nav-odoo').click();
-  await assertStep(page,1,3,true);
-  for(let i=1;i<=3;i++){
+  await assertStep(page,1,4,true);
+  for(let i=1;i<=4;i++){
     await withinViewport(page,card(page));
     if(await spotlight(page).isVisible()) await withinViewport(page,spotlight(page));
     expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(391);
     if(i===2)await capture(page,'tour-odoo-mobile-fr-dark');
     await expect(tour(page).getByText(/élément est indisponible/i)).toHaveCount(0);
-    if(i<3)await next(page).click();else await done(page).click();
+    if(i<4)await next(page).click();else await done(page).click();
   }
   await expect(tour(page)).not.toBeVisible();
 });

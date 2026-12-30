@@ -8,13 +8,14 @@
   import OdooExpansion from './OdooExpansion.svelte'
   import { workspaceText, type WorkspaceLanguage } from '../lib/workspaceLocale'
   import { translateMessage } from '../lib/i18n'
+  import { reservationLabel, type OdooVersion } from '../lib/odooVersion'
   import '../odoo-modules.css'
 
   type Module = 'crm' | 'sales' | 'purchase' | 'inventory' | 'accounting' | 'contacts' | 'project' | 'manufacturing' | 'quality' | 'maintenance'
   type Screen = 'pipeline' | 'opportunity' | 'rfqs' | 'purchaseOrders' | 'purchaseOrder' | 'quotations' | 'orders' | 'overview' | 'deliveries' | 'receipts' | 'invoices' | 'quotation' | 'delivery' | 'receipt' | 'invoice' | 'launcher' | 'contacts' | 'project' | 'manufacturing' | 'quality' | 'maintenance' | 'productionStock'
   type Feedback = { ok:boolean; message:string; section?:string } | null
-  let { business, lesson, feedback, run, coachOpen, toggleCoach, openCatalog, openProgress, onCheck, onInstructions, passed, totalChecks, coach, language = 'en', openHome, openGuide, onReplayTour, theme = 'light', onLanguageChange, onThemeChange }: {
-    business: BusinessState; lesson: Lesson; feedback: Feedback; run: (action:Action)=>boolean; coachOpen:boolean; toggleCoach:()=>void; openCatalog:()=>void; openProgress:()=>void; onCheck:()=>void; onInstructions?:()=>void; passed:number; totalChecks:number; coach:Snippet; language?:WorkspaceLanguage; openHome?:()=>void; openGuide?:()=>void; onReplayTour?:()=>void; theme?:'light'|'dark'; onLanguageChange?:(language:WorkspaceLanguage)=>void; onThemeChange?:(theme:'light'|'dark')=>void
+  let { business, lesson, feedback, run, coachOpen, toggleCoach, openCatalog, openProgress, onCheck, onInstructions, passed, totalChecks, coach, language = 'en', openHome, openGuide, onReplayTour, theme = 'light', onLanguageChange, onThemeChange, version='20' }: {
+    business: BusinessState; lesson: Lesson; version?:OdooVersion; feedback: Feedback; run: (action:Action)=>boolean; coachOpen:boolean; toggleCoach:()=>void; openCatalog:()=>void; openProgress:()=>void; onCheck:()=>void; onInstructions?:()=>void; passed:number; totalChecks:number; coach:Snippet; language?:WorkspaceLanguage; openHome?:()=>void; openGuide?:()=>void; onReplayTour?:()=>void; theme?:'light'|'dark'; onLanguageChange?:(language:WorkspaceLanguage)=>void; onThemeChange?:(theme:'light'|'dark')=>void
   } = $props()
   const productionTranslations:Record<string,string>={Manufacturing:'Production',Quality:'Qualité',Maintenance:'Maintenance',Manufacturer:'Opérateur de production','Quality inspector':'Contrôleur qualité','Maintenance technician':'Technicien de maintenance'}
   const tr = (english:string) => language==='fr'&&productionTranslations[english]?productionTranslations[english]:workspaceText(language, english)
@@ -265,7 +266,7 @@
     </div>
   </header>
   <div class="erp-training-bar">
-    <div class="erp-path-links"><button data-testid="nav-odoo-catalog" aria-label={tr("ERP Lab home")} onclick={()=>exitTo(openCatalog)}><Icon name="back" size={14}/> {tr("Course")}</button><span class="erp-training-divider"></span><button data-testid="nav-portal-progress" onclick={()=>exitTo(openProgress)}>{tr("My progress")}</button><span class="erp-sandbox-label">{tr("Training database · Fictional records")}</span></div>
+    <div class="erp-path-links"><button data-testid="nav-odoo-catalog" aria-label={tr("ERP Lab home")} onclick={()=>exitTo(openCatalog)}><Icon name="back" size={14}/> {tr("Course")}</button><span class="erp-training-divider"></span><button data-testid="nav-portal-progress" onclick={()=>exitTo(openProgress)}>{tr("My progress")}</button><span class="erp-sandbox-label">{tr("Training database · Fictional records")} · Odoo {version}.0</span></div>
     {#if openHome || openGuide || onReplayTour || onLanguageChange || onThemeChange}
       <div class="erp-portal-controls">
         {#if openHome}<button data-testid="nav-portal-home" onclick={()=>exitTo(openHome!)}><Icon name="home" size={14}/> {tr("Portal")}</button>{/if}
@@ -383,7 +384,7 @@
               {#if lesson.actions.includes('confirmPurchase')&&business.purchaseStatus!=='confirmed'}<button class="erp-btn primary" data-testid="action-confirmPurchase" disabled={purchaseDirty} onclick={()=>apply({type:'confirmPurchase'})}>{tr("Confirm Order")}</button>{/if}
               {#if purchaseEditable}<button class="erp-btn outline" type="submit" form="erp-purchase-form" data-testid="action-editPurchase">{tr("Save")}</button><button class="erp-btn ghost" onclick={()=>{initFields();clearFeedback()}}>{tr("Discard")}</button>{/if}
             {:else if screen==='delivery'}
-              {#if lesson.actions.includes('reserveStock')&&remaining>0}<button class="erp-btn outline" title={tr("Reserve available stock")} data-testid="action-reserveStock" onclick={()=>apply({type:'reserveStock'})}>{tr("Reserve")}</button>{/if}
+              {#if lesson.actions.includes('reserveStock')&&remaining>0}<button class="erp-btn outline" title={tr("Reserve available stock")} data-testid="action-reserveStock" onclick={()=>apply({type:'reserveStock'})}>{reservationLabel(version,language)}</button>{/if}
               {#if lesson.actions.includes('deliverStock')&&remaining>0}<button class="erp-btn primary" data-testid="action-deliverStock" onclick={()=>quantityAction('deliverStock')}>{tr("Validate")}</button>{/if}
             {:else if screen==='receipt'}
               {#if canReceive&&receiptExists&&(business.purchaseStatus===undefined||receiptStatus!=='Done')}<button class="erp-btn primary" data-testid="action-replenish" onclick={()=>quantityAction('replenish')}>{tr("Validate")}</button>{/if}
