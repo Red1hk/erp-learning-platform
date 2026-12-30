@@ -38,7 +38,7 @@ The simulator uses independently written styles and artwork: familiar muted plum
 | [Salesforce Trailhead classroom guide](https://trailhead.salesforce.com/content/learn/modules/salesforce-in-the-classroom/kick-off-learning-with-trailhead) | Distinguish guided projects and independent challenges; assess business results. |
 | [SAP Fiori Object Page Floorplan](https://www.sap.com/design-system/fiori-design-web/v1-154/page-types/floorplans/object-page) | Retained historical reference for general object-page usability and future SAP design exploration; it is not the Odoo visual target. |
 
-Keep textual statuses alongside color, visible keyboard focus and native form controls, and responsive navigation. The compact ERP layout must not compromise usability on narrow screens. SAP and Salesforce remain planned; their eventual exercise workspaces must follow their own actual product interfaces, rather than reuse Odoo's shell.
+Keep textual statuses alongside color, visible keyboard focus and native form controls, and responsive navigation. The compact ERP layout must not compromise usability on narrow screens. SAP and Salesforce use their own simplified workspaces based on official Fiori and Lightning navigation patterns; they do not reuse Odoo's shell. See vendor-experience-decision.md.
 
 
 ## Learning portal, v0.4.0

@@ -1,7 +1,7 @@
 import type { TourStep } from '../lib/tourProgress'
 
-export type TourArea = 'home' | 'odoo' | 'catalog' | 'functional' | 'production' | 'coding' | 'coding-ticket' | 'progress' | 'guide'
-export type TourPage = 'home' | 'odoo' | 'catalog' | 'lesson' | 'coding' | 'coding-ticket' | 'progress' | 'guide'
+export type TourArea = 'home' | 'platforms' | 'sap' | 'salesforce' | 'odoo' | 'catalog' | 'functional' | 'production' | 'coding' | 'coding-ticket' | 'progress' | 'guide'
+export type TourPage = 'home' | 'platforms' | 'sap' | 'salesforce' | 'odoo' | 'catalog' | 'lesson' | 'coding' | 'coding-ticket' | 'progress' | 'guide'
 
 /** A route-level visit, not a lesson ID. Changing a mission must not repeat the tour. */
 export function tourAreaFor(page: TourPage, workspace: 'functional' | 'production' | 'technical' | null = null): TourArea | null {
@@ -19,17 +19,30 @@ const step = (id:string, target:string|readonly string[], enTitle:string, frTitl
 export const tourSteps: Record<TourArea, readonly TourStep[]> = {
   home: [
     step('start', test('portal-nav-odoo'), 'Start learning', 'Commencer à apprendre',
-      'Open the Odoo learning paths to choose practical missions or development workshops.',
-      'Ouvrez les parcours Odoo pour choisir des missions pratiques ou des ateliers de développement.'),
+      'Open the platform selector, then choose functional missions or coding workshops.',
+      'Ouvrez le choix des plateformes, puis sélectionnez des missions fonctionnelles ou des ateliers de code.'),
     step('platforms', [test('platform-card-odoo'), '.portal-card-stage'], 'ERP platforms', 'Plateformes ERP',
-      'Odoo is available now. SAP and Salesforce are planned, not yet playable.',
-      'Odoo est disponible. SAP et Salesforce sont prévus, mais pas encore accessibles.'),
+      'Odoo, SAP S/4HANA and Salesforce Sales Cloud each have their own separate training area.',
+      'Odoo, SAP S/4HANA et Salesforce Sales Cloud disposent chacun de leur espace de formation.'),
     step('preferences', '.portal-preferences', 'Make yourself comfortable', 'Personnalisez votre espace',
       'Choose your language and light or dark appearance. Your choices stay on this device.',
       'Choisissez votre langue et le thème clair ou sombre. Vos préférences restent sur cet appareil.'),
     step('guide', test('portal-nav-guide'), 'Keep the guide handy', 'Gardez le guide à portée de main',
       'The full Guide remains available whenever you need it. Use the lightbulb icon to replay the tour of the current page.',
       'Le Guide complet reste accessible à tout moment. Utilisez l’icône ampoule pour revoir la visite de la page actuelle.'),
+  ],
+  platforms: [
+    step('odoo',test('choose-platform-odoo'),'Odoo','Odoo','Practise connected ERP processes and Python customization.','Pratiquez les processus ERP liés et la personnalisation Python.'),
+    step('sap',test('choose-platform-sap'),'SAP S/4HANA','SAP S/4HANA','Explore the Fiori-inspired navigation, linked procurement records and small ABAP rules.','Explorez la navigation inspirée de Fiori, les documents d’achat liés et de petites règles ABAP.'),
+    step('salesforce',test('choose-platform-salesforce'),'Salesforce Sales Cloud','Salesforce Sales Cloud','Learn CRM navigation, lead conversion, opportunity management, Apex and SOQL.','Découvrez la navigation CRM, la conversion des pistes, la gestion des opportunités, Apex et SOQL.'),
+  ],
+  sap: [
+    step('functional',[test('sap-functional-path'),test('sap-nav-functional')],'Functional practice','Pratique fonctionnelle','Choose a procurement mission and work with linked business documents using the simplified Fiori-inspired workspace.','Choisissez une mission d’achat et travaillez sur les documents métier liés dans l’espace inspiré de Fiori.'),
+    step('coding',[test('sap-coding-path'),test('sap-nav-coding')],'ABAP practice','Pratique ABAP','Edit a small conditional rule, test the expected and actual outputs and apply it to a simulated business record. This is not a full ABAP runtime.','Modifiez une petite règle conditionnelle, testez les résultats attendus et obtenus, puis appliquez-la à un document simulé. Ce n’est pas un moteur ABAP complet.'),
+  ],
+  salesforce: [
+    step('functional',[test('salesforce-functional-path'),test('salesforce-lab')],'CRM functional practice','Pratique fonctionnelle CRM','Choose a business mission, use the object navigation and move between lead, account, contact and opportunity records.','Choisissez une mission métier, puis naviguez entre les fiches piste, compte, contact et opportunité.'),
+    step('coding',[test('salesforce-coding-path'),test('salesforce-lab')],'Apex and SOQL practice','Pratique Apex et SOQL','Edit a short rule or query and test it on local fixtures. Results are simulated; no real Salesforce tenant or Apex runtime is used.','Modifiez une courte règle ou requête et testez-la sur les données locales. Aucun environnement Salesforce ni moteur Apex réel n’est utilisé.'),
   ],
   odoo: [
     step('version', test('odoo-version-selector'), 'Choose your Odoo version', 'Choisissez votre version Odoo',
@@ -132,8 +145,8 @@ export const tourSteps: Record<TourArea, readonly TourStep[]> = {
       'Coding tickets are tracked separately. Passing a coding ticket does not complete a functional mission.',
       'Les tickets de programmation sont suivis séparément. Réussir un ticket de code ne termine pas une mission fonctionnelle.'),
     step('backup', test('export-progress'), 'Back up your progress', 'Sauvegardez votre progression',
-      'Progress stays in this browser. Export or import your functional backup here; coding and version exercise completions are separate and are not part of that backup.',
-      'La progression reste dans ce navigateur. Exportez ou importez ici votre sauvegarde fonctionnelle ; la programmation et les exercices par version sont conservés séparément.'),
+      'Progress stays in this browser. Export or import your functional backup here; coding, version exercises and SAP/Salesforce completions are separate and are not part of that backup.',
+      'La progression reste dans ce navigateur. Exportez ou importez ici votre sauvegarde fonctionnelle ; la programmation, les exercices par version et les réussites SAP/Salesforce sont conservés séparément.'),
   ],
   guide: [
     step('topics', ['.guide-mobile-selector', '.guide-topic-nav button.selected'], 'Find the topic you need', 'Trouvez le sujet nécessaire',

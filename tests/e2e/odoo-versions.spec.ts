@@ -144,6 +144,8 @@ test('French dark mobile version selector, labs and guide fit the viewport',asyn
   await page.getByTestId('language-select').selectOption('fr')
   await page.getByTestId('theme-toggle').click()
   await page.getByTestId('portal-nav-odoo').click()
+  await expect(page.getByTestId('portal-platforms')).toBeVisible()
+  await page.getByTestId('choose-platform-odoo').click()
   await choose(page,'18')
   await expect(page.getByTestId('odoo-version-summary')).toContainText('Biens et suivi du stock')
   await page.getByTestId('start-functional').click()

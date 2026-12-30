@@ -2,17 +2,20 @@
 
 An independent, no-account ERP learning simulator. Practice with a fictional furniture company: qualify an opportunity, prepare a quotation, review a discount exception, purchase missing stock, reserve and deliver goods, invoice and record payment, and practice manufacturing with component stock, quality and equipment maintenance.
 
-**Educational simulation, not Odoo, SAP or Salesforce software.** No affiliation, endorsement, real company data, or certification. All records are fictional. The current track offers Odoo 17.0, 18.0, 19.0 and 20.0 learning contexts. The shared process simulation follows selected Odoo 20.0 interface conventions; version-specific exercises use the documented behavior of the selected release. Simplified rules and references are disclosed in each mission. Salesforce is a CRM track. SAP and Salesforce orientations are on the roadmap after feedback on the full Odoo learning loop.
+**Educational simulation, not Odoo, SAP or Salesforce software.** No affiliation, endorsement, real company data, or certification. All records are fictional. The current track offers Odoo 17.0, 18.0, 19.0 and 20.0 learning contexts. The shared process simulation follows selected Odoo 20.0 interface conventions; version-specific exercises use the documented behavior of the selected release. Simplified rules and references are disclosed in each mission. Salesforce is a CRM track. SAP S/4HANA and Salesforce Sales Cloud each offer a separate simplified functional and coding workspace, inspired by Fiori and Lightning respectively, without a vendor runtime.
 
-## Learning preview (0.9.1)
+## Learning preview (0.10.0)
 
 [Changelog](CHANGELOG.md) · [Architecture](docs/architecture.md) · [Acceptance checklist](docs/acceptance.md) · [Design research](docs/design-reference.md) · [Student UX research and vote](docs/student-ux-decision.md) · [Curriculum and sources](docs/CURRICULUM.md)
 
 ## Learning portal
 
-The minimal home has a manual-first editorial welcome carousel and three dimensional, platform-specific Odoo/SAP/Salesforce card surfaces with one Start learning action. Original visual motifs suggest each product’s domain; upcoming tracks remain clearly marked. The product simulator, progress desk and visual annotated guide have their own destinations. The Odoo course opens a Functional or Coding path. Odoo is the only executable track; SAP and Salesforce cards describe planned tracks, never pretend to be active simulators. English/French and light/dark preferences are local, independent of learning progress. The guide is maintained as a bilingual registry; each new learning feature should add or revise the relevant guide entry before release. A separate first-visit, learner-controlled onboarding tour highlights real controls on the current page. Returning learners can replay it; it does not perform business actions or change their progress.
+The minimal home has a manual-first editorial welcome carousel and three dimensional, platform-specific Odoo/SAP/Salesforce card surfaces with one Start learning action. Original visual motifs suggest each product’s domain; upcoming tracks remain clearly marked. The product simulator, progress desk and visual annotated guide have their own destinations. Start learning opens the platform selector. Each of Odoo, SAP and Salesforce offers a separate Functional or Coding path. The new SAP and Salesforce code exercises use restricted local evaluators, not actual vendor runtimes. English/French and light/dark preferences are local, independent of learning progress. The guide is maintained as a bilingual registry; each new learning feature should add or revise the relevant guide entry before release. A separate first-visit, learner-controlled onboarding tour highlights real controls on the current page. Returning learners can replay it; it does not perform business actions or change their progress.
 
 - `#/home` (or the bare URL): learning portal.
+- `#/platforms`: choose Odoo, SAP or Salesforce.
+- `#/sap`: simplified SAP S/4HANA Functional and ABAP learning workspace.
+- `#/salesforce`: Salesforce Sales Cloud Functional and Apex/SOQL learning workspace.
 - `#/odoo`: choose Functional or Coding.
 - `#/catalog`: Odoo Functional course with collapsible module headings, mission counts, bulk expand/collapse and automatic expansion of search results.
 - `#/odoo/coding`: five coding workshops.

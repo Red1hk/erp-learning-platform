@@ -1,8 +1,9 @@
 export type PortalLanguage = 'en' | 'fr'
-export type PortalView = 'home' | 'progress' | 'guide' | 'odoo'
+export type PortalView = 'home' | 'platforms' | 'progress' | 'guide' | 'odoo' | 'sap' | 'salesforce'
 export type Translation = { en: string; fr: string }
 export type GuideScene = {
-  layout: 'home' | 'preferences' | 'progress' | 'tracks' | 'workspace' | 'record' | 'coding' | 'versions'
+  layout: 'home' | 'preferences' | 'progress' | 'tracks' | 'workspace' | 'record' | 'coding' | 'versions' | 'vendor'
+  vendor?: 'sap' | 'salesforce'
   area: Translation
   target: Translation
   message: Translation
@@ -40,13 +41,13 @@ export const guideGroups: GuideGroup[] = [
         id: 'choose-platform',
         scene: {layout:'home',area:t('Learning portal','Portail de formation'),target:t('Start learning','Commencer à apprendre'),message:t('Start here to choose the functional or coding learning path.','Commencez ici pour choisir le parcours fonctionnel ou le parcours de développement.'),focus:'action'},
         title: t('Choose your ERP', 'Choisir son ERP'),
-        description: t('Each platform has its own learning area, interface and exercises. Odoo is available now.', 'Chaque plateforme dispose de son propre espace, de son interface et de ses exercices. Odoo est disponible.'),
+        description: t('Each platform has its own learning area, interface and exercises. Odoo, SAP and Salesforce are available.', 'Chaque plateforme possède son espace, son interface et ses exercices. Odoo, SAP et Salesforce sont disponibles.'),
         steps: [
-          t('Press Start learning to open the Odoo learning paths.', 'Appuyez sur Commencer à apprendre pour ouvrir les parcours Odoo.'),
+          t('Press Start learning, then choose a platform.', 'Appuyez sur Commencer à apprendre, puis choisissez une plateforme.'),
           t('Open a module heading to reveal its missions. Expand or collapse all modules, or search by mission name.', 'Dépliez un titre de module pour voir ses missions. Dépliez ou repliez tout, ou recherchez une mission par son nom.'),
-          t('SAP and Salesforce will become available as their courses are built.', 'SAP et Salesforce seront disponibles lorsque leurs parcours seront prêts.')
+          t('Choose functional practice or coding in the selected platform.', 'Choisissez la pratique fonctionnelle ou le développement dans la plateforme sélectionnée.')
         ],
-        destination: 'odoo'
+        destination: 'platforms'
       },
       {
         id: 'preferences',
@@ -261,6 +262,62 @@ export const guideGroups: GuideGroup[] = [
         steps:[t('Choose Odoo 17, 18, 19 or 20 on the learning paths or either catalog.','Choisissez Odoo 17, 18, 19 ou 20 dans les parcours ou l’un des catalogues.'),t('Open the version-specific practice panel. Complete the variant that matches your version.','Ouvrez le panneau des exercices par version. Réalisez la variante correspondante.'),t('Use the shared functional missions and coding tickets only once. Their progress is not duplicated.','Réalisez les missions et tickets communs une seule fois. Leur progression n’est pas dupliquée.')],
         scene:{layout:'versions',area:t('Odoo · Learning paths','Odoo · Parcours'),target:t('Odoo version','Version Odoo'),message:t('Switch versions to compare real changes. Shared missions keep the same progress, and the selected context is saved on this device.','Changez de version pour comparer les évolutions réelles. Le tronc commun conserve sa progression et la version reste sélectionnée.'),focus:'navigation'},
         destination:'odoo'
+      }
+    ]
+  },
+  {
+    id:'sap-learning',
+    title:t('SAP S/4HANA','SAP S/4HANA'),
+    intro:t('Familiarise yourself with Fiori-style navigation and connected procurement records.','Familiarisez-vous avec la navigation de type Fiori et les documents d’achat liés.'),
+    bricks:[
+      {
+        id:'sap-purchase-receipt',
+        title:t('Purchase order and goods receipt','Commande d’achat et réception'),
+        description:t('Use the SAP practice workspace to order stock, then post its receipt.','Utilisez l’espace SAP pour commander du stock, puis comptabiliser sa réception.'),
+        steps:[t('Choose Functional, then open the purchase-order mission.','Choisissez Fonctionnel, puis la mission de commande d’achat.'),t('Create the order with the requested supplier, quantity and price.','Créez la commande avec le fournisseur, la quantité et le prix demandés.'),t('Open the goods-receipt app and post the correct quantity to stock.','Ouvrez l’application de réception et comptabilisez la quantité correcte.')],
+        scene:{layout:'vendor',vendor:'sap',area:t('SAP practice · Procurement','Pratique SAP · Achats'),target:t('Manage Purchase Orders','Gérer les commandes fournisseur'),message:t('Open the document, complete its business fields and save. The goods receipt must reference the order.','Ouvrez le document, complétez ses champs métier et enregistrez. La réception se réfère à la commande.'),fields:[[t('Supplier','Fournisseur'),t('Northline','Northline')],[t('Order quantity','Quantité commandée'),t('40 units','40 unités')]],actions:[t('Goods receipt','Réception'),t('Stock overview','Aperçu du stock')]},destination:'sap'
+      },
+      {
+        id:'sap-invoice',
+        title:t('Three-way invoice match','Rapprochement de facture'),
+        description:t('Compare the purchase order, posted receipt and supplier invoice before posting.','Comparez la commande, la réception comptabilisée et la facture fournisseur.'),
+        steps:[t('Select the supplier-invoice mission and open its linked records.','Choisissez la mission de facture fournisseur et ouvrez les documents liés.'),t('Enter a quantity and amount consistent with the received order.','Saisissez une quantité et un montant cohérents avec la commande réceptionnée.'),t('Simulate the invoice, then post it if the matching checks pass.','Simulez la facture, puis comptabilisez-la si le rapprochement est correct.')],
+        scene:{layout:'vendor',vendor:'sap',area:t('SAP practice · Supplier invoice','Pratique SAP · Facture fournisseur'),target:t('Simulate','Simuler'),message:t('Compare the order, receipt and invoice. Resolve differences before posting.','Comparez commande, réception et facture. Corrigez les écarts avant comptabilisation.'),fields:[[t('Purchase order','Commande'),t('Linked','Liée')],[t('Goods receipt','Réception'),t('Posted','Comptabilisée')],[t('Invoice status','Statut facture'),t('Draft','Brouillon')]],actions:[t('Post invoice','Comptabiliser')]},destination:'sap'
+      },
+      {
+        id:'sap-code',
+        title:t('ABAP business rules','Règles métier ABAP'),
+        description:t('Practise focused ABAP-style conditionals using a bounded local evaluator.','Pratiquez de petites conditions de style ABAP avec un évaluateur local limité.'),
+        steps:[t('Choose Coding and open a rule ticket.','Choisissez Programmation et ouvrez un ticket de règle.'),t('Edit the short conditional and run its boundary tests.','Modifiez la condition et lancez les tests de valeurs limites.'),t('Apply the passing rule and inspect the simulated business decision.','Appliquez la règle validée et observez la décision métier simulée.')],
+        scene:{layout:'vendor',vendor:'sap',area:t('SAP practice · ABAP','Pratique SAP · ABAP'),target:t('Run tests','Exécuter les tests'),message:t('Check expected and actual decisions before applying. This is restricted practice, not an ABAP server.','Comparez les décisions attendues et obtenues. Ce n’est pas un serveur ABAP.'),fields:[[t('Rule','Règle'),t('ABAP','ABAP')],[t('Result','Résultat'),t('Expected vs actual','Attendu / obtenu')]],actions:[t('Apply to simulation','Appliquer à la simulation')]},destination:'sap'
+      },
+    ]
+  },
+  {
+    id:'salesforce-learning',
+    title:t('Salesforce Sales Cloud','Salesforce Sales Cloud'),
+    intro:t('Learn object navigation and the sales pipeline in a simplified Lightning-inspired environment.','Découvrez la navigation par objet et le pipeline commercial dans un espace inspiré de Lightning.'),
+    bricks:[
+      {
+        id:'sf-convert',
+        title:t('Qualify and convert a lead','Qualifier et convertir une piste'),
+        description:t('Convert a qualified lead into related account, contact and opportunity records.','Convertissez une piste qualifiée en fiches compte, contact et opportunité liées.'),
+        steps:[t('Choose Functional and open the lead mission.','Choisissez Fonctionnel et ouvrez la mission de piste.'),t('Open the Leads object and qualify the requested record.','Ouvrez l’objet Pistes et qualifiez la fiche demandée.'),t('Convert it and inspect the linked records.','Convertissez-la puis vérifiez les fiches liées.')],
+        scene:{layout:'vendor',vendor:'salesforce',area:t('Sales practice · Leads','Pratique commerciale · Pistes'),target:t('Convert','Convertir'),message:t('A qualified lead can become related Account, Contact and Opportunity records. Inspect the result.','Une piste qualifiée devient des fiches Compte, Contact et Opportunité liées. Vérifiez le résultat.'),fields:[[t('Lead status','Statut de la piste'),t('Qualified','Qualifiée')],[t('Related records','Fiches liées'),t('Account · Contact · Opportunity','Compte · Contact · Opportunité')]],actions:[t('Details','Détails'),t('Related','Associés')]},destination:'salesforce'
+      },
+      {
+        id:'sf-opportunity',
+        title:t('Advance the opportunity','Faire avancer une opportunité'),
+        description:t('Use opportunity stages, related products and next actions to complete a realistic sales case.','Utilisez les étapes, produits associés et prochaines actions pour mener une vente à terme.'),
+        steps:[t('Open an opportunity from the mission.','Ouvrez une opportunité depuis la mission.'),t('Set the required fields and inspect the business stage.','Renseignez les champs demandés et vérifiez l’étape commerciale.'),t('Advance only when the business requirements are met.','Avancez uniquement lorsque les conditions métier sont remplies.')],
+        scene:{layout:'vendor',vendor:'salesforce',area:t('Sales practice · Opportunities','Pratique commerciale · Opportunités'),target:t('Mark as current stage','Définir comme étape actuelle'),message:t('Check the amount, next action and related record before advancing the opportunity.','Vérifiez le montant, la prochaine action et les fiches liées avant de faire avancer l’opportunité.'),fields:[[t('Stage','Étape'),t('Proposal','Proposition')],[t('Next step','Prochaine étape'),t('Confirm customer decision','Confirmer la décision client')]],actions:[t('Details','Détails'),t('Related','Associés')]},destination:'salesforce'
+      },
+      {
+        id:'sf-code',
+        title:t('Apex and SOQL exercises','Exercices Apex et SOQL'),
+        description:t('Practise a query and a small business-rule function with local data.','Pratiquez une requête et une petite fonction métier avec des données locales.'),
+        steps:[t('Choose Coding, then select a SOQL or Apex ticket.','Choisissez Programmation, puis un ticket SOQL ou Apex.'),t('Read the expected output, edit only the short supported code, and test.','Lisez le résultat attendu, modifiez le court code pris en charge, puis testez.'),t('Inspect the matching records or the evaluated sales rule.','Vérifiez les fiches correspondantes ou le résultat de la règle commerciale.')],
+        scene:{layout:'vendor',vendor:'salesforce',area:t('Sales practice · Development','Pratique commerciale · Développement'),target:t('Run tests','Exécuter les tests'),message:t('Compare the actual query or rule results with expectations. No live Salesforce account or Apex runtime is involved.','Comparez les résultats de requête ou de règle avec les attentes. Aucun compte ni moteur Apex réel.'),fields:[[t('Language','Langage'),t('SOQL or Apex','SOQL ou Apex')],[t('Record result','Résultat fiche'),t('Expected vs actual','Attendu / obtenu')]],actions:[t('Reset','Réinitialiser')]},destination:'salesforce'
       }
     ]
   }

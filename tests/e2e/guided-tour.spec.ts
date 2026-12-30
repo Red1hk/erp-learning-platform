@@ -135,10 +135,14 @@ test('first visitor sees the real home target, advances only on explicit action,
   await expect(page.getByTestId('portal-home')).toBeVisible();
   await expect(tour(page)).not.toBeVisible();
   await target.click();
+  await expect(page.getByTestId('portal-platforms')).toBeVisible();
+  await assertStep(page,1,3);
+  await finish(page,3);
+  await page.getByTestId('choose-platform-odoo').click();
   await assertStep(page,1,4);
   await expect(page.getByTestId('odoo-path-selector')).toBeVisible();
   await finish(page,4);
-  expect((await state(page)).seen).toEqual(['home','odoo']);
+  expect((await state(page)).seen).toEqual(['home','platforms','odoo']);
   await page.getByTestId('start-functional').click();
   await assertStep(page,1,4);
   await finish(page,4);
@@ -198,6 +202,8 @@ test('Skip and Escape suppress automatic tours but manual replay on the same pag
   await expect(tour(page)).not.toBeVisible();
   expect((await state(page)).auto).toBe(false);
   await page.getByTestId('portal-nav-odoo').click();
+  await expect(page.getByTestId('portal-platforms')).toBeVisible();
+  await page.getByTestId('choose-platform-odoo').click();
   await expect(page.getByTestId('odoo-path-selector')).toBeVisible();
   await expect(tour(page)).not.toBeVisible();
   await page.reload();
@@ -261,6 +267,10 @@ test('390px French dark visit keeps message and true target inside viewport with
     else await done(page).click();
   }
   await page.getByTestId('portal-nav-odoo').click();
+  await expect(page.getByTestId('portal-platforms')).toBeVisible();
+  await assertStep(page,1,3,true);
+  await finish(page,3,true);
+  await page.getByTestId('choose-platform-odoo').click();
   await assertStep(page,1,4,true);
   for(let i=1;i<=4;i++){
     await withinViewport(page,card(page));
@@ -325,8 +335,30 @@ test('denied tour storage is nonfatal and keeps the dismissal for the current vi
   await skip(page).click();
   await expect(tour(page)).not.toBeVisible();
   await page.getByTestId('portal-nav-odoo').click();
+  await expect(page.getByTestId('portal-platforms')).toBeVisible();
+  await page.getByTestId('choose-platform-odoo').click();
   await expect(page.getByTestId('odoo-path-selector')).toBeVisible();
   await expect(tour(page)).not.toBeVisible();
   await replay(page).click();
   await finish(page,4);
 });
+
+
+test('SAP and Salesforce onboarding highlight their separate learning paths without changing completion',async({page})=>{
+  await page.goto('./#/sap')
+  await assertStep(page,1,2)
+  await anchored(page,page.getByTestId('sap-functional-path'))
+  await finish(page,2)
+  await expect(page.getByTestId('sap-lab')).toBeVisible()
+  await page.getByTestId('sap-functional-path').click()
+  await page.getByRole('button',{name:'Replay tour',exact:true}).click()
+  await assertStep(page,1,2)
+  await finish(page,2)
+  await page.goto('./#/salesforce')
+  await assertStep(page,1,2)
+  await anchored(page,page.getByTestId('salesforce-functional-path'))
+  await finish(page,2)
+  await expect(page.getByTestId('salesforce-lab')).toBeVisible()
+  expect((await state(page)).seen).toEqual(['sap','salesforce'])
+  expect(await page.evaluate(()=>localStorage.getItem('erp-lab-vendor-progress-v1'))).toBeNull()
+})

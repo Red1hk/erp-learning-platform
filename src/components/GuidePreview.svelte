@@ -48,7 +48,7 @@
   <p class="guide-preview-caption"><Icon name="file" size={16}/> {tr('Interface reference · illustration, not interactive','Repères de l’interface · illustration non interactive')}</p>
   {#if scene.layout==='home'||scene.layout==='preferences'}
     <div class="guide-mock-portal">
-      <div class="guide-mock-nav"><b>ERP<span>Lab</span></b><span>{tr('Learn','Apprendre')}</span><span>Odoo</span><span>{tr('My progress','Ma progression')}</span><span>Guide</span>
+      <div class="guide-mock-nav"><b>ERP<span>Lab</span></b><span>{tr('Learn','Apprendre')}</span><span>{tr('Platforms','Plateformes')}</span><span>{tr('My progress','Ma progression')}</span><span>Guide</span>
         {#if scene.layout==='preferences'}{@render focusTarget('navigation')}{:else}<span class="guide-ui-option">EN · ☼</span>{/if}
       </div>
       <div class="guide-mock-home">
@@ -57,6 +57,16 @@
         </div>
         <div class="guide-mini-stack" aria-hidden="true"><i>Odoo</i><i>SAP</i><i>Salesforce</i></div>
       </div>
+    </div>
+  {:else if scene.layout==='vendor'}
+    <div class={['guide-vendor-bar','guide-vendor-'+scene.vendor]} data-testid="guide-vendor-bar">
+      <strong>{scene.vendor==='sap'?'SAP S/4HANA':'Salesforce'}</strong><span>{sceneArea[1]}</span><small>{tr('Practice','Pratique')}</small>
+    </div>
+    <div class="guide-mock-content">
+      <div class="guide-vendor-nav">{#each (scene.vendor==='sap'?[tr('Procurement','Achats'),tr('Inventory','Stocks'),tr('Finance','Finance')]:[tr('Leads','Pistes'),tr('Accounts','Comptes'),tr('Contacts','Contacts'),tr('Opportunities','Opportunités')]) as label}<span>{label}</span>{/each}</div>
+      <div class="guide-mock-subtitle"><h3>{sceneArea[1]}</h3><small>{tr('Illustrative training record','Document pédagogique illustratif')}</small></div>
+      <div class="guide-mock-action-row">{@render focusTarget()}{#each scene.actions??[] as action}<span class="guide-ui-option">{pick(action)}</span>{/each}</div>
+      <div class="guide-mock-fields" data-testid="guide-record-fields">{#each scene.fields??[] as [label,value]}<div><span>{pick(label)}</span><strong>{pick(value)}</strong></div>{/each}</div>
     </div>
   {:else if scene.layout==='versions'}
     <div class="guide-mock-nav"><b>Odoo</b><span>{tr('Learning paths','Parcours')}</span></div>
