@@ -187,6 +187,41 @@ export const guideGroups: GuideGroup[] = [
     ]
   },
   {
+    id: 'production',
+    title: t('Production workflows', 'Flux de production'),
+    intro: t('Connect components, work orders, inspection and equipment readiness.', 'Reliez composants, ordres de travail, contrôles et disponibilité des équipements.'),
+    bricks: [
+      {
+        id:'manufacturing',
+        title:t('Manufacturing','Production'),
+        description:t('Reserve components and follow the manufacturing order into the shop floor.','Réservez les composants et suivez l’ordre de fabrication vers l’atelier.'),
+        steps:[t('Save the bill of materials, set the order quantity and confirm the order.','Enregistrez la nomenclature, définissez la quantité puis confirmez l’ordre.'),t('Switch to Warehouse operator and use Check Availability. Return to the manufacturer to start and finish the work order. Produce when all gates are satisfied.','Passez au rôle Magasinier et vérifiez la disponibilité. Revenez à l’opérateur pour démarrer et terminer l’ordre de travail. Produisez lorsque les conditions sont remplies.')],
+        scene:{layout:'record',area:t('Manufacturing · Manufacturing Orders','Production · Ordres de fabrication'),title:t('Manufacturing order','Ordre de fabrication'),recordId:'WH/MO/00013',target:t('Check Availability','Vérifier la disponibilité'),message:t('Reserve only the required components. Work orders use the same reserved stock; finished goods are posted on Produce.','Réservez uniquement les composants requis. Les ordres de travail utilisent ce stock ; les produits finis entrent en stock lors de Produire.'),actions:[t('Confirm','Confirmer'),t('Work Orders','Ordres de travail')],fields:[[t('Product','Produit'),t('Office Desk','Office Desk')],[t('Bill of Materials','Nomenclature'),t('2 desk panels + 4 hardware kits per desk','2 panneaux de bureau + 4 kits de quincaillerie par bureau')],[t('Role','Rôle'),t('Warehouse operator','Magasinier')]],table:{columns:[t('Component','Composant'),t('Per unit','Par unité'),t('Reserved','Réservé')],rows:[[t('Desk panel','Panneau de bureau'),t('2','2'),t('0','0')],[t('Hardware kit','Kit de quincaillerie'),t('4','4'),t('0','0')]]},focus:'action'}
+      },
+      {
+        id:'quality',
+        title:t('Quality','Qualité'),
+        description:t('Record an inspection result, rework failed production and check again.','Enregistrez le résultat du contrôle, retouchez la production non conforme puis contrôlez à nouveau.'),
+        steps:[t('Open the Quality Checks record as Quality inspector. Record Fail when the observed inspection is defective.','Ouvrez le contrôle qualité avec le rôle Contrôleur qualité. Enregistrez Échec si le contrôle constaté révèle un défaut.'),t('Return to Manufacturing as Manufacturer, select Rework, then reopen the inspection and record Pass once the fitting is secure.','Revenez en Production avec le rôle Opérateur, sélectionnez Retoucher puis rouvrez le contrôle et enregistrez Réussite une fois la fixation solide.')],
+        scene:{layout:'record',area:t('Quality · Quality Checks','Qualité · Contrôles qualité'),title:t('Quality check','Contrôle qualité'),recordId:'QC/00014',target:t('Fail','Échec'),message:t('Record the observed loose fitting as Fail. Rework the order and inspect again before posting finished goods.','Enregistrez Échec pour la fixation desserrée observée. Retouchez l’ordre et contrôlez à nouveau avant l’entrée des produits finis.'),actions:[t('Pass','Réussite')],role:t('Quality inspector','Contrôleur qualité'),fields:[[t('Inspection','Contrôle'),t('Inspect fittings','Contrôle des fixations')],[t('Observed result','Résultat constaté'),t('Loose fitting','Fixation desserrée')]],focus:'action'}
+      },
+      {
+        id:'maintenance',
+        title:t('Maintenance','Maintenance'),
+        description:t('Recover an unavailable work center before starting production.','Remettez en service un poste indisponible avant de démarrer la production.'),
+        steps:[t('Open Maintenance Requests and create a corrective request for the faulty equipment.','Ouvrez les demandes de maintenance et créez une demande corrective pour l’équipement en panne.'),t('As Maintenance technician, start maintenance and mark repaired. Return to Manufacturing and verify the work center is ready.','En tant que technicien de maintenance, démarrez la maintenance puis marquez réparé. Revenez en Production et vérifiez la disponibilité.')],
+        scene:{layout:'record',area:t('Maintenance · Maintenance Requests','Maintenance · Demandes de maintenance'),title:t('Corrective request','Demande corrective'),recordId:'MT/00015',target:t('Mark Repaired','Marquer réparé'),message:t('Start maintenance as technician, then mark repaired. The same equipment becomes ready for the work order.','Démarrez la maintenance en tant que technicien, puis marquez réparé. Le même équipement redevient disponible pour l’ordre de travail.'),actions:[t('Start Maintenance','Démarrer la maintenance')],role:t('Maintenance technician','Technicien de maintenance'),fields:[[t('Equipment','Équipement'),t('Desk assembly station','Poste de montage des bureaux')],[t('Status','Statut'),t('Under maintenance','En maintenance')]],focus:'action'}
+      },
+      {
+        id:'production-capstone',
+        title:t('Integrated production assessment','Évaluation intégrée de production'),
+        description:t('Combine manufacturing, quality, maintenance and inventory in one business case.','Combinez production, qualité, maintenance et inventaire dans un même cas métier.'),
+        steps:[t('Read the integrated business request and use the module launcher to move among the production records.','Lisez l’énoncé intégré et utilisez le lanceur pour naviguer entre les documents de production.'),t('Verify inventory movements and quality approval, then use Check results to assess the final outcomes.','Vérifiez les mouvements de stock et la validation qualité, puis utilisez Vérifier les résultats pour évaluer les résultats finaux.')],
+        scene:{layout:'record',area:t('Odoo · Production assessment','Odoo · Évaluation de production'),title:t('Production order','Ordre de production'),recordId:'WH/MO/00016',target:t('Assessment criteria','Critères d’évaluation'),message:t('Coordinate the production apps and inspect the final stock ledger. Judge success by actual records and the outcome checks.','Coordonnez les applications de production, puis consultez le stock final. Évaluez la réussite d’après les documents et les résultats.'),actions:[t('Check results','Vérifier les résultats')],fields:[[t('Equipment','Équipement'),t('Ready','Prêt')],[t('Inspection','Contrôle'),t('Passed','Réussi')]],detail:t('Manufacturing · Quality · Maintenance · Inventory','Production · Qualité · Maintenance · Inventaire'),focus:'coach'}
+      }
+    ]
+  },
+  {
     id: 'coding',
     title: t('Inside a coding ticket', 'Dans un ticket de développement'),
     intro: t('Fix a small business rule and observe the simulated result.', 'Corrigez une règle métier et observez le résultat simulé.'),

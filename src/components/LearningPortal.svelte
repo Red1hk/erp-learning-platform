@@ -20,11 +20,12 @@
     codingProgress?: { completed: number; total: number }
     onCoding?: () => void
     progressDetails?: Snippet
+    transferDetails?: Snippet
     storageError?: string
     loaded?: boolean
   }
 
-  let { view, language, theme, onNavigate, onLanguageChange, onThemeChange, progress, onResume, codingProgress, onCoding, progressDetails, storageError, loaded = true }: Props = $props()
+  let { view, language, theme, onNavigate, onLanguageChange, onThemeChange, progress, onResume, codingProgress, onCoding, progressDetails, transferDetails, storageError, loaded = true }: Props = $props()
   const tr = (en: string, fr: string) => language === 'fr' ? fr : en
   const pick = (value: Translation) => value[language]
   const t = (en: string, fr: string): Translation => ({ en, fr })
@@ -39,7 +40,7 @@
     { id: 'salesforce', name: 'Salesforce', category: t('Sales Cloud · Customer management', 'Sales Cloud · Gestion de la clientèle'), description: t('A separate CRM learning experience with its own workspace is planned.', 'Un parcours CRM distinct, avec son propre espace de travail, est prévu.'), available: false, color: '#b8d9f4', short: 'SF' }
   ]
   const moduleNames: Record<string, Translation> = {
-    crm: t('CRM', 'CRM'), sales: t('Sales', 'Ventes'), purchase: t('Purchase', 'Achats'), inventory: t('Inventory', 'Inventaire'), accounting: t('Accounting', 'Comptabilité'), contacts:t('Contacts','Contacts'), project:t('Project','Projet'), capstone: t('Integrated assessment', 'Évaluation intégrée')
+    crm: t('CRM', 'CRM'), sales: t('Sales', 'Ventes'), purchase: t('Purchase', 'Achats'), inventory: t('Inventory', 'Inventaire'), accounting: t('Accounting', 'Comptabilité'), contacts:t('Contacts','Contacts'), project:t('Project','Projet'), manufacturing:t('Manufacturing','Production'), quality:t('Quality','Qualité'), maintenance:t('Maintenance','Maintenance'), capstone: t('Integrated assessment', 'Évaluation intégrée')
   }
   let slide = $state(0)
   let showcase = $derived(slides[slide]!)
@@ -150,18 +151,10 @@
       <div class="portal-page-heading"><p class="portal-kicker">{tr('YOUR LEARNING JOURNEY', 'VOTRE PARCOURS')}</p><h1>{tr('My progress', 'Ma progression')}</h1><p>{tr('Track your completed functional missions independently of the ERP workspaces.', 'Suivez vos missions fonctionnelles terminées indépendamment des espaces ERP.')}</p></div>
       {#if storageError}<p role="alert" class="portal-alert">{storageError}</p>{/if}
       <section class="portal-progress-overview">
-        <div class="portal-progress-summary"><span class="portal-stat-mark">odoo</span><div><span class="portal-label">{tr('ODOO LEARNING PATH', 'PARCOURS ODOO')}</span><h2>{tr('Functional missions', 'Missions fonctionnelles')}</h2><p>{tr('Complete each module, then practise the full business pipeline.', 'Terminez chaque module, puis pratiquez le processus métier complet.')}</p></div></div>
+        <div class="portal-progress-summary"><span class="portal-stat-mark">odoo</span><div><span class="portal-label">{tr('ODOO LEARNING PATH', 'PARCOURS ODOO')}</span><h2>{tr('Functional missions', 'Missions fonctionnelles')}</h2><p>{tr('Complete modules and apply your skills in integrated business cases.', 'Terminez les modules et appliquez vos acquis aux cas intégrés.')}</p></div></div>
         {#if loaded}<div class="portal-progress-meter"><strong>{percentage}%</strong><span>{progress.completed}/{progress.total} {tr('completed', 'terminées')}</span><progress aria-label={tr('Overall progress', 'Progression globale')} value={progress.completed} max={progress.total || 1}></progress></div>
         {:else}<p role="status">{tr('Loading progress…', 'Chargement de la progression…')}</p>{/if}
         <button class="portal-dark-primary" onclick={() => onResume ? onResume() : onNavigate('odoo')} disabled={!loaded}>{tr('Continue learning', 'Continuer à apprendre')} <span aria-hidden="true">→</span></button>
-      </section>
-      <section class="portal-progress-modules">
-        <div class="portal-section-head"><div><h2>{tr('Module breakdown', 'Progression par module')}</h2><p>{tr('Each completed mission counts once, across guided and challenge modes.', 'Chaque mission terminée compte une fois, en mode guidé ou défi.')}</p></div></div>
-        <div class="portal-module-list">
-          {#each progress.modules as module, index}
-            <div class="portal-module-row"><span class="portal-module-index">{String(index + 1).padStart(2, '0')}</span><div><strong>{moduleNames[module.id] ? pick(moduleNames[module.id]!) : module.label}</strong><span>{module.completed}/{module.total} {tr('missions complete', 'missions terminées')}</span></div><progress aria-label={moduleNames[module.id] ? pick(moduleNames[module.id]!) : module.label} value={module.completed} max={module.total || 1}></progress><span class="portal-module-fraction">{module.total ? Math.round(module.completed * 100 / module.total) : 0}%</span></div>
-          {/each}
-        </div>
       </section>
       {#if codingProgress}
         <section data-testid="portal-coding-progress" class="portal-progress-overview portal-coding-overview">
@@ -170,10 +163,14 @@
           <button class="portal-dark-primary" onclick={()=>onCoding?onCoding():onNavigate('odoo')}>{tr('Continue coding','Continuer le développement')} <span aria-hidden="true">→</span></button>
         </section>
       {/if}
-      <section class="portal-roadmap-progress">
-        {#each platforms.filter(platform => !platform.available) as platform}
-          <article class="portal-roadmap-item"><span class="portal-platform-mark platform-{platform.id}" style:--platform-color={platform.color}>{platform.short}</span><div><strong>{platform.name}</strong><span>{tr('No missions yet', 'Aucune mission pour le moment')}</span></div><span class="portal-status">{tr('Coming soon', 'À venir')}</span></article>
-        {/each}
+      {#if transferDetails}<div class="portal-progress-transfer">{@render transferDetails()}</div>{/if}
+      <section class="portal-progress-modules">
+        <div class="portal-section-head"><div><h2>{tr('Module breakdown', 'Progression par module')}</h2><p>{tr('Each completed mission counts once, across guided and challenge modes.', 'Chaque mission terminée compte une fois, en mode guidé ou défi.')}</p></div></div>
+        <div class="portal-module-list">
+          {#each progress.modules as module}
+            <div class="portal-module-row"><div><strong>{moduleNames[module.id] ? pick(moduleNames[module.id]!) : module.label}</strong><span>{module.completed}/{module.total} {tr('missions complete', 'missions terminées')}</span></div><progress aria-label={moduleNames[module.id] ? pick(moduleNames[module.id]!) : module.label} value={module.completed} max={module.total || 1}></progress><span class="portal-module-fraction">{module.total ? Math.round(module.completed * 100 / module.total) : 0}%</span></div>
+          {/each}
+        </div>
       </section>
       {#if progressDetails}<div class="portal-progress-detail">{@render progressDetails()}</div>{/if}
     {:else}
@@ -191,7 +188,7 @@
           <nav class="guide-topic-nav" aria-label={tr('Guide topics', 'Sujets du guide')}>
             {#each guideGroups as group}
               <section data-testid={'guide-section-'+group.id} class="guide-topic-group">
-                <h3>{pick(group.title)}</h3>
+                <h3>{pick(group.title)} <span>{group.bricks.length}</span></h3>
                 {#each group.bricks as brick}
                   <button data-testid={'guide-brick-'+brick.id} class={currentTopic.brick.id===brick.id?'selected':''} aria-current={currentTopic.brick.id===brick.id?'step':undefined} onclick={()=>selectTopic(brick.id)}><span class="guide-topic-bullet" aria-hidden="true"></span>{pick(brick.title)}</button>
                 {/each}
