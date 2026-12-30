@@ -1,4 +1,5 @@
 import type { Action, BusinessState, Criterion, HistoryEvent, Lesson, Platform } from '../lib/contracts'
+import { createMrpSeed } from '../lib/simulation'
 
 const odooDocs = 'https://www.odoo.com/documentation/20.0'
 const source = (title: string, path: string, note: string) => ({
@@ -83,6 +84,19 @@ const financeDoc = source(
   'applications/finance/accounting/customer_invoices.html',
   'Draft invoices, confirmation and settlement. Real paid status depends on payment and accounting/reconciliation configuration.',
 )
+
+const mrpBomDoc = source('Odoo 20 — Bill of materials','applications/inventory_and_mrp/manufacturing/basic_setup/bill_configuration.html','A BoM defines components and optional operations for manufactured goods. The lab uses one fixed two-component recipe.')
+const mrpOrderDoc = source('Odoo 20 — One-step manufacturing','applications/inventory_and_mrp/manufacturing/management/one_step_manufacturing.html','A manufacturing order uses a BoM and production quantity; Produce closes production and registers finished inventory. The lab simplifies intermediate moves and timings.')
+const mrpShopDoc = source('Odoo 20 — Shop Floor overview','applications/inventory_and_mrp/manufacturing/shop_floor/shop_floor_overview.html','Work orders at a work center are executed and marked done; maintenance can be requested from Shop Floor. The lab provides one Assembly work order.')
+const mrpQualityPointDoc = source('Odoo 20 — Quality control points','applications/inventory_and_mrp/manufacturing/quality_control/quality_control_points.html','Quality control points trigger checks for operations and products, including a manufacturing work order.')
+const mrpQualityCheckDoc = source('Odoo 20 — Pass-Fail quality check','applications/inventory_and_mrp/quality/quality_check_types/pass_fail_check.html','A pass or fail records inspection against a condition. Failed checks may lead to quality alerts; this lab adds a mandatory hold and recheck.')
+const mrpMaintenanceDoc = source('Odoo 20 — Maintenance requests','applications/inventory_and_mrp/maintenance/maintenance_requests.html','Corrective requests track existing faults; a work-center blocking option can prevent scheduling during maintenance.')
+const mrpWorkcenterDoc = source('Odoo 20 — Work centers','applications/inventory_and_mrp/manufacturing/management/using_work_centers.html','Operations are assigned to work centers; equipment and maintenance can be associated with each center.')
+const productionAssumptions = [
+  'Browser-based Odoo 20-style training simulation with fictional Atlas Seating manufacturing records, not a real Odoo installation. Each mission has an independent inventory snapshot.',
+  'One pre-created order, one product, one work center, a fixed recipe of two panels and four hardware units per desk, and one-step manufacturing. Reservation does not consume materials. Assembly consumes the reserved quantities; Produce registers finished stock once.',
+  'Role permissions, stage names and gates are simplified teaching rules. The discrete quantity model uses whole units and excludes routing, labor cost and valuation.',
+]
 
 const base: BusinessState = {
   role: 'salesperson',
@@ -717,6 +731,188 @@ export const lessons: Lesson[] = [
     vocabulary:[vocab('Assignee','The team member responsible for a task.'),vocab('Predecessor','A task that blocks another until its requirement is satisfied.'),vocab('Kanban stage','A configurable column in a project’s workflow.'),vocab('Task status','Activity state, independent of a stage.')],
   },
 
+  {
+    ...common,
+    id:'mrp-manufacture', section:'manufacturing', module:'Manufacturing / MRP',
+    title:'13 · Manufacture an office desk batch',
+    level:'Beginner', minutes:10, role:'manufacturer', prerequisites:[],
+    businessContext:'Atlas Seating now manufactures Office Desk units in a single Assembly work center. Ten panels and twenty-four hardware units are on hand. The production planner needs a batch of three finished desks.',
+    ticket:'Create the desk bill of materials with 2 panels and 4 hardware units per desk. Confirm a manufacturing order for 3 desks, reserve the components, complete assembly and register the finished units. Leave 4 panels and 12 hardware units in stock.',
+    objective:'Read material requirements from a bill of materials, distinguish reservation from consumption, and post the completed manufactured stock.',
+    seed:snapshot({role:'manufacturer',...createMrpSeed({quantity:1,panels:10,hardware:24})}),
+    actions:['mrpSaveBom','mrpEditOrder','mrpConfirmOrder','role','mrpReserveComponents','mrpStartWork','mrpCompleteWork','mrpMarkDone'],
+    criteria:[
+      equal('mrp-bom-panels','BoM: 2 panels per desk','mrpBomPanels',2),
+      equal('mrp-bom-hardware','BoM: 4 hardware units per desk','mrpBomHardware',4),
+      equal('mrp-quantity','3 desks ordered for manufacture','mrpOrderQuantity',3),
+      equal('mrp-order-done','Manufacturing order completed','mrpOrderStatus','done'),
+      equal('stock-panels','4 panels remain on hand','mrpPanelsStock',4),
+      equal('stock-hardware','12 hardware units remain on hand','mrpHardwareStock',12),
+      equal('stock-panel-use','6 panels consumed','mrpPanelsConsumed',6),
+      equal('stock-hardware-use','12 hardware units consumed','mrpHardwareConsumed',12),
+      equal('stock-panels-reserved','No panels remain reserved','mrpPanelsReserved',0),
+      equal('stock-hardware-reserved','No hardware remains reserved','mrpHardwareReserved',0),
+      equal('stock-finished','3 finished desks registered in stock','mrpFinishedStock',3),
+    ],
+    steps:[
+      'Open Manufacturing → Bills of Materials. Save the Office Desk recipe: 2 panels, 4 hardware units.',
+      'Open the Manufacturing Order, set quantity to 3, save and Confirm.',
+      'Switch to Warehouse operator; select Check Availability on the order to reserve 6 panels and 12 hardware units.',
+      'Return to Manufacturer. Open Work Orders, Start and Finish assembly; return to the manufacturing order and Produce.',
+      'Compare the consumed components, remaining stock and finished desks before checking your work.',
+    ],
+    hints:[
+      'A bill of materials is a per-unit recipe. Multiply each component quantity by the manufacturing order quantity.',
+      'The warehouse reserves material before assembly; reservation alone does not reduce physical stock.',
+      'A batch of 3 needs 6 panels and 12 hardware units. Once assembly is finished, produce 3 desks and check what remains.',
+    ],
+    solution:[
+      'As Manufacturer, save 2 panels and 4 hardware units in Bills of Materials; set the order quantity to 3 and confirm.',
+      'Switch to Warehouse operator and reserve the entire component demand of 6 panels and 12 hardware units. Switch back to Manufacturer.',
+      'Start and finish the assembly work order. Produce the batch to mark the order Done and record 3 desks. The remaining inputs are 4 panels and 12 hardware units.',
+    ],
+    sources:[mrpBomDoc,mrpOrderDoc,mrpShopDoc],
+    assumptions:[...productionAssumptions,'This introductory batch has no quality gate and the work center is operational. Work instructions, time, labor cost and scrap are not modeled.'],
+    recap:'The bill of materials defines input quantities per unit. Reserving commits inputs, assembly consumes them, and completing the manufacturing order increases finished inventory exactly once.',
+    vocabulary:[vocab('Bill of materials (BoM)','Component types and quantities needed for manufacturing.'),vocab('Manufacturing order (MO)','A record authorizing a specified production quantity.'),vocab('Work order','An operation to execute at a manufacturing work center.'),vocab('Component consumption','Physical removal of raw inventory into production.')],
+  },
+  {
+    ...common,
+    id:'quality-rework', section:'quality', module:'Quality / Manufacturing',
+    title:'14 · Hold, rework and inspect a batch',
+    level:'Intermediate', minutes:10, role:'quality-inspector', prerequisites:['mrp-manufacture'],
+    businessContext:'Two desks have finished assembly but are awaiting release. The first inspection reports a loose fitting. The batch must remain unavailable as finished inventory until the defect has been corrected and verified.',
+    ticket:'Record the failed quality inspection. Have the manufacturer rework the loose fitting and return the batch for a new inspection. Record a pass only after correction, then release both desks to finished stock without consuming another set of components.',
+    objective:'Process a failed quality check, route the batch through rework, and release it only after the recheck passes.',
+    seed:snapshot({role:'quality-inspector',...createMrpSeed({quantity:2,panels:8,hardware:20,qualityRequired:true,stage:'produced'})}),
+    actions:['role','mrpRecordQuality','mrpRework','mrpMarkDone'],
+    criteria:[
+      equal('quality-failure','One failed inspection recorded','mrpQualityFailures',1),
+      equal('quality-rework','One rework operation performed','mrpReworkCount',1),
+      equal('quality-pass','Reinspection passed','mrpQualityStatus','passed'),
+      equal('mrp-order-done','Manufacturing order Done','mrpOrderStatus','done'),
+      equal('stock-panel-use','Original 4 panels consumed, no double consumption','mrpPanelsConsumed',4),
+      equal('stock-hardware-use','Original 8 hardware units consumed, no double consumption','mrpHardwareConsumed',8),
+      equal('stock-panels','4 panels remain','mrpPanelsStock',4),
+      equal('stock-hardware','12 hardware units remain','mrpHardwareStock',12),
+      equal('stock-finished','Exactly 2 desks released to stock','mrpFinishedStock',2),
+    ],
+    steps:[
+      'Open Quality → Quality Checks and select Fail because the fitting is loose.',
+      'Switch to Manufacturer; open the linked Manufacturing Order and select Rework. The batch must still be held.',
+      'Return to Quality inspector and record the new inspection as Passed after confirming the correction.',
+      'As Manufacturer, return to the order and produce the two desks. Verify the component balances.',
+    ],
+    hints:[
+      'Production and quality release are different events. A completed operation does not mean that its batch is accepted.',
+      'The first check has a known defect, so an initial pass is not a valid inspection result.',
+      'Reworking the fitting in this scenario needs no additional components. Release once the recheck passes.',
+    ],
+    solution:[
+      'Select the batch quality check as Quality inspector and record Fail. Finished stock must stay zero.',
+      'Switch to Manufacturer and perform Rework. Switch to Quality inspector and record Pass on the new pending inspection.',
+      'Switch back to Manufacturer, return to the manufacturing order, and Produce. Two desks are released; consumed materials remain 4 panels and 8 hardware units.',
+    ],
+    sources:[mrpQualityPointDoc,mrpQualityCheckDoc,mrpOrderDoc],
+    assumptions:[...productionAssumptions,'Atlas Seating uses a mandatory pass gate before releasing finished goods; this is a configured training rule, not a universal Odoo default. A loose fitting is the deterministic first finding; rework clears it without consuming replacement materials. Real rework can involve separate orders, scrap or extra stock moves.'],
+    recap:'A quality check records evidence. A failure holds the batch in this training workflow; correcting the defect and passing a new check permit release without silently duplicating component consumption.',
+    vocabulary:[vocab('Quality control point (QCP)','A configured condition that triggers an inspection.'),vocab('Pass / Fail check','A record of whether a specified quality condition is satisfied.'),vocab('Rework','Correcting nonconforming output before acceptance.'),vocab('Quality hold','Preventing release of unaccepted output.')],
+  },
+  {
+    ...common,
+    id:'maintenance-recovery', section:'maintenance', module:'Maintenance / Manufacturing',
+    title:'15 · Recover a stopped work center',
+    level:'Intermediate', minutes:12, role:'manufacturer', prerequisites:['mrp-manufacture'],
+    businessContext:'A three-desk manufacturing order already has its components reserved. The Assembly work center has a machine fault before the first operation can start. Production is blocked until a maintenance technician completes a corrective request.',
+    ticket:'Create a corrective maintenance request for the faulty work center. Switch to the technician, start the repair and record completion. Return to Manufacturing, complete the three-desk batch and register the finished stock. Do not reserve or consume the components twice.',
+    objective:'Connect a corrective maintenance intervention to the availability of a manufacturing operation while preserving existing stock reservation.',
+    seed:snapshot({role:'manufacturer',...createMrpSeed({quantity:3,panels:8,hardware:16,maintenanceRequired:true,stage:'reserved'})}),
+    actions:['role','mrpRequestMaintenance','mrpStartMaintenance','mrpCompleteMaintenance','mrpStartWork','mrpCompleteWork','mrpMarkDone'],
+    criteria:[
+      equal('maintenance-done','Corrective maintenance request completed','mrpMaintenanceStatus','done'),
+      equal('maintenance-ready','Work center operational again','mrpEquipmentStatus','ready'),
+      equal('mrp-order-done','Manufacturing order Done','mrpOrderStatus','done'),
+      equal('stock-panel-use','6 panels consumed','mrpPanelsConsumed',6),
+      equal('stock-hardware-use','12 hardware units consumed','mrpHardwareConsumed',12),
+      equal('stock-panels','2 panels remain on hand','mrpPanelsStock',2),
+      equal('stock-hardware','4 hardware units remain on hand','mrpHardwareStock',4),
+      equal('stock-panels-reserved','No panel reservation remains','mrpPanelsReserved',0),
+      equal('stock-hardware-reserved','No hardware reservation remains','mrpHardwareReserved',0),
+      equal('stock-finished','3 finished desks registered','mrpFinishedStock',3),
+    ],
+    steps:[
+      'Inspect the manufacturing order: materials are already reserved, but the work center is faulty.',
+      'Open Maintenance → Maintenance Requests and select New Request for corrective maintenance.',
+      'Switch to Maintenance technician; select Start Maintenance, then Mark Repaired.',
+      'Return to Manufacturer and the Work Orders. Start and Finish assembly, then Produce from the manufacturing order.',
+    ],
+    hints:[
+      'Corrective maintenance addresses an existing fault; preventive maintenance schedules work before a fault.',
+      'Keep the original manufacturing order and its reservation. A repaired work center removes the block without creating a new batch.',
+      'The technician repairs the work center, not the finished desks. Return to the manufacturer role to finish the order.',
+    ],
+    solution:[
+      'As Manufacturer, record a corrective request for the faulty Assembly work center under Maintenance Requests.',
+      'As Maintenance technician, start maintenance and complete the repair; confirm equipment availability.',
+      'Switch back to Manufacturer, start and finish the same work order, and Produce. The existing materials are consumed once and three desks enter finished stock.',
+    ],
+    sources:[mrpMaintenanceDoc,mrpWorkcenterDoc,mrpShopDoc],
+    assumptions:[...productionAssumptions,'This mission models a single blocking fault and a single corrective request. The request blocks operation until repair completion; actual work-center blocking depends on configuration and scheduling. No maintenance stock, cost or repair duration is simulated.'],
+    recap:'Corrective maintenance restores an unavailable work center. Removing the equipment block permits the existing reserved work order to continue; it does not generate or consume components by itself.',
+    vocabulary:[vocab('Work center','The resource at which an operation is scheduled and performed.'),vocab('Corrective maintenance','Repair after an identified problem.'),vocab('Preventive maintenance','Planned intervention intended to prevent failures.'),vocab('Equipment availability','Whether a work center is ready to carry out production.')],
+  },
+  {
+    ...common,
+    id:'production-capstone', section:'capstone', module:'Integrated production / MRP',
+    title:'16 · Assessment: production, quality and maintenance',
+    level:'Intermediate', minutes:15, role:'manufacturer', prerequisites:['mrp-manufacture','quality-rework','maintenance-recovery'],
+    businessContext:'Atlas Seating receives an urgent internal order for four Office Desks. Twelve panels and twenty hardware units are available. The Assembly work center has a fault, and the first inspection after assembly will reveal a loose fitting.',
+    ticket:'Manufacture exactly 4 Office Desks using the standard bill of materials (2 panels and 4 hardware units per desk). Resolve the work-center fault through corrective maintenance, record the defect, rework it and pass the recheck before releasing the finished batch. Leave 4 panels and 4 hardware units on hand, no open reservations and exactly 4 finished desks.',
+    objective:'Independently combine material planning, warehousing, maintenance, manufacturing and quality decisions into one traceable production outcome.',
+    seed:snapshot({role:'manufacturer',...createMrpSeed({quantity:1,panels:12,hardware:20,qualityRequired:true,maintenanceRequired:true})}),
+    actions:['mrpSaveBom','mrpEditOrder','mrpConfirmOrder','role','mrpReserveComponents','mrpStartWork','mrpCompleteWork','mrpRequestMaintenance','mrpStartMaintenance','mrpCompleteMaintenance','mrpRecordQuality','mrpRework','mrpMarkDone'],
+    criteria:[
+      equal('mrp-bom-panels','Standard bill: 2 panels per desk','mrpBomPanels',2),
+      equal('mrp-bom-hardware','Standard bill: 4 hardware units per desk','mrpBomHardware',4),
+      equal('mrp-quantity','Manufacturing demand: exactly 4 desks','mrpOrderQuantity',4),
+      equal('maintenance-done','Corrective request completed','mrpMaintenanceStatus','done'),
+      equal('maintenance-ready','Assembly work center operational','mrpEquipmentStatus','ready'),
+      equal('quality-failure','Initial nonconformity recorded','mrpQualityFailures',1),
+      equal('quality-rework','One corrective rework performed','mrpReworkCount',1),
+      equal('quality-pass','Batch reinspection passed','mrpQualityStatus','passed'),
+      equal('mrp-order-done','Order Done, after maintenance and quality gates','mrpOrderStatus','done'),
+      equal('stock-panel-use','8 panels consumed','mrpPanelsConsumed',8),
+      equal('stock-hardware-use','16 hardware units consumed','mrpHardwareConsumed',16),
+      equal('stock-panels','4 panels remain on hand','mrpPanelsStock',4),
+      equal('stock-hardware','4 hardware units remain on hand','mrpHardwareStock',4),
+      equal('stock-panels-reserved','No reserved panels remain','mrpPanelsReserved',0),
+      equal('stock-hardware-reserved','No reserved hardware remains','mrpHardwareReserved',0),
+      equal('stock-finished','Exactly 4 desks released to inventory','mrpFinishedStock',4),
+    ],
+    steps:[
+      'Define the standard bill and confirm the four-unit order; reserve its component demand.',
+      'Clear the equipment fault with a corrective maintenance request before starting production.',
+      'Execute assembly, record the quality failure, correct it and obtain a passing reinspection.',
+      'Release the finished batch and verify the raw and finished stock balances.',
+    ],
+    hints:[
+      'Compute the precise material demand before reserving: 4 × 2 panels and 4 × 4 hardware units.',
+      'Production is blocked by equipment availability; choose the correct role to request and complete maintenance.',
+      'A known loose fitting must fail the initial check. Rework and pass the new inspection before release.',
+      'Component balances reflect physical consumption, not the earlier reservation. Check final raw stock and finished desks.',
+    ],
+    solution:[
+      'As Manufacturer, save the standard recipe, edit order quantity to 4 and Confirm. As Warehouse operator, reserve 8 panels and 16 hardware units.',
+      'As Manufacturer, create the corrective request. As Maintenance technician, start and complete the maintenance intervention so the center is ready.',
+      'As Manufacturer, start and finish assembly; the 8 panels and 16 hardware units are consumed and the output is still held.',
+      'As Quality inspector record Fail. Manufacturer performs Rework; Quality inspector records Pass. Manufacturer then produces the four desks.',
+      'Verify raw stock 4 panels and 4 hardware units, zero reservations, finished stock 4, repaired equipment and successful reinspection.',
+    ],
+    sources:[mrpBomDoc,mrpOrderDoc,mrpQualityPointDoc,mrpQualityCheckDoc,mrpMaintenanceDoc,mrpWorkcenterDoc],
+    assumptions:[...productionAssumptions,'The final case combines a mandatory quality gate and a blocking corrective maintenance workflow configured for this simulation. No automatic replenishment, multi-stage routing, manufacturing costs or separate scrap/rework inventory moves are modeled. The original order-to-cash assessment remains separate.'],
+    recap:'A production order links material availability, machine availability, physical transformation and quality release. A balanced finished stock is necessary but is not sufficient on its own: the corrective maintenance and quality evidence also have to be correct.',
+    vocabulary:[vocab('Material requirements planning (MRP)','Planning the component quantities needed for production.'),vocab('Stock balance','Opening stock less consumed components, plus any registered finished output.'),vocab('Traceable production','A manufacturing record linked to the required operational and quality decisions.'),vocab('Release gate','A configured check that must be satisfied before accepting output into inventory.')],
+  },
 ]
 
 export interface Track {
@@ -733,7 +929,7 @@ export const tracks: Track[] = [
   {
     id: 'odoo',
     title: 'Odoo',
-    description: 'Twelve interactive missions in seven Odoo-style modules: CRM, Sales, Purchase, Inventory, Accounting, Contacts and Project, plus a full ERP assessment.',
+    description: 'Sixteen interactive missions across ten Odoo-style modules, including Manufacturing, Quality and Maintenance. Practise the separate order-to-cash and production assessments.',
     status: 'available',
     productVersion: '20.0 · educational simulation',
     lessonIds: lessons.map(lesson => lesson.id),
@@ -772,6 +968,23 @@ export const tracks: Track[] = [
 // outcomes instead of requiring this exact action order. Keep this export out of
 // normal lesson interaction code, and never treat it as evidence from a real ERP.
 export const referenceActions: Record<string, Action[]> = {
+  'mrp-manufacture': [
+    {type:'mrpSaveBom',panelsPerUnit:2,hardwarePerUnit:4},{type:'mrpEditOrder',quantity:3},{type:'mrpConfirmOrder'},
+    {type:'role',role:'warehouse'},{type:'mrpReserveComponents'},{type:'role',role:'manufacturer'},{type:'mrpStartWork'},{type:'mrpCompleteWork'},{type:'mrpMarkDone'},
+  ],
+  'quality-rework': [
+    {type:'mrpRecordQuality',passed:false},{type:'role',role:'manufacturer'},{type:'mrpRework'},{type:'role',role:'quality-inspector'},{type:'mrpRecordQuality',passed:true},{type:'role',role:'manufacturer'},{type:'mrpMarkDone'},
+  ],
+  'maintenance-recovery': [
+    {type:'mrpRequestMaintenance'},{type:'role',role:'maintenance-technician'},{type:'mrpStartMaintenance'},{type:'mrpCompleteMaintenance'},{type:'role',role:'manufacturer'},{type:'mrpStartWork'},{type:'mrpCompleteWork'},{type:'mrpMarkDone'},
+  ],
+  'production-capstone': [
+    {type:'mrpSaveBom',panelsPerUnit:2,hardwarePerUnit:4},{type:'mrpEditOrder',quantity:4},{type:'mrpConfirmOrder'},
+    {type:'role',role:'warehouse'},{type:'mrpReserveComponents'},{type:'role',role:'manufacturer'},
+    {type:'mrpRequestMaintenance'},{type:'role',role:'maintenance-technician'},{type:'mrpStartMaintenance'},{type:'mrpCompleteMaintenance'},{type:'role',role:'manufacturer'},
+    {type:'mrpStartWork'},{type:'mrpCompleteWork'},{type:'role',role:'quality-inspector'},{type:'mrpRecordQuality',passed:false},{type:'role',role:'manufacturer'},{type:'mrpRework'},{type:'role',role:'quality-inspector'},{type:'mrpRecordQuality',passed:true},{type:'role',role:'manufacturer'},{type:'mrpMarkDone'},
+  ],
+
   'contacts-related-contact': [{type:'saveContact',kind:'contact',name:'Lina Torres',position:'Facilities Coordinator',email:'lina.torres@example.org'}],
   'project-task-dependency': [
     {type:'saveProjectTask',name:'Install workstations',assignee:'Omar Idrissi',dependsOnSurvey:true},
