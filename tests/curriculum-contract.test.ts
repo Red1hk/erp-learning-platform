@@ -7,9 +7,9 @@ describe('Odoo module curriculum release gate', () => {
   it('has a coherent versioned curriculum with explicit scope and actionable lesson content', () => {
     expect(lessons.map(l=>l.id)).toEqual([
       'crm-opportunity','quotation','discount-approval','purchase-rfq','reservation','partial-delivery',
-      'backorder','invoice-payment','independent-challenge','full-erp-capstone','contacts-related-contact','project-task-dependency',
+      'backorder','invoice-payment','independent-challenge','full-erp-capstone','contacts-related-contact','project-task-dependency','mrp-manufacture','quality-rework','maintenance-recovery','production-capstone',
     ]);
-    expect(lessons.map(l=>l.section)).toEqual(['crm','sales','sales','purchase','inventory','inventory','inventory','accounting','capstone','capstone','contacts','project']);
+    expect(lessons.map(l=>l.section)).toEqual(['crm','sales','sales','purchase','inventory','inventory','inventory','accounting','capstone','capstone','contacts','project','manufacturing','quality','maintenance','capstone']);
     expect(Object.keys(referenceActions).sort()).toEqual(lessons.map(l=>l.id).sort());
     const previous = new Set<string>();
     for (const lesson of lessons) {
@@ -116,6 +116,44 @@ describe('Odoo module curriculum release gate', () => {
       {type:'deliverStock',quantity:7},...path.slice(firstDelivery+1)];
     expect(run(split)).toEqual([]);
     expect(run(path)).toEqual([]);
+  });
+
+  it('production assessment requires its requested batch and preserves the quality and maintenance release gates', () => {
+    const capstone=lessons.find(l=>l.id==='production-capstone')!;
+    expect(capstone.prerequisites).toEqual(['mrp-manufacture','quality-rework','maintenance-recovery']);
+    const path=referenceActions[capstone.id]!;
+    let state=seedState(capstone);
+    let repaired=false, observedDefect=false;
+    for(const action of path){
+      if(action.type==='mrpRequestMaintenance'&&!repaired){
+        const blocked=dispatch(state,{type:'mrpStartWork'},capstone);
+        expect(blocked.ok).toBe(false);
+        expect(blocked.state).toEqual(state);
+      }
+      if(action.type==='mrpRecordQuality'&&!action.passed&&!observedDefect){
+        const blocked=dispatch(state,{type:'mrpRecordQuality',passed:true},capstone);
+        expect(blocked.ok).toBe(false);
+        expect(blocked.state).toEqual(state);
+        observedDefect=true;
+      }
+      const result=dispatch(state,action,capstone);
+      expect(result.ok,result.message).toBe(true);
+      state=result.state;
+      if(action.type==='mrpCompleteMaintenance')repaired=true;
+      if(action.type==='mrpCompleteWork')expect(state.mrpFinishedStock).toBe(0);
+    }
+    expect(evaluate(state,capstone.criteria).every(c=>c.passed)).toBe(true);
+    let wrong=seedState(capstone);
+    for(const action of path){
+      const adjusted=action.type==='mrpEditOrder'?{...action,quantity:3}:action;
+      const result=dispatch(wrong,adjusted,capstone);
+      expect(result.ok,result.message).toBe(true);
+      wrong=result.state;
+    }
+    expect(wrong.mrpOrderStatus).toBe('done');
+    expect(evaluate(wrong,capstone.criteria).filter(c=>!c.passed).map(c=>c.id)).toEqual([
+      'mrp-quantity','stock-panel-use','stock-hardware-use','stock-panels','stock-hardware','stock-finished',
+    ]);
   });
 
   for (const lesson of lessons) {

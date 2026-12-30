@@ -25,7 +25,21 @@ const crm = 'La simulation précharge une opportunité, utilise Nouveau → Qual
 const purchase = 'L’acheteur envoie et confirme une demande de prix préexistante au coût convenu. Un bon de commande fournisseur confirmé est nécessaire avant toute réception dans l’évaluation finale. La facturation fournisseur, les niveaux d’approbation des achats, les taxes et le réapprovisionnement automatique sont exclus.'
 const payment = 'Pour se concentrer sur la facturation des quantités livrées, une facture unique est comptabilisée après livraison complète et le règlement est simplifié. Odoo peut facturer les livraisons partielles ou exiger un rapprochement bancaire.'
 
+const productionAssumptions = [
+  'Simulation pédagogique Odoo 20 dans le navigateur avec des données fictives d’Atlas Seating, et non une installation Odoo réelle. Chaque mission possède son état de stock indépendant.',
+  'Un ordre préexistant, un produit, un poste de travail, une recette fixe de deux panneaux et quatre unités de quincaillerie par bureau, et fabrication en une étape. Réserver ne consomme pas les matières. L’assemblage consomme la réservation et Produire enregistre le stock fini une seule fois.',
+  'Autorisations par rôle, noms des étapes et contrôles simplifiés pour l’apprentissage. Modèle discret en unités entières ; routes, coût de main-d’œuvre et valorisation sont exclus.',
+]
+
 const sourceText: Record<string, { title:string; note:string }> = {
+  'Odoo 20 — Bill of materials':{title:'Odoo 20 : nomenclature',note:'Une nomenclature décrit les composants et les opérations facultatives des produits fabriqués. La simulation utilise une recette fixe à deux composants.'},
+  'Odoo 20 — One-step manufacturing':{title:'Odoo 20 : fabrication en une étape',note:'L’ordre de fabrication utilise une nomenclature et une quantité. Produire clôture et enregistre le stock fini ; la simulation simplifie mouvements intermédiaires et délais.'},
+  'Odoo 20 — Shop Floor overview':{title:'Odoo 20 : présentation de l’atelier',note:'Les ordres de travail sont exécutés et terminés sur un poste ; l’atelier permet aussi de demander une maintenance. Un seul ordre d’assemblage est fourni ici.'},
+  'Odoo 20 — Quality control points':{title:'Odoo 20 : points de contrôle qualité',note:'Les points de contrôle déclenchent des inspections pour des opérations et produits, notamment un ordre de travail en production.'},
+  'Odoo 20 — Pass-Fail quality check':{title:'Odoo 20 : contrôle Réussite-Échec',note:'Une réussite ou un échec consigne le résultat face à une condition ; les échecs peuvent entraîner des alertes. La simulation ajoute un blocage obligatoire et un nouveau contrôle.'},
+  'Odoo 20 — Maintenance requests':{title:'Odoo 20 : demandes de maintenance',note:'Les demandes correctives suivent les pannes ; une option de blocage du poste peut empêcher la planification durant la maintenance.'},
+  'Odoo 20 — Work centers':{title:'Odoo 20 : postes de travail',note:'Les opérations sont affectées à des postes auxquels équipements et maintenance peuvent être associés.'},
+
   'Odoo 20 — Contacts':{title:'Odoo 20 : contacts',note:'Le formulaire société et l’onglet Contacts permettent de relier des personnes, adresses de facturation et adresses de livraison.'},
   'Odoo 20 — Creating tasks':{title:'Odoo 20 : création de tâches',note:'Création de tâche, projet, assignation et entrée dans le Kanban.'},
   'Odoo 20 — Task dependencies':{title:'Odoo 20 : dépendances de tâches',note:'La relation Bloqué par entraîne le statut En attente jusqu’à ce que le prédécesseur soit approuvé, annulé ou terminé.'},
@@ -224,6 +238,138 @@ const translations: Record<string, Translation> = {
     vocabulary:[vocab('Assignataire','Membre de l’équipe responsable de la tâche.'),vocab('Prédécesseur','Tâche qui bloque une autre jusqu’à satisfaction de sa condition.'),vocab('Étape Kanban','Colonne configurable dans le flux du projet.'),vocab('Statut de tâche','État d’activité indépendant de l’étape.')],
   },
 
+  'mrp-manufacture':{
+    module:'Production / MRP',title:'13 · Fabriquer un lot de bureaux',
+    businessContext:'Atlas Seating fabrique désormais des bureaux Office Desk sur un seul poste d’assemblage. Dix panneaux et vingt-quatre unités de quincaillerie sont en stock. Le planificateur demande trois bureaux finis.',
+    ticket:'Créez la nomenclature avec 2 panneaux et 4 unités de quincaillerie par bureau. Confirmez un ordre de fabrication de 3 bureaux, réservez ses composants, terminez l’assemblage et enregistrez les produits finis. Laissez 4 panneaux et 12 unités de quincaillerie en stock.',
+    objective:'Lire les besoins en composants d’une nomenclature, distinguer réservation et consommation et enregistrer le stock fabriqué.',
+    criteria:{
+      'mrp-bom-panels':'Nomenclature : 2 panneaux par bureau','mrp-bom-hardware':'Nomenclature : 4 unités de quincaillerie par bureau',
+      'mrp-quantity':'3 bureaux en ordre de fabrication','mrp-order-done':'Ordre de fabrication terminé',
+      'stock-panels':'4 panneaux en stock physique','stock-hardware':'12 unités de quincaillerie en stock physique',
+      'stock-panel-use':'6 panneaux consommés','stock-hardware-use':'12 unités de quincaillerie consommées',
+      'stock-panels-reserved':'Aucun panneau réservé','stock-hardware-reserved':'Aucune quincaillerie réservée','stock-finished':'3 bureaux finis entrés en stock',
+    },
+    steps:[
+      'Ouvrez Production → Nomenclatures. Enregistrez la recette Office Desk : 2 panneaux et 4 unités de quincaillerie.',
+      'Ouvrez l’ordre de fabrication, saisissez la quantité 3, enregistrez et confirmez.',
+      'Passez au rôle Magasinier ; cliquez sur Vérifier la disponibilité dans l’ordre pour réserver 6 panneaux et 12 unités de quincaillerie.',
+      'Reprenez le rôle Opérateur de production. Ouvrez les ordres de travail, démarrez et terminez ; revenez à l’ordre de fabrication et produisez.',
+      'Comparez les composants consommés, le stock restant et les bureaux finis avant de vérifier votre travail.',
+    ],
+    hints:[
+      'La nomenclature exprime une recette par unité. Multipliez chaque besoin par la quantité à fabriquer.',
+      'Le magasinier réserve les composants avant l’assemblage ; réserver ne diminue pas le stock physique.',
+      'Trois bureaux nécessitent 6 panneaux et 12 unités de quincaillerie. Après assemblage, produisez les 3 bureaux et contrôlez les soldes.',
+    ],
+    solution:[
+      'En tant qu’opérateur de production, enregistrez la recette de 2 panneaux et 4 unités de quincaillerie ; saisissez la quantité 3 et confirmez.',
+      'Passez au magasinier et réservez intégralement les 6 panneaux et 12 unités de quincaillerie. Reprenez le rôle de production.',
+      'Démarrez et terminez l’assemblage. Produisez le lot : ordre terminé et 3 bureaux en stock. Il reste 4 panneaux et 12 unités de quincaillerie.',
+    ],
+    assumptions:[...productionAssumptions,'Ce lot d’initiation ne nécessite pas de contrôle qualité et le poste est opérationnel. Consignes de travail, temps, coût de main-d’œuvre et rebuts sont exclus.'],
+    recap:'La nomenclature définit les entrées par unité. La réservation les affecte, l’assemblage les consomme et la clôture de l’ordre augmente le stock fini une seule fois.',
+    vocabulary:[vocab('Nomenclature (BoM)','Types et quantités de composants nécessaires à la fabrication.'),vocab('Ordre de fabrication (OF)','Document autorisant une quantité précise à produire.'),vocab('Ordre de travail','Opération à exécuter sur un poste de travail.'),vocab('Consommation des composants','Sortie physique du stock de matières vers la fabrication.')],
+  },
+  'quality-rework':{
+    module:'Qualité / Production',title:'14 · Bloquer, retoucher et contrôler un lot',
+    businessContext:'Deux bureaux ont été assemblés, mais attendent leur libération. Le premier contrôle révèle une fixation desserrée. Le lot doit rester indisponible en stock fini jusqu’à la correction et sa vérification.',
+    ticket:'Enregistrez l’échec du contrôle qualité. Demandez à l’opérateur de retoucher la fixation et présentez de nouveau le lot au contrôle. Enregistrez la réussite seulement après correction, puis libérez les deux bureaux en stock sans consommer de nouveau jeu de composants.',
+    objective:'Traiter un contrôle non conforme, faire passer le lot par une retouche et le libérer uniquement après un nouveau contrôle réussi.',
+    criteria:{
+      'quality-failure':'Un contrôle échoué enregistré','quality-rework':'Une retouche effectuée','quality-pass':'Nouveau contrôle réussi',
+      'mrp-order-done':'Ordre de fabrication terminé','stock-panel-use':'4 panneaux consommés au total, sans double consommation',
+      'stock-hardware-use':'8 unités de quincaillerie consommées au total, sans double consommation','stock-panels':'4 panneaux restants',
+      'stock-hardware':'12 unités de quincaillerie restantes','stock-finished':'Exactement 2 bureaux libérés en stock',
+    },
+    steps:[
+      'Ouvrez Qualité → Contrôles qualité et sélectionnez Échec car la fixation est desserrée.',
+      'Passez au rôle Opérateur de production ; ouvrez l’ordre de fabrication lié et sélectionnez Retoucher. Le lot reste bloqué.',
+      'Reprenez le rôle Contrôleur qualité et enregistrez la réussite du nouveau contrôle après correction.',
+      'En tant qu’opérateur de production, retournez à l’ordre et produisez les deux bureaux. Vérifiez les soldes des composants.',
+    ],
+    hints:[
+      'Exécution d’une opération et libération qualité sont deux événements différents. La fabrication ne signifie pas automatiquement acceptation.',
+      'Le premier contrôle contient un défaut connu : enregistrer une réussite initiale serait incorrect.',
+      'La retouche de cette fixation ne nécessite aucun composant supplémentaire. Libérez seulement après réussite du nouveau contrôle.',
+    ],
+    solution:[
+      'Ouvrez le contrôle du lot en tant que contrôleur qualité et enregistrez Échec. Le stock fini doit rester nul.',
+      'Passez à l’opérateur de production et effectuez Retoucher. Reprenez le rôle Contrôleur qualité et saisissez Réussite au nouveau contrôle en attente.',
+      'Redevenez opérateur de production, ouvrez l’ordre et sélectionnez Produire. Deux bureaux sont libérés ; la consommation reste de 4 panneaux et 8 unités de quincaillerie.',
+    ],
+    assumptions:[...productionAssumptions,'Atlas Seating impose un contrôle réussi avant la libération des produits finis : règle pédagogique configurée, pas un comportement universel d’Odoo. La fixation desserrée est le défaut initial déterministe ; la retouche le corrige sans remplacer de composant. En réalité, une retouche peut nécessiter un ordre distinct, des rebuts ou d’autres mouvements.'],
+    recap:'Un contrôle qualité enregistre une preuve. L’échec bloque le lot dans ce flux pédagogique ; la correction suivie d’une réussite permet sa libération sans doubler la consommation de matières.',
+    vocabulary:[vocab('Point de contrôle qualité (PCQ)','Condition configurée qui déclenche une inspection.'),vocab('Contrôle Réussite / Échec','Enregistrement du respect d’une condition qualité.'),vocab('Retouche','Correction d’un produit non conforme avant son acceptation.'),vocab('Blocage qualité','Empêchement de libérer un lot non accepté.')],
+  },
+  'maintenance-recovery':{
+    module:'Maintenance / Production',title:'15 · Rétablir un poste de travail arrêté',
+    businessContext:'Les composants de trois bureaux sont déjà réservés. Le poste d’assemblage présente une panne avant le début de la première opération. La production est bloquée jusqu’à la clôture d’une demande de maintenance corrective par un technicien.',
+    ticket:'Créez une demande corrective pour le poste défaillant. Passez au technicien, démarrez la réparation et enregistrez sa fin. Retournez en production, terminez le lot de trois bureaux et enregistrez le stock fini. Ne réservez ni ne consommez deux fois les composants.',
+    objective:'Relier une intervention corrective à la disponibilité d’une opération de production en conservant la réservation existante.',
+    criteria:{
+      'maintenance-done':'Demande de maintenance corrective clôturée','maintenance-ready':'Poste de travail à nouveau opérationnel',
+      'mrp-order-done':'Ordre de fabrication terminé','stock-panel-use':'6 panneaux consommés','stock-hardware-use':'12 unités de quincaillerie consommées',
+      'stock-panels':'2 panneaux en stock physique','stock-hardware':'4 unités de quincaillerie en stock physique',
+      'stock-panels-reserved':'Aucun panneau réservé restant','stock-hardware-reserved':'Aucune réservation de quincaillerie restante','stock-finished':'3 bureaux finis entrés en stock',
+    },
+    steps:[
+      'Consultez l’ordre de fabrication : les matières sont réservées mais le poste de travail est en panne.',
+      'Ouvrez Maintenance → Demandes de maintenance et sélectionnez Nouvelle demande pour une maintenance corrective.',
+      'Passez au rôle Technicien de maintenance ; cliquez sur Démarrer la maintenance puis Marquer réparé.',
+      'Reprenez le rôle Opérateur de production ; démarrez et terminez l’ordre de travail, puis sélectionnez Produire dans l’ordre de fabrication.',
+    ],
+    hints:[
+      'La maintenance corrective traite une panne existante ; la maintenance préventive prévoit une intervention avant la panne.',
+      'Conservez le même ordre de fabrication et sa réservation. Une réparation lève le blocage sans créer un nouveau lot.',
+      'Le technicien répare le poste, pas les bureaux finis. Reprenez le rôle de production pour clôturer l’ordre.',
+    ],
+    solution:[
+      'En tant qu’opérateur de production, créez une demande corrective pour le poste Assemblage défaillant dans Demandes de maintenance.',
+      'En tant que technicien de maintenance, démarrez la maintenance et enregistrez la réparation ; vérifiez la disponibilité du poste.',
+      'Reprenez le rôle de production, démarrez puis terminez le même ordre de travail et produisez. Les matières réservées sont consommées une seule fois, trois bureaux entrent en stock fini.',
+    ],
+    assumptions:[...productionAssumptions,'La mission modélise une panne bloquante et une seule demande corrective. L’opération est bloquée jusqu’à la réparation ; dans Odoo, le blocage dépend de la configuration et de la planification du poste. Stocks de maintenance, coûts et durée de réparation sont exclus.'],
+    recap:'La maintenance corrective rétablit un poste indisponible. Lever le blocage permet de reprendre l’ordre déjà alimenté ; la réparation ne génère ni ne consomme de composants à elle seule.',
+    vocabulary:[vocab('Poste de travail','Ressource sur laquelle une opération est planifiée et exécutée.'),vocab('Maintenance corrective','Réparation après constat d’un problème.'),vocab('Maintenance préventive','Intervention planifiée visant à éviter les pannes.'),vocab('Disponibilité des équipements','Capacité du poste à exécuter la production.')],
+  },
+  'production-capstone':{
+    module:'Production intégrée / MRP',title:'16 · Évaluation : production, qualité et maintenance',
+    businessContext:'Atlas Seating doit fabriquer en urgence quatre bureaux Office Desk. Douze panneaux et vingt unités de quincaillerie sont disponibles. Le poste d’assemblage est en panne et le premier contrôle après assemblage révélera une fixation desserrée.',
+    ticket:'Fabriquez exactement 4 bureaux Office Desk avec la nomenclature standard (2 panneaux et 4 unités de quincaillerie par bureau). Résolvez la panne par maintenance corrective, enregistrez le défaut, réalisez la retouche et réussissez le nouveau contrôle avant de libérer le lot. Laissez 4 panneaux et 4 unités de quincaillerie en stock, aucune réservation et exactement 4 bureaux finis.',
+    objective:'Combiner de façon autonome planification des matières, magasinage, maintenance, fabrication et qualité dans un résultat de production traçable.',
+    criteria:{
+      'mrp-bom-panels':'Nomenclature standard : 2 panneaux par bureau','mrp-bom-hardware':'Nomenclature standard : 4 unités de quincaillerie par bureau',
+      'mrp-quantity':'Demande de fabrication : exactement 4 bureaux','maintenance-done':'Demande corrective clôturée',
+      'maintenance-ready':'Poste d’assemblage opérationnel','quality-failure':'Non-conformité initiale enregistrée','quality-rework':'Une retouche corrective effectuée',
+      'quality-pass':'Nouveau contrôle du lot réussi','mrp-order-done':'Ordre terminé après les contrôles maintenance et qualité',
+      'stock-panel-use':'8 panneaux consommés','stock-hardware-use':'16 unités de quincaillerie consommées','stock-panels':'4 panneaux en stock physique',
+      'stock-hardware':'4 unités de quincaillerie en stock physique','stock-panels-reserved':'Aucun panneau réservé restant',
+      'stock-hardware-reserved':'Aucune réservation de quincaillerie restante','stock-finished':'Exactement 4 bureaux libérés en stock',
+    },
+    steps:[
+      'Définissez la nomenclature standard, confirmez l’ordre de quatre unités et réservez ses composants.',
+      'Levez la panne du poste via une demande corrective avant d’entamer la production.',
+      'Exécutez l’assemblage, enregistrez l’échec du contrôle, corrigez le défaut et réussissez le nouveau contrôle.',
+      'Libérez le lot et vérifiez les soldes des stocks de matières et produits finis.',
+    ],
+    hints:[
+      'Calculez le besoin exact avant réservation : 4 × 2 panneaux et 4 × 4 unités de quincaillerie.',
+      'La disponibilité de l’équipement bloque la production ; choisissez les bons rôles pour demander puis réaliser la maintenance.',
+      'Une fixation desserrée impose un échec au contrôle initial. Retouchez puis réussissez le nouveau contrôle avant libération.',
+      'Les soldes de composants traduisent la consommation physique et non la réservation préalable. Contrôlez stocks de matières et bureaux finis.',
+    ],
+    solution:[
+      'En tant qu’opérateur, enregistrez la recette, fixez la quantité à 4 et confirmez. En tant que magasinier, réservez 8 panneaux et 16 unités de quincaillerie.',
+      'Comme opérateur, créez la demande corrective. Le technicien démarre puis termine la maintenance pour rétablir le poste.',
+      'Comme opérateur, démarrez et terminez l’assemblage ; les 8 panneaux et 16 unités de quincaillerie sont consommés, le lot reste bloqué.',
+      'Comme contrôleur qualité, enregistrez Échec. L’opérateur effectue Retoucher ; le contrôleur enregistre Réussite. L’opérateur produit enfin les quatre bureaux.',
+      'Vérifiez les stocks : 4 panneaux, 4 unités de quincaillerie, aucune réservation, 4 bureaux finis, poste réparé et nouveau contrôle réussi.',
+    ],
+    assumptions:[...productionAssumptions,'Le cas final combine un contrôle qualité obligatoire et une maintenance corrective bloquante configurés pour cette simulation. Sont exclus : réapprovisionnement automatique, routes à étapes multiples, coûts, sorties de rebut et mouvements distincts de retouche. L’évaluation commande-encaissement reste indépendante.'],
+    recap:'L’ordre de fabrication relie disponibilité des composants, disponibilité de la machine, transformation physique et libération qualité. Un stock fini équilibré est indispensable mais ne suffit pas : les preuves de maintenance et de contrôle doivent aussi être correctes.',
+    vocabulary:[vocab('Planification des besoins en composants (MRP)','Préparation des quantités de composants nécessaires à la fabrication.'),vocab('Solde de stock','Stock initial moins composants consommés, plus éventuels produits finis enregistrés.'),vocab('Production traçable','Fabrication reliée aux décisions opérationnelles et de qualité requises.'),vocab('Contrôle de libération','Vérification configurée à satisfaire avant l’entrée des produits acceptés en stock.')],
+  },
 }
 
 const frenchLessons: Lesson[] = lessons.map(lesson => {
@@ -244,7 +390,7 @@ export function localizedLessons(language: Language): Lesson[] {
 export function localizedTracks(language: Language): Track[] {
   if (language !== 'fr') return tracks
   const descriptions: Record<Track['id'], Pick<Track,'description'|'productVersion'>> = {
-    odoo:{ description:'Douze missions interactives dans sept modules inspirés d’Odoo : CRM, Ventes, Achats, Inventaire, Comptabilité, Contacts et Projet, ainsi qu’une évaluation ERP complète.', productVersion:'20.0 · simulation pédagogique' },
+    odoo:{ description:'Seize missions interactives dans dix modules inspirés d’Odoo, dont Production, Qualité et Maintenance. Pratiquez deux évaluations distinctes : commande-encaissement et production.', productVersion:'20.0 · simulation pédagogique' },
     sap:{ description:'Parcours prévu : commande à encaissement, données clients et articles, exécution et facturation. Aucune instance SAP ni exercice exécutable pour le moment.', productVersion:'Version et mode de déploiement à préciser après validation' },
     salesforce:{ description:'Parcours prévu : pistes, comptes, contacts et opportunités. Le pipeline CRM ne couvre pas les stocks ni la comptabilité d’un ERP.', productVersion:'Version à préciser après validation' },
   }

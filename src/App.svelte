@@ -32,7 +32,7 @@
     document.documentElement.dataset.theme=theme
     try{localStorage.setItem('erp-lab-preferences-v1',JSON.stringify({language,theme}))}catch{}
   })
-  const roleName=(role:Role)=>({salesperson:tr('Salesperson','Commercial'),manager:tr('Sales manager','Responsable des ventes'),buyer:tr('Buyer','Acheteur'),warehouse:tr('Warehouse operator','Magasinier'),accountant:tr('Accountant','Comptable'),'project-manager':tr('Project manager','Chef de projet')})[role]
+  const roleName=(role:Role)=>({salesperson:tr('Salesperson','Commercial'),manager:tr('Sales manager','Responsable des ventes'),buyer:tr('Buyer','Acheteur'),warehouse:tr('Warehouse operator','Magasinier'),accountant:tr('Accountant','Comptable'),'project-manager':tr('Project manager','Chef de projet'),manufacturer:tr('Manufacturer','Opérateur de production'),'quality-inspector':tr('Quality inspector','Contrôleur qualité'),'maintenance-technician':tr('Maintenance technician','Technicien de maintenance')})[role]
   const modeName=(m:Mode)=>({guided:tr('Guided practice','Pratique guidée'),challenge:tr('Independent challenge','Défi autonome'),technical:tr('Technical lab','Atelier technique')})[m]
   const levelName=(level:Lesson['level'])=>level==='Beginner'?tr('Beginner','Débutant'):tr('Intermediate','Intermédiaire')
   // The module hierarchy follows the course ordering, not the menu tree of the ERP.
@@ -45,7 +45,10 @@
     {id:'accounting',title:'Accounting',icon:'wallet',description:'Invoice delivered goods and record customer payments.'},
     {id:'contacts',title:'Contacts',icon:'user',description:'Maintain company records and their related people.'},
     {id:'project',title:'Project',icon:'layers',description:'Assign tasks, link dependencies and follow a project board.'},
-    {id:'capstone',title:'Integrated assessment',icon:'layers',description:'Apply the modules together, ending with one complete ERP case without a prescribed click path.'},
+    {id:'manufacturing',title:'Manufacturing',icon:'box',description:'Plan components, reserve inputs and manufacture finished stock.'},
+    {id:'quality',title:'Quality',icon:'check',description:'Record inspection results, correct defects and release compliant batches.'},
+    {id:'maintenance',title:'Maintenance',icon:'reset',description:'Track a corrective request and restore a blocked work center.'},
+    {id:'capstone',title:'Integrated assessment',icon:'layers',description:'Apply the modules together in independent order-to-cash and production assessments.'},
   ] as const
   type SectionId = typeof sectionDefinitions[number]['id']
   const frenchSections:Record<SectionId,{title:string,description:string}>={
@@ -56,7 +59,10 @@
     accounting:{title:'Comptabilité',description:'Facturer les livraisons et enregistrer les paiements clients.'},
     contacts:{title:'Contacts',description:'Tenir à jour les fiches société et les personnes associées.'},
     project:{title:'Projet',description:'Assigner des tâches, relier les dépendances et suivre le tableau du projet.'},
-    capstone:{title:'Évaluation intégrée',description:'Relier les modules dans un cas ERP complet sans parcours imposé.'}
+    manufacturing:{title:'Production',description:'Planifier les composants, réserver les matières et fabriquer des produits finis.'},
+    quality:{title:'Qualité',description:'Enregistrer les contrôles, corriger les défauts et libérer les lots conformes.'},
+    maintenance:{title:'Maintenance',description:'Suivre une demande corrective et rétablir un poste de travail bloqué.'},
+    capstone:{title:'Évaluation intégrée',description:'Relier les modules dans deux évaluations autonomes : commande-encaissement et production.'}
   }
   let moduleSections=$derived(sectionDefinitions.map(section=>language==='fr'?{...section,...frenchSections[section.id]}:section))
   function sectionOf(l:Lesson):SectionId {
@@ -68,7 +74,7 @@
     return 'capstone'
   }
   const moduleOf = (l:Lesson) => moduleSections.find(group=>group.id===sectionOf(l))
-  const isFinalAssessment = (l:Lesson) => l.id==='full-erp-capstone'
+  const isFinalAssessment = (l:Lesson) => l.id==='full-erp-capstone'||l.id==='production-capstone'
   const defaultMode = (l:Lesson):Mode => isFinalAssessment(l)?'challenge':'guided'
   const modeChoices = (l:Lesson):{id:Mode,name:string}[] => [
     ...(!isFinalAssessment(l)?[{id:'guided' as const,name:modeName('guided')}]:[]),
@@ -118,6 +124,10 @@
   let passed = $derived(checks.filter(c=>c.passed).length)
   function capstoneSection(check:CheckResult):SectionId {
     const id=check.id
+    if(id.startsWith('mrp-'))return 'manufacturing'
+    if(id.startsWith('quality-'))return 'quality'
+    if(id.startsWith('maintenance-'))return 'maintenance'
+    if(id.startsWith('stock-'))return 'inventory'
     if(id==='customer'||id.startsWith('crm-'))return 'crm'
     if(id.startsWith('sales-')||id==='manager-review')return 'sales'
     if(id.startsWith('purchase-'))return 'purchase'
@@ -146,6 +156,10 @@
   function displayCriterionValue(value:string,field?:keyof BusinessState){
     if(language==='en')return value
     const statuses:Record<string,string>={draft:'brouillon',sent:'envoyé',approval:'en attente d’approbation',approved:'approuvé',confirmed:'confirmé',none:'aucune',posted:'comptabilisé',paid:'payé',new:'nouvelle',qualified:'qualifiée',won:'gagnée',contact:'contact',invoice:'facturation',delivery:'livraison',todo:'à faire',inProgress:'en cours',review:'révision',notCreated:'non créée',waiting:'en attente',done:'terminé'}
+    if(field==='mrpOrderStatus')return ({draft:'brouillon',confirmed:'confirmé',reserved:'réservé',inProgress:'en cours',produced:'fabriqué',done:'terminé'} as Record<string,string>)[value]??value
+    if(field==='mrpQualityStatus')return ({notRequired:'non requis',pending:'en attente',failed:'échoué',passed:'réussi'} as Record<string,string>)[value]??value
+    if(field==='mrpEquipmentStatus')return ({ready:'opérationnel',fault:'en panne',underMaintenance:'en maintenance'} as Record<string,string>)[value]??value
+    if(field==='mrpMaintenanceStatus')return ({none:'aucune',requested:'demandée',inProgress:'en cours',done:'terminée'} as Record<string,string>)[value]??value
     if(field==='quoteStatus'||field==='purchaseStatus'||field==='invoiceStatus'||field==='crmStage'||field==='contactKind'||field==='projectTaskStage'||field==='projectTaskStatus')return statuses[value]??value
     if(field==='crmQuotationCreated'||field==='contactSaved'||field==='surveyDone'||field==='taskBlockedBySurvey')return value==='true'?'oui':value==='false'?'non':value
     return value
@@ -235,7 +249,7 @@
   function run(action:Action){
     if(!record||!business||!lesson)return false
     const result=dispatch($state.snapshot(business) as BusinessState,action,lesson)
-    feedback={ok:result.ok,message:result.message,section:action.type==='role'?'role':['qualifyOpportunity','createQuotationFromOpportunity','markOpportunityWon'].includes(action.type)?'crm':['editPurchase','sendRfq','confirmPurchase'].includes(action.type)?'purchase':['reserveStock','deliverStock','replenish'].includes(action.type)?'inventory':['createInvoice','postInvoice','registerPayment'].includes(action.type)?'finance':'quote'}
+    feedback={ok:result.ok,message:result.message,section:action.type==='role'?'role':action.type.startsWith('mrp')?(['mrpRecordQuality','mrpRework'].includes(action.type)?'quality':['mrpRequestMaintenance','mrpStartMaintenance','mrpCompleteMaintenance'].includes(action.type)?'maintenance':'manufacturing'):['qualifyOpportunity','createQuotationFromOpportunity','markOpportunityWon'].includes(action.type)?'crm':['editPurchase','sendRfq','confirmPurchase'].includes(action.type)?'purchase':['reserveStock','deliverStock','replenish'].includes(action.type)?'inventory':['createInvoice','postInvoice','registerPayment'].includes(action.type)?'finance':'quote'}
     if(result.ok){
       const stillComplete=record.completed&&evaluate(result.state,lesson.criteria).every(c=>c.passed)
       upsert({...$state.snapshot(record),state:result.state,completed:stillComplete,updatedAt:Date.now()})
