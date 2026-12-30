@@ -51,7 +51,9 @@
     {key:'Hardware',name:tr('Hardware kit','Kit de quincaillerie'),per:business.mrpBomHardware??0,stock:business.mrpHardwareStock??0,reserved:business.mrpHardwareReserved??0,consumed:business.mrpHardwareConsumed??0}
   ])
   let finished=$derived(business.mrpFinishedStock??0)
-  let componentsReady=$derived(bomSaved&&materials.every(material=>material.stock>=orderQuantity*material.per||material.consumed>=orderQuantity*material.per))
+  let componentsReady=$derived(bomSaved&&materials.every(material=>material.stock>=orderQuantity*material.per))
+  let componentLabel=$derived(!bomSaved?tr('BoM missing','Nomenclature manquante'):orderStatus==='produced'||orderStatus==='done'?tr('Consumed','Consommés'):orderStatus==='reserved'||orderStatus==='inProgress'?tr('Reserved','Réservés'):componentsReady?tr('Available','Disponibles'):tr('Not available','Indisponibles'))
+  let componentOk=$derived(bomSaved&&(['reserved','inProgress','produced','done'].includes(orderStatus)||componentsReady))
   let opStatus=$derived(['produced','done'].includes(orderStatus)?'done':orderStatus==='inProgress'?'inProgress':orderStatus==='reserved'?'ready':'pending')
   let stageItems=$derived([{key:'draft',label:status('draft')},{key:'confirmed',label:status('confirmed')},{key:'reserved',label:tr('Reserved','Réservé')},{key:'inProgress',label:tr('In progress','En cours')},{key:'produced',label:status('produced')},{key:'done',label:status('done')}])
   const matches=(...values:string[])=>values.some(value=>value.toLowerCase().includes(filter.trim().toLowerCase()))
@@ -138,7 +140,7 @@
 {#if view==='orders'}
   <div class="erp-control erp-list-control"><h2>{tr('Manufacturing Orders','Ordres de fabrication')}</h2>{@render search(tr('Search manufacturing orders','Rechercher des ordres de fabrication'))}<span class="erp-list-tail">{matches(moNumber,product,status(orderStatus))?'1 / 1':'0 / 0'}</span></div>
   <div class="erp-table-wrap"><table class="erp-list-table"><thead><tr><th scope="col">{tr('Reference','Référence')}</th><th scope="col">{tr('Product','Produit')}</th><th scope="col" class="numeric">{tr('Quantity','Quantité')}</th><th scope="col">{tr('Component status','Disponibilité des composants')}</th><th scope="col">{tr('Status','Statut')}</th></tr></thead><tbody>
-    {#if matches(moNumber,product,status(orderStatus))}<tr><td><button class="erp-record-link" onclick={()=>go('order')} data-testid="record-mrp-order">{moNumber}</button></td><td>{product}</td><td class="numeric">{orderQuantity}</td><td><span class={['odoo-badge',!bomSaved?'warn':componentsReady?'ok':'warn']}>{!bomSaved?tr('BoM missing','Nomenclature manquante'):componentsReady?tr('Available','Disponibles'):tr('Not available','Indisponibles')}</span></td><td><span class={badge(orderStatus)}>{status(orderStatus)}</span></td></tr>{:else}{@render empty(5)}{/if}
+    {#if matches(moNumber,product,status(orderStatus))}<tr><td><button class="erp-record-link" onclick={()=>go('order')} data-testid="record-mrp-order">{moNumber}</button></td><td>{product}</td><td class="numeric">{orderQuantity}</td><td><span class={['odoo-badge',componentOk?'ok':'warn']}>{componentLabel}</span></td><td><span class={badge(orderStatus)}>{status(orderStatus)}</span></td></tr>{:else}{@render empty(5)}{/if}
   </tbody></table></div>
 {:else if view==='order'}
   {@render crumb(tr('Manufacturing Orders','Ordres de fabrication'),moNumber,'orders')}
