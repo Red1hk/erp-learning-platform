@@ -69,6 +69,10 @@
   let resultById=$derived(Object.fromEntries(testResults.map(item=>[item.id,item])))
   let countPassed=$derived(testResults.filter(item=>item.passed).length)
   let verifiedCount=$derived(verifiedIds.length)
+  let originalCase=$derived(ticket?.cases.find(item=>item.id===ticket?.reproduceCaseId))
+  let originalVerified=$derived(!!originalCase&&verifiedIds.includes(originalCase.id))
+  let oppositeVerified=$derived(!!originalCase&&!!ticket?.cases.some(item=>item.expected!==originalCase?.expected&&verifiedIds.includes(item.id)))
+  let requiredVerifiedCount=$derived(Number(originalVerified)+Number(oppositeVerified))
   let hasPassedTests=$derived(Boolean(ticket && testedSource===code && testReport && allCodingTestsPassed(ticket,testReport)))
   let isDeployed=$derived(deployedSource!==null && deployedSource===code && hasPassedTests)
   let stageIndex=$derived(stage==='complete'?steps.length:Math.max(0,steps.findIndex(item=>item.id===stage)))
@@ -388,7 +392,7 @@
         </section>
       </div>
       {#if isDeployed}
-        <section class="coding-verification"><div><h3>{t('Verify the deployed rule on practice scenarios','Vérifier la règle déployée sur les scénarios')}</h3><p>{t('Return to the original case and test an opposite outcome. Choose each case in the record and use the business action.','Revenez au cas initial et testez un résultat opposé. Choisissez le cas dans le document et exécutez l’action métier.')}</p></div><div class="coding-verified-count"><strong>{verifiedCount}/{ticket.cases.length}</strong><small>{t('cases verified','cas vérifiés')}</small></div></section>
+        <section class="coding-verification"><div><h3>{t('Verify the deployed rule on practice scenarios','Vérifier la règle déployée sur les scénarios')}</h3><p>{t('Choose each case in the ERP record, then run its business action.','Choisissez chaque cas dans le document ERP, puis exécutez son action métier.')}</p><ul class="coding-verification-checks"><li class={{verified:originalVerified}}><Icon name={originalVerified?'check':'clock'} size={15}/>{t('Original case','Cas initial')}</li><li class={{verified:oppositeVerified}}><Icon name={oppositeVerified?'check':'clock'} size={15}/>{t('One opposite outcome','Un résultat opposé')}</li></ul></div><div class="coding-verified-count"><strong>{requiredVerifiedCount}/2</strong><small>{t('required retests','revérifications requises')}</small><small>{verifiedCount}/{ticket.cases.length} {t('total cases','cas au total')}</small></div></section>
       {/if}
       {#if stage==='complete'}
         <section data-testid="coding-complete" class="coding-completion" role="status"><div class="coding-completion-icon"><Icon name="check" size={24}/></div><div><h2>{t('Coding ticket complete!','Ticket de développement terminé !')}</h2><p>{durable?t('Your verified completion has been saved in this browser. Functional progress is unchanged.','Votre réussite vérifiée est enregistrée dans ce navigateur. La progression fonctionnelle reste inchangée.'):t('Your result is verified, but browser storage is unavailable.','Votre résultat est vérifié, mais le stockage du navigateur est indisponible.')}</p></div><button class="coding-primary" type="button" onclick={onBack}>{t('Back to coding course','Retour au parcours de développement')} <Icon name="arrow" size={17}/></button></section>
