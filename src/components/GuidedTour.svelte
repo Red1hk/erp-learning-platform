@@ -176,6 +176,19 @@
     void showStep();
   }
 
+  function trapTab(event: KeyboardEvent) {
+    if (event.key !== 'Tab') return;
+    const buttons = Array.from(dialog.querySelectorAll<HTMLButtonElement>('button:not(:disabled)'))
+      .filter(button => button.getClientRects().length > 0);
+    if (!buttons.length) return;
+    const current = buttons.findIndex(button => button === document.activeElement);
+    const next = event.shiftKey
+      ? (current <= 0 ? buttons.length - 1 : current - 1)
+      : (current + 1) % buttons.length;
+    event.preventDefault();
+    buttons[next].focus({ preventScroll: true });
+  }
+
   function cancel(event: Event) {
     event.preventDefault();
     close('skip');
@@ -223,7 +236,7 @@
 </script>
 
 <dialog bind:this={dialog} data-testid="guided-tour" aria-labelledby="tour-heading" aria-describedby="tour-description"
-  aria-modal="true" data-theme={theme} oncancel={cancel}>
+  aria-modal="true" data-theme={theme} oncancel={cancel} onkeydown={trapTab}>
   {#if active && step}
     {#if highlight}
       <div class="spotlight" data-testid="tour-highlight" aria-hidden="true"
@@ -266,6 +279,7 @@
 <style>
   dialog {
     --tour-cyan: #67e8f9;
+    --tour-message: #cffafe;
     --tour-ink: #111827;
     --tour-text: #f1f5f9;
     position: fixed; inset: 0; width: 100vw; height: 100dvh;
@@ -296,12 +310,12 @@
     background: var(--tour-cyan); color: #111827;
     padding: 9px 14px; font-size: .75rem; font-weight: 700;
   }
-  .tour-copy { padding: 15px 16px 10px; }
-  .tour-copy h2 { margin: 0 0 7px; color: #fff; font-size: 1rem; font-weight: 700; line-height: 1.35; }
+  .tour-copy { padding: 15px 16px 14px; color: #111827; background: var(--tour-message); }
+  .tour-copy h2 { margin: 0 0 7px; color: #111827; font-size: 1rem; font-weight: 700; line-height: 1.35; }
   .tour-copy h2:focus { outline: none; }
-  .tour-copy p { margin: 0; color: #e2e8f0; font-size: .875rem; line-height: 1.5; }
-  .tour-copy p.tour-note { margin-top: 8px; font-size: .75rem; color: #a5f3fc; }
-  .tour-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; padding: 5px 12px 12px; }
+  .tour-copy p { margin: 0; color: #164e63; font-size: .875rem; line-height: 1.5; }
+  .tour-copy p.tour-note { margin-top: 8px; font-size: .75rem; color: #155e75; }
+  .tour-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; padding: 10px 12px 10px; }
   .tour-navigation { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-left: auto; }
   button {
     border: 1px solid transparent; font: inherit; font-size: .75rem; font-weight: 700;
