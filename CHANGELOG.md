@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.9.1 — Clearer functional course navigation
+
+- Separate large module headings from indented mission rows. Each module can expand or collapse independently; start with CRM expanded for a compact overview.
+- Add expand/collapse all, visible progress counts and automatic expansion of filtered results. Preserve lesson IDs, version paths and grading.
+- Update bilingual guide and contextual onboarding; verify keyboard, French dark mode and mobile layout.
+
 ## 0.9.0 — Odoo version-aware curriculum
 
 - Add persistent Odoo 17/18/19/20 selection across Functional and Coding, keeping the home design unchanged.

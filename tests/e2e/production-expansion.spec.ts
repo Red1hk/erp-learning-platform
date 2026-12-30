@@ -1,3 +1,4 @@
+import { revealMission } from './curriculum-helpers'
 import { expect, test, type Page } from '@playwright/test'
 import { mkdir, readFile } from 'node:fs/promises'
 import { join } from 'node:path'
@@ -107,7 +108,7 @@ async function manufacture(page:Page,quantity:number){
 }
 
 test('Manufacturing: validates recipe, rejects insufficient or unauthorized reservation, consumes components once and posts exactly three finished desks',async ({page})=>{
-  await page.getByTestId('module-section-manufacturing').getByTestId('lesson-mrp-manufacture').click()
+  await (await revealMission(page,'mrp-manufacture')).click()
   await order(page)
   await guardedAction(page,'mrpConfirmOrder',/bill of materials|BoM/i)
   await expect(state(page,'mrpOrderStatus')).toContainText(/draft/i)
@@ -146,7 +147,7 @@ test('Manufacturing: validates recipe, rejects insufficient or unauthorized rese
 })
 
 test('Quality: a defective batch cannot pass or post finished goods until failed inspection, rework and a successful recheck',async ({page})=>{
-  await page.getByTestId('module-section-quality').getByTestId('lesson-quality-rework').click()
+  await (await revealMission(page,'quality-rework')).click()
   await quality(page)
   await guardedAction(page,'mrpRecordQuality-pass',/loose fitting|fail/i)
   await expect(state(page,'mrpQualityStatus')).toContainText(/pending|to do|to check/i)
@@ -167,7 +168,7 @@ test('Quality: a defective batch cannot pass or post finished goods until failed
 })
 
 test('Maintenance: a faulty work center blocks work, corrective repair has distinct request/repair/completion states, then production resumes',async ({page})=>{
-  await page.getByTestId('module-section-maintenance').getByTestId('lesson-maintenance-recovery').click()
+  await (await revealMission(page,'maintenance-recovery')).click()
   await work(page)
   await guardedAction(page,'mrpStartWork',/unavailable|maintenance/i)
   await expect(state(page,'mrpEquipmentStatus')).toContainText(/fault|out of service/i)
@@ -188,7 +189,7 @@ test('Maintenance: a faulty work center blocks work, corrective repair has disti
 })
 
 test('Integrated production: independent challenge uses shared MRP, Quality, Maintenance and Inventory state, persists outcomes, and exports actual inventory after reload',async ({page})=>{
-  await page.getByTestId('module-section-capstone').getByTestId('lesson-production-capstone').click()
+  await (await revealMission(page,'production-capstone')).click()
   await expect(page.getByTestId('guided-steps')).not.toBeVisible()
   await manufacture(page,4)
   await checkStock(page,{mrpPanelsStock:12,mrpHardwareStock:20,mrpPanelsReserved:8,mrpHardwareReserved:16,mrpPanelsConsumed:0,mrpHardwareConsumed:0,mrpFinishedStock:0})

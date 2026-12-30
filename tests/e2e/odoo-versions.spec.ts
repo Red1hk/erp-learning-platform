@@ -1,3 +1,4 @@
+import { revealMission } from './curriculum-helpers'
 import { test, expect, type Page } from '@playwright/test'
 import { versionExercises } from '../../src/content/version-technical'
 import { mkdir } from 'node:fs/promises'
@@ -36,14 +37,14 @@ test('version preference follows functional and coding paths; all common mission
     await choose(page,version)
     expect(await page.locator('.open-mission').evaluateAll(items=>items.map(x=>x.getAttribute('data-testid')))).toEqual(ids)
   }
-  await page.getByTestId('lesson-quotation').click()
+  await (await revealMission(page,'quotation')).click()
   await page.getByTestId('record-quotation').click()
   await page.getByTestId('field-quantity').fill('25')
   await page.getByTestId('action-editQuote').click()
   await expect(page.getByTestId('progress-save-status')).toHaveAttribute('data-saving','false')
   await page.getByTestId('nav-odoo-catalog').click()
   await choose(page,'19')
-  await page.getByTestId('lesson-quotation').click()
+  await (await revealMission(page,'quotation')).click()
   await page.getByTestId('record-quotation').click()
   await expect(page.getByTestId('field-quantity')).toHaveValue('25')
   await page.getByTestId('nav-odoo-catalog').click()
@@ -167,7 +168,7 @@ test('French dark mobile version selector, labs and guide fit the viewport',asyn
 test('the same reservation record uses the documented version label without changing grading or losing inventory',async({page})=>{
   await page.goto('./#/catalog')
   await choose(page,'17')
-  await page.getByTestId('lesson-reservation').click()
+  await (await revealMission(page,'reservation')).click()
   await page.getByTestId('record-quotation').click()
   await page.getByTestId('action-confirmQuote').click()
   await page.getByTestId('role-select').selectOption('warehouse')
@@ -182,7 +183,7 @@ test('the same reservation record uses the documented version label without chan
   await expect(page.getByTestId('progress-save-status')).toHaveAttribute('data-saving','false')
   await page.getByTestId('nav-odoo-catalog').click()
   await choose(page,'20')
-  await page.getByTestId('lesson-reservation').click()
+  await (await revealMission(page,'reservation')).click()
   await page.getByTestId('nav-apps').click()
   await page.getByTestId('app-inventory').click()
   await page.getByTestId('menu-operations').click()

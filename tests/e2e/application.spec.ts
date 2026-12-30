@@ -1,3 +1,4 @@
+import { revealMission } from './curriculum-helpers'
 import { expect, test, type Page } from '@playwright/test';
 import { mkdir, readFile } from 'node:fs/promises';
 import { join } from 'node:path';
@@ -46,7 +47,7 @@ test.afterEach(async ({page})=>{
 });
 
 async function openLesson(page:Page,id:string){
-  await page.getByTestId('lesson-'+id).click();
+  await (await revealMission(page,id)).click();
   await expect(page.getByRole('heading',{name:lesson(id).title,exact:true})).toBeVisible();
 }
 type ErpApp = 'crm'|'sales'|'purchase'|'inventory'|'accounting';
@@ -205,7 +206,7 @@ async function navigateCatalog(page:Page){
 
 test('catalog, simulation trust, keyboard and guided quotation outcome', async ({page})=>{
   // A user can discover and launch the first lesson without a mouse.
-  const first=page.getByTestId('lesson-quotation');
+  const first=await revealMission(page,'quotation');
   await expect(first).toBeVisible();
   const row=page.locator('article').filter({has:first});
   await expect(row.getByText(/Salesperson/i)).toBeVisible();
@@ -559,6 +560,7 @@ test('quotation edits require saving or explicit discard; cancel email leaves dr
 test('module sections organize the curriculum and a bold business request precedes numbered guidance',async ({page})=>{
   await page.setViewportSize({width:1440,height:1000});
   await capture(page,'module-catalog');
+  await page.getByTestId('expand-modules').click();
   const sections = ['crm','sales','purchase','inventory','accounting','contacts','project','manufacturing','quality','maintenance','capstone'];
   for(const section of sections){
     await expect(page.getByTestId('module-section-'+section)).toBeVisible();
@@ -1022,7 +1024,7 @@ test('French and dark preferences persist across reload and apply to the Odoo wo
   const en=lesson('quotation');
   expect(fr.title).not.toBe(en.title);
   expect(fr.ticket).not.toBe(en.ticket);
-  await page.getByTestId('lesson-quotation').click();
+  await (await revealMission(page,'quotation')).click();
   await expect(page.getByRole('heading',{name:fr.title,exact:true})).toBeVisible();
   await expect(page.getByTestId('mission-statement')).toContainText(fr.ticket);
   await expect(page.getByTestId('guided-steps').locator('li')).toHaveText(fr.steps!);
@@ -1217,7 +1219,7 @@ test('progress is a distinct portal destination and still exports functional bus
   await page.getByTestId('portal-nav-home').click();
   await expect(page.getByTestId('portal-home')).toBeVisible();
   await enterFunctional(page);
-  await expect(page.getByTestId('lesson-quotation')).toBeVisible();
+  await revealMission(page,'quotation');
   await openLesson(page,'quotation');
   await expect(page.getByText('Mission complete!',{exact:true})).toBeVisible();
 });
