@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.6.0 — Product-led practice
+
+- Refine Odoo platform and path cards with recognizable business records and module previews; keep the minimal welcome.
+- Improve contextual visual guidance and extend it for Contacts and Project.
+- Add real simulated workflows for the two new functional module rubriques, retaining the original curriculum and capstone.
+- Reframe the five coding workshops around Odoo-style record actions, a compact editing workspace and business outcomes before and after the learner patch.
+- Separate bounded local Python startup from the existing rule execution deadline; retain the restricted-language safety boundary.
+
+
 ## 0.5.0 — Student learning and coding paths
 
 - Research-led minimalist welcome, one Start learning CTA and visual cyan/ink annotated guide.

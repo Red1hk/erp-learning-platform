@@ -2,15 +2,15 @@
 
 An independent, no-account ERP learning simulator. Practice with a fictional furniture company: qualify an opportunity, prepare a quotation, review a discount exception, purchase missing stock, reserve and deliver goods, invoice and record payment.
 
-**Educational simulation, not Odoo, SAP or Salesforce software.** No affiliation, endorsement, real company data, or certification. All records are fictional. The current track targets selected Odoo 20.0 navigation, interface conventions, terminology and process concepts across five applications; simplified rules and documentation references are displayed in each mission. Salesforce is a CRM track. SAP and Salesforce orientations are on the roadmap after feedback on the full Odoo learning loop.
+**Educational simulation, not Odoo, SAP or Salesforce software.** No affiliation, endorsement, real company data, or certification. All records are fictional. The current track targets selected Odoo 20.0 navigation, interface conventions, terminology and process concepts across selected business applications; simplified rules and documentation references are displayed in each mission. Salesforce is a CRM track. SAP and Salesforce orientations are on the roadmap after feedback on the full Odoo learning loop.
 
-## Learning preview (0.5.0)
+## Learning preview (0.6.0)
 
 [Changelog](CHANGELOG.md) · [Architecture](docs/architecture.md) · [Acceptance checklist](docs/acceptance.md) · [Design research](docs/design-reference.md) · [Student UX research and vote](docs/student-ux-decision.md) · [Curriculum and sources](docs/CURRICULUM.md)
 
 ## Learning portal
 
-The minimal home has an editorial welcome carousel and three stacked Odoo/SAP/Salesforce cards with one Start learning action. The product simulator, progress desk and visual annotated guide have their own destinations. The Odoo course opens a Functional or Coding path. Odoo is the only executable track; SAP and Salesforce cards describe planned tracks, never pretend to be active simulators. English/French and light/dark preferences are local, independent of learning progress. The guide is maintained as a bilingual registry; each new learning feature should add or revise the relevant guide entry before release.
+The minimal home has an editorial welcome carousel and three stacked Odoo/SAP/Salesforce cards with one Start learning action. Odoo is illustrated through recognizable ERP controls rather than a generic workflow graphic. The product simulator, progress desk and visual annotated guide have their own destinations. The Odoo course opens a Functional or Coding path. Odoo is the only executable track; SAP and Salesforce cards describe planned tracks, never pretend to be active simulators. English/French and light/dark preferences are local, independent of learning progress. The guide is maintained as a bilingual registry; each new learning feature should add or revise the relevant guide entry before release.
 
 - `#/home` (or the bare URL): learning portal.
 - `#/odoo`: choose Functional or Coding.
@@ -23,11 +23,11 @@ The minimal home has an editorial welcome carousel and three stacked Odoo/SAP/Sa
 
 ## Practice inside the ERP
 
-Learning paths are organized by module: CRM, Sales, Purchase, Inventory and Accounting. Each guided mission begins with the business request and concise numbered steps; an independent assessment withholds the procedural steps. The reduced Odoo-style interface offers app switching, record lists, forms, operational status bars, related records and a collapsible coaching panel. The exercise only exposes relevant controls and fictional records. This is a documentation-guided approximation, not a bundled Odoo installation or a certification environment.
+Learning paths are organized by module: Contacts, CRM, Sales, Purchase, Inventory, Accounting and Project. Each guided mission begins with the business request and concise numbered steps; an independent assessment withholds the procedural steps. The reduced Odoo-style interface offers app switching, record lists, forms, operational status bars, related records and a collapsible coaching panel. The exercise only exposes relevant controls and fictional records. This is a documentation-guided approximation, not a bundled Odoo installation or a certification environment.
 
 ## Coding inside the training simulation
 
-Five independent development tickets cover Sales (discount policy), CRM (required fields), Purchase (minimum quantity), Inventory (low-stock indicator) and Accounting (overdue indicator). Reproduce the faulty behavior, reset the fixture, edit a bounded Python rule, pass the cases, deploy it **only** into the current training simulation, and retest the business action. Positive and negative retests distinguish real policy behavior from a rule that always returns a constant. The Sales coding ticket uses the guide's inclusive 20% threshold; the existing functional capstone remains its independent 10% approval scenario.
+Five independent development tickets cover Sales (discount policy), CRM (required fields), Purchase (minimum quantity), Inventory (low-stock indicator) and Accounting (overdue indicator). Reproduce the faulty behavior in a small Odoo-style record, reset the fixture, edit only the relevant bounded Python rule, pass the cases, deploy it **only** into the current training simulation, and retest the business action. The visible document, operational state and related-record count give the rule output a business context. Positive and negative retests distinguish real policy behavior from a rule that always returns a constant. The Sales coding ticket uses the guide's inclusive 20% threshold; the existing functional capstone remains its independent 10% approval scenario.
 
 Coding completion is stored independently from functional mission progress. The existing optional Python preview remains accessible via old mission links; the new Coding course is the main development path.
 
@@ -56,4 +56,4 @@ Progress lives in your browser, not on GitHub. Export a backup to move across de
 
 ## Scope gate
 
-The functional checkpoint is a complete five-module training path and an independent final assessment across the entire simulated opportunity-to-cash process, including procurement. Guided practice, an optional existing Python discount exercise, progressive hints, local progress and source disclosure remain available. A separate beginner Coding path uses restricted Python business-rule exercises with before/after records, test outputs and simulated deployment. It does not execute actual Odoo ORM code; real server setup is outside scope. Real vendor system verification, independent learner studies, additional platforms, organization administration and cross-device sync are not claimed by this release.
+The functional checkpoint includes the original five-module opportunity-to-cash course with procurement and the independent integrated assessment, plus standalone Contacts and Project practice. Guided practice, an optional existing Python discount exercise, progressive hints, local progress and source disclosure remain available. A separate beginner Coding path uses restricted Python business-rule exercises with before/after records, test outputs and simulated deployment. It does not execute actual Odoo ORM code; real server setup is outside scope. Real vendor system verification, independent learner studies, additional platforms, organization administration and cross-device sync are not claimed by this release.
