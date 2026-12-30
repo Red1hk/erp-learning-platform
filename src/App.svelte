@@ -32,7 +32,7 @@
     document.documentElement.dataset.theme=theme
     try{localStorage.setItem('erp-lab-preferences-v1',JSON.stringify({language,theme}))}catch{}
   })
-  const roleName=(role:Role)=>({salesperson:tr('Salesperson','Commercial'),manager:tr('Sales manager','Responsable des ventes'),buyer:tr('Buyer','Acheteur'),warehouse:tr('Warehouse operator','Magasinier'),accountant:tr('Accountant','Comptable')})[role]
+  const roleName=(role:Role)=>({salesperson:tr('Salesperson','Commercial'),manager:tr('Sales manager','Responsable des ventes'),buyer:tr('Buyer','Acheteur'),warehouse:tr('Warehouse operator','Magasinier'),accountant:tr('Accountant','Comptable'),'project-manager':tr('Project manager','Chef de projet')})[role]
   const modeName=(m:Mode)=>({guided:tr('Guided practice','Pratique guidée'),challenge:tr('Independent challenge','Défi autonome'),technical:tr('Technical lab','Atelier technique')})[m]
   const levelName=(level:Lesson['level'])=>level==='Beginner'?tr('Beginner','Débutant'):tr('Intermediate','Intermédiaire')
   // The module hierarchy follows the course ordering, not the menu tree of the ERP.
@@ -43,6 +43,8 @@
     {id:'purchase',title:'Purchase',icon:'file',description:'Request supplier prices and confirm a purchase order.'},
     {id:'inventory',title:'Inventory',icon:'box',description:'Reserve stock, validate deliveries and receive replenishment.'},
     {id:'accounting',title:'Accounting',icon:'wallet',description:'Invoice delivered goods and record customer payments.'},
+    {id:'contacts',title:'Contacts',icon:'user',description:'Maintain company records and their related people.'},
+    {id:'project',title:'Project',icon:'layers',description:'Assign tasks, link dependencies and follow a project board.'},
     {id:'capstone',title:'Integrated assessment',icon:'layers',description:'Apply the modules together, ending with one complete ERP case without a prescribed click path.'},
   ] as const
   type SectionId = typeof sectionDefinitions[number]['id']
@@ -52,6 +54,8 @@
     purchase:{title:'Achats',description:'Demander des prix fournisseurs et confirmer une commande.'},
     inventory:{title:'Inventaire',description:'Réserver, livrer et réceptionner les marchandises.'},
     accounting:{title:'Comptabilité',description:'Facturer les livraisons et enregistrer les paiements clients.'},
+    contacts:{title:'Contacts',description:'Tenir à jour les fiches société et les personnes associées.'},
+    project:{title:'Projet',description:'Assigner des tâches, relier les dépendances et suivre le tableau du projet.'},
     capstone:{title:'Évaluation intégrée',description:'Relier les modules dans un cas ERP complet sans parcours imposé.'}
   }
   let moduleSections=$derived(sectionDefinitions.map(section=>language==='fr'?{...section,...frenchSections[section.id]}:section))
@@ -124,7 +128,9 @@
   let capstoneGroups = $derived(moduleSections.map(section=>({...section,checks:checks.filter(check=>capstoneSection(check)===section.id)})).filter(section=>section.checks.length>0))
 
   let completeCount = $derived(lessons.filter(l=>isComplete(l)).length)
-  let nextLesson = $derived(lessons.find(l=>!isComplete(l)))
+  // Keep original published mission identifiers/numbers, but resume in the visible section order.
+  let courseOrder = $derived(moduleSections.flatMap(section=>lessons.filter(l=>sectionOf(l)===section.id)))
+  let nextLesson = $derived(courseOrder.find(l=>!isComplete(l)))
   let filtered = $derived(lessons.filter(l=>l.platform==='odoo' && (l.title+' '+l.module+' '+l.objective+' '+(moduleOf(l)?.title??'')).toLowerCase().includes(search.trim().toLowerCase())))
   let groups = $derived(moduleSections.map(section=>({...section,missions:lessons.filter(l=>sectionOf(l)===section.id),visible:filtered.filter(l=>sectionOf(l)===section.id)})))
   let latest=$derived([...progress.records].filter(r=>lessons.some(l=>l.id===r.lessonId&&l.revision===r.revision)).sort((a,b)=>b.updatedAt-a.updatedAt)[0])
@@ -139,9 +145,9 @@
   }
   function displayCriterionValue(value:string,field?:keyof BusinessState){
     if(language==='en')return value
-    const statuses:Record<string,string>={draft:'brouillon',sent:'envoyé',approval:'en attente d’approbation',approved:'approuvé',confirmed:'confirmé',none:'aucune',posted:'comptabilisé',paid:'payé',new:'nouvelle',qualified:'qualifiée',won:'gagnée'}
-    if(field==='quoteStatus'||field==='purchaseStatus'||field==='invoiceStatus'||field==='crmStage')return statuses[value]??value
-    if(field==='crmQuotationCreated')return value==='true'?'oui':value==='false'?'non':value
+    const statuses:Record<string,string>={draft:'brouillon',sent:'envoyé',approval:'en attente d’approbation',approved:'approuvé',confirmed:'confirmé',none:'aucune',posted:'comptabilisé',paid:'payé',new:'nouvelle',qualified:'qualifiée',won:'gagnée',contact:'contact',invoice:'facturation',delivery:'livraison',todo:'à faire',inProgress:'en cours',review:'révision',notCreated:'non créée',waiting:'en attente',done:'terminé'}
+    if(field==='quoteStatus'||field==='purchaseStatus'||field==='invoiceStatus'||field==='crmStage'||field==='contactKind'||field==='projectTaskStage'||field==='projectTaskStatus')return statuses[value]??value
+    if(field==='crmQuotationCreated'||field==='contactSaved'||field==='surveyDone'||field==='taskBlockedBySurvey')return value==='true'?'oui':value==='false'?'non':value
     return value
   }
   function checkDetails(check:CheckResult){
@@ -450,7 +456,7 @@
                       <div class="list-head"><span>{tr("MISSION","MISSION")}</span><span>{tr("EST. TIME","DURÉE")}</span><span>{tr("STATUS","STATUT")}</span><span></span></div>
                       {#each group.visible as l}
                         <article class={['mission-row',{'final-mission':isFinalAssessment(l)}]}>
-                          <div class="mission-name"><span class="mission-number">{String(lessons.indexOf(l)+1).padStart(2,'0')}</span><div><h3>{displayTitle(l)}</h3><p>{l.module} · {levelName(l.level)}</p><p class="mission-prereq">{roleName(l.role)} · {isFinalAssessment(l)?tr('After the previous '+l.prerequisites.length+' missions','Après les '+l.prerequisites.length+' missions précédentes'):l.prerequisites.length?tr('After ','Après ')+l.prerequisites.map(id=>{const prior=lessons.find(x=>x.id===id);return prior?displayTitle(prior):id}).join(', '):tr("No prerequisites","Aucun prérequis")}</p><p class="mission-verification"><Icon name="check" size={12}/>{verificationLabel(l)} · {l.productVersion}</p></div></div>
+                          <div class="mission-name"><span class="mission-number">{String(lessons.indexOf(l)+1).padStart(2,'0')}</span><div><h3>{displayTitle(l)}</h3><p>{l.module} · {levelName(l.level)}</p><p class="mission-prereq">{roleName(l.role)} · {isFinalAssessment(l)?tr('After the '+l.prerequisites.length+' core missions','Après les '+l.prerequisites.length+' missions principales'):l.prerequisites.length?tr('After ','Après ')+l.prerequisites.map(id=>{const prior=lessons.find(x=>x.id===id);return prior?displayTitle(prior):id}).join(', '):tr("No prerequisites","Aucun prérequis")}</p><p class="mission-verification"><Icon name="check" size={12}/>{verificationLabel(l)} · {l.productVersion}</p></div></div>
                           <span class="time"><Icon name="clock" size={14}/> {l.minutes} min</span>
                           <span class={['tag', {'success': isComplete(l), 'working': lessonState(l)===tr("In progress","En cours")}]}>{lessonState(l)}</span>
                           <button class="open-mission" data-testid={'lesson-'+l.id} aria-label={tr('Open mission: ','Ouvrir la mission : ')+l.title} onclick={()=>selectLesson(l.id)}>{isComplete(l)?tr("Review","Revoir"):isFinalAssessment(l)?tr("Take test","Passer le test"):tr("Open","Ouvrir")} <Icon name="arrow" size={16}/></button>
@@ -523,7 +529,7 @@
                   {:else}
                     <ul class="checklist">{#each checks as check}{@render criterionRow(check)}{/each}</ul>
                   {/if}<button class="primary full" onclick={checkWork} data-testid="check-work"><Icon name="check" size={17}/> {tr("Check my work","Vérifier mon travail")}</button>{#if feedback?.section==='check'}<div data-testid="feedback" class={['inline-feedback', {'success-notice': feedback.ok, 'warning': !feedback.ok}]} role="status"><Icon name={feedback.ok?'check':'alert'} size={20}/><span>{feedback.ok&&saving?tr('All outcomes met. Saving completion…','Tous les critères sont satisfaits. Enregistrement…'):feedback.message}</span></div>{/if}
-                {#if checked&&record.completed&&!saving}<div class="completion" role="status" data-testid="lesson-completed"><strong>{tr("Mission complete!","Mission terminée !")}</strong>{#if storageError}<small>{tr('Completed in this session only. Export your progress before leaving.','Terminée dans cette session uniquement. Exportez votre progression avant de quitter.')}</small>{/if}<p>{lesson.recap}</p>{#if record.hintsUsed||record.solutionRevealed}<small>{tr("Completed with assistance.","Terminée avec assistance.")}</small>{:else if mode==='guided'}<small>{tr("Completed in guided practice.","Terminée en pratique guidée.")}</small>{:else}<small>{tr("Completed without revealed hints or solution.","Terminée sans indice ni solution dévoilée.")}</small>{/if}{#if lessons[lessons.indexOf(lesson)+1]}<button class="secondary full" onclick={()=>selectLesson(lessons[lessons.indexOf(lesson!)+1].id)}>{tr("Next mission","Mission suivante")} <Icon name="arrow" size={17}/></button>{:else}<button class="secondary full" onclick={()=>navigate('progress')}>{tr("View progress","Voir la progression")} <Icon name="arrow" size={17}/></button>{/if}</div>{/if}
+                {#if checked&&record.completed&&!saving}<div class="completion" role="status" data-testid="lesson-completed"><strong>{tr("Mission complete!","Mission terminée !")}</strong>{#if storageError}<small>{tr('Completed in this session only. Export your progress before leaving.','Terminée dans cette session uniquement. Exportez votre progression avant de quitter.')}</small>{/if}<p>{lesson.recap}</p>{#if record.hintsUsed||record.solutionRevealed}<small>{tr("Completed with assistance.","Terminée avec assistance.")}</small>{:else if mode==='guided'}<small>{tr("Completed in guided practice.","Terminée en pratique guidée.")}</small>{:else}<small>{tr("Completed without revealed hints or solution.","Terminée sans indice ni solution dévoilée.")}</small>{/if}{#if courseOrder[courseOrder.indexOf(lesson)+1]}<button class="secondary full" onclick={()=>selectLesson(courseOrder[courseOrder.indexOf(lesson!)+1].id)}>{tr("Next mission","Mission suivante")} <Icon name="arrow" size={17}/></button>{:else}<button class="secondary full" onclick={()=>navigate('progress')}>{tr("View progress","Voir la progression")} <Icon name="arrow" size={17}/></button>{/if}</div>{/if}
               </section>
               <section class="task-card"><div class="row spread"><h2><Icon name="light" size={19}/> {tr("Hints","Indices")}</h2><span class="tiny">{record.hintsUsed}/{lesson.hints.length}</span></div>{#if record.hintsUsed}<ol class="hints-list">{#each lesson.hints.slice(0,record.hintsUsed) as hint}<li>{hint}</li>{/each}</ol>{:else}<p class="muted">{mode==='challenge'?tr("Try solving this on your own first. Hints are available if you get stuck.","Essayez d’abord seul. Des indices sont disponibles en cas de blocage."):tr("Reveal a hint one step at a time.","Dévoilez les indices un à un.")}</p>{/if}<button class="secondary full" disabled={record.hintsUsed>=lesson.hints.length} data-testid="hint" onclick={revealHint}>{tr("Reveal next hint","Afficher l’indice suivant")}</button><button class="link-button full solution-button" disabled={record.solutionRevealed} onclick={revealSolution}>{tr("Reveal reference solution","Afficher la solution de référence")}</button>{#if record.solutionRevealed}<ol class="hints-list">{#each lesson.solution as item}<li>{item}</li>{/each}</ol>{/if}</section>
               <section class="task-card resources">

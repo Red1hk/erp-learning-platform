@@ -26,6 +26,10 @@ const purchase = 'L’acheteur envoie et confirme une demande de prix préexista
 const payment = 'Pour se concentrer sur la facturation des quantités livrées, une facture unique est comptabilisée après livraison complète et le règlement est simplifié. Odoo peut facturer les livraisons partielles ou exiger un rapprochement bancaire.'
 
 const sourceText: Record<string, { title:string; note:string }> = {
+  'Odoo 20 — Contacts':{title:'Odoo 20 : contacts',note:'Le formulaire société et l’onglet Contacts permettent de relier des personnes, adresses de facturation et adresses de livraison.'},
+  'Odoo 20 — Creating tasks':{title:'Odoo 20 : création de tâches',note:'Création de tâche, projet, assignation et entrée dans le Kanban.'},
+  'Odoo 20 — Task dependencies':{title:'Odoo 20 : dépendances de tâches',note:'La relation Bloqué par entraîne le statut En attente jusqu’à ce que le prédécesseur soit approuvé, annulé ou terminé.'},
+  'Odoo 20 — Task stages and statuses':{title:'Odoo 20 : étapes et statuts des tâches',note:'Les étapes Kanban sont configurables et indépendantes des statuts.'},
   'Odoo 20 — CRM overview': { title:'Odoo 20 : présentation du CRM', note:'Suivre les opportunités dans le pipeline ; la simulation fournit une opportunité préexistante.' },
   'Odoo 20.1 — Create and send quotations (supplementary SaaS documentation)': { title:'Odoo 20.1 : créer et envoyer des devis (documentation SaaS complémentaire)', note:'Créer un devis lié à une opportunité et enregistrer son résultat Gagné/Perdu. Les étapes de qualification et la condition de confirmation sont simplifiées.' },
   'Odoo 20 — Requests for quotation': { title:'Odoo 20 : demandes de prix', note:'Fournisseur, lignes de produit, demande envoyée, confirmation et réception liée. Un seul bon de commande fournisseur, sans facture fournisseur.' },
@@ -193,6 +197,33 @@ const translations: Record<string, Translation> = {
     recap:'La vente commence dans CRM, engage la demande du client dans Ventes, assure l’approvisionnement manquant via Achats, déplace les biens physiques dans Inventaire et clôture la créance dans Comptabilité. Il s’agit d’un seul processus métier intégré, et non de cinq formulaires indépendants.',
     vocabulary:[vocab('Processus transversal','Processus où les documents liés transportent les informations métier entre applications.'),vocab('De l’achat au paiement','Processus fournisseur plus large ; la simulation couvre les achats et la réception, mais pas la facture ni le paiement fournisseur.'),vocab('De la commande à l’encaissement','Processus client qui s’achève avec la livraison, la facturation et le règlement.')],
   },
+  'contacts-related-contact':{
+    module:'Gestion des contacts',title:'11 · Créer un contact associé',
+    businessContext:'Mosaic Offices possède déjà une fiche société. Sa nouvelle coordinatrice des installations, Lina Torres, doit être associée à cette société pour que les équipes identifient le bon interlocuteur sans dupliquer le compte commercial.',
+    ticket:'Ajoutez Lina Torres comme contact standard associé à Mosaic Offices. Indiquez son poste Facilities Coordinator et son e-mail lina.torres@example.org. Ne modifiez ni la société ni le devis existant.',
+    objective:'Distinguer une fiche organisation d’un contact individuel et enregistrer correctement leur relation.',
+    criteria:{'parent-company':'La société parente reste Mosaic Offices','contact-created':'Contact associé enregistré','contact-kind':'Contact standard, pas une adresse de facturation ou de livraison','contact-name':'Nom du contact : Lina Torres','contact-position':'Poste : Facilities Coordinator','contact-email':'E-mail : lina.torres@example.org','quote-preserved':'Le devis commercial reste en brouillon'},
+    steps:['Ouvrez Contacts et la fiche de la société Mosaic Offices.','Dans l’onglet Contacts, ajoutez un contact associé plutôt qu’une société indépendante.','Choisissez Contact ; saisissez le nom, le poste et l’e-mail, puis enregistrez.','Ouvrez le contact enregistré pour vérifier la société parente et lancez la vérification.'],
+    hints:['Une société peut avoir plusieurs personnes. La fiche parente porte la relation commerciale.','Un contact standard représente une personne. Les adresses de facturation et de livraison ont d’autres usages.','Le contact est Lina Torres, Facilities Coordinator ; l’e-mail se termine par example.org.'],
+    solution:['Ouvrez Mosaic Offices, puis Ajouter dans l’onglet Contacts. Gardez le type Contact.','Saisissez Lina Torres / Facilities Coordinator / lina.torres@example.org et enregistrez. Ouvrez la nouvelle fiche pour vérifier les valeurs et la société parente.'],
+    assumptions:['Simulation indépendante basée sur la documentation Contacts d’Odoo 20 ; aucune donnée client ni aucun e-mail réel.','Une société préexistante et un emplacement modifiable pour le contact. Le poste et un e-mail valide sont obligatoires pour cet exercice, pas dans toutes les configurations Odoo. Les paramètres d’adresse et de comptabilité sont omis.','Les coordonnées sont conservées dans cette seule mission. Le domaine example.org est fictif ; aucun message n’est envoyé.'],
+    recap:'Les contacts associés permettent de garder la société comme compte commercial tout en précisant les interlocuteurs et leur poste. Cette structure sert aux ventes, aux achats et aux autres modules sans créer de doublons.',
+    vocabulary:[vocab('Société parente','Fiche société à laquelle appartiennent les contacts associés.'),vocab('Contact associé','Personne ou adresse reliée à cette société.'),vocab('Adresse de facturation','Adresse destinée aux factures, pas simplement un autre employé.')],
+  },
+  'project-task-dependency':{
+    module:'Gestion de projet',title:'12 · Planifier une tâche dépendante',
+    businessContext:'Atlas Seating aménage les bureaux de Mosaic Offices. Maya Chen doit réaliser la visite de site avant le début de l’installation confiée à Omar Idrissi. Le responsable examinera ensuite le travail.',
+    ticket:'Créez Install workstations dans Mosaic Offices fit-out, assignez-la à Omar Idrissi et liez la tâche Site survey comme prédécesseur. Terminez la visite, puis faites passer l’installation par En cours et Révision avant de la marquer Terminée.',
+    objective:'Gérer des tâches liées, distinguer les colonnes Kanban des statuts et observer la libération de la dépendance après le prédécesseur.',
+    criteria:{project:'Projet correct : Mosaic Offices fit-out','task-name':'Tâche d’installation créée',assignee:'Assignée à Omar Idrissi',dependency:'Site survey liée comme prédécesseur',survey:'La visite de site est terminée',review:'L’installation a atteint la révision',done:'Tâche d’installation marquée Terminée'},
+    steps:['Ouvrez le projet Mosaic Offices fit-out et observez son tableau des tâches.','Créez Install workstations, assignez-la à Omar Idrissi et sélectionnez Site survey dans Bloqué par, puis enregistrez.','Essayez de déplacer la tâche en attente. Terminez la visite de site pour lever le blocage.','Revenez à l’installation, passez à En cours puis Révision et marquez-la terminée.'],
+    hints:['Un prédécesseur doit être terminé avant le démarrage de son successeur. Consultez le champ Bloqué par.','En attente est un statut de tâche et non une colonne. Les étapes du projet sont configurables.','Placez le successeur en Révision avant de le marquer terminé (règle pédagogique d’Atlas Seating).'],
+    solution:['Depuis le projet, sélectionnez Nouveau et saisissez Install workstations. Choisissez Omar Idrissi et Site survey comme blocage ; enregistrez au statut En attente.','Retournez dans Tâches et ouvrez Site survey. Marquez-la terminée : l’installation passe du statut En attente à En cours mais reste dans sa colonne À faire.','Ouvrez Install workstations ; choisissez l’étape En cours puis Révision et Marquer terminée. Retournez dans Tâches : les deux cartes sont terminées.'],
+    assumptions:['Simulation indépendante basée sur la documentation Projet d’Odoo 20 ; aucune instance réelle.','Le projet possède une visite de site et un emplacement pour le successeur. Les colonnes sont personnalisées ; dans cet exercice, seul le statut Terminé libère le blocage et la révision précède la clôture.','Facturation, droits réels des employés, feuilles de temps, pièces jointes, courriels automatisés, annulation et approbation sont hors périmètre.'],
+    recap:'Les dépendances indiquent ce qui doit être terminé avant une autre tâche. Une étape organise le tableau ; le statut indique si la tâche est en attente, active ou terminée. Les deux peuvent différer.',
+    vocabulary:[vocab('Assignataire','Membre de l’équipe responsable de la tâche.'),vocab('Prédécesseur','Tâche qui bloque une autre jusqu’à satisfaction de sa condition.'),vocab('Étape Kanban','Colonne configurable dans le flux du projet.'),vocab('Statut de tâche','État d’activité indépendant de l’étape.')],
+  },
+
 }
 
 const frenchLessons: Lesson[] = lessons.map(lesson => {
@@ -213,7 +244,7 @@ export function localizedLessons(language: Language): Lesson[] {
 export function localizedTracks(language: Language): Track[] {
   if (language !== 'fr') return tracks
   const descriptions: Record<Track['id'], Pick<Track,'description'|'productVersion'>> = {
-    odoo:{ description:'Dix missions interactives dans cinq modules inspirés d’Odoo : CRM, Ventes, Achats, Inventaire et Comptabilité. Terminez par une évaluation ERP complète.', productVersion:'20.0 · simulation pédagogique' },
+    odoo:{ description:'Douze missions interactives dans sept modules inspirés d’Odoo : CRM, Ventes, Achats, Inventaire, Comptabilité, Contacts et Projet, ainsi qu’une évaluation ERP complète.', productVersion:'20.0 · simulation pédagogique' },
     sap:{ description:'Parcours prévu : commande à encaissement, données clients et articles, exécution et facturation. Aucune instance SAP ni exercice exécutable pour le moment.', productVersion:'Version et mode de déploiement à préciser après validation' },
     salesforce:{ description:'Parcours prévu : pistes, comptes, contacts et opportunités. Le pipeline CRM ne couvre pas les stocks ni la comptabilité d’un ERP.', productVersion:'Version à préciser après validation' },
   }

@@ -4,6 +4,10 @@
 export type WorkspaceLanguage = 'en' | 'fr'
 
 const french: Readonly<Record<string, string>> = {
+  "Project": "Projet",
+  "Projects": "Projets",
+  "Project manager": "Chef de projet",
+  "Contacts": "Contacts",
   "Acting as": "Rôle actif",
   "All transfers": "Tous les transferts",
   "Amount": "Montant",

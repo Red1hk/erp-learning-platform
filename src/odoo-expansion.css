@@ -1,0 +1,52 @@
+/* Additional functional modules reuse the reduced Odoo surface, not the student portal. */
+.exp-card-grid{display:grid;align-content:start;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),340px));gap:13px;padding:16px;min-width:0}
+.exp-contact-card{display:flex!important;flex-direction:row!important;align-items:flex-start;gap:12px;line-height:1.4;min-width:0}
+.exp-contact-card>span:last-child{display:flex;flex-direction:column;gap:3px;min-width:0;overflow-wrap:anywhere}
+.exp-avatar{display:grid;place-items:center;flex:none;width:48px;height:48px;border-radius:4px;background:#eee6ee;color:#74536f}
+.exp-contact-card strong{font-size:15px;font-weight:600;color:inherit}
+.exp-contact-card small{display:block;margin:0}
+.exp-related{display:flex;align-items:flex-start;gap:12px;flex-wrap:wrap;margin-block:16px}
+.exp-related .exp-contact-card{max-width:370px}
+.exp-identity{display:flex;align-items:center;gap:16px}
+.exp-identity .erp-doc-heading{margin-bottom:14px}
+.exp-document{min-width:0;max-width:100%;min-height:260px}
+.exp-fields select,.exp-fields input{min-width:0;width:100%;padding:7px 4px;border:0;border-bottom:1px solid var(--erp-border,#d6d9db);color:inherit;background:transparent;font:inherit;font-size:14px}
+.exp-fields :is(input,select):focus{outline:2px solid var(--erp-teal);outline-offset:1px}
+.exp-fields :is(input,select):disabled{opacity:.8;cursor:default}
+.exp-document .erp-sheet-fields{margin-bottom:22px}
+.exp-project-card{gap:10px;min-height:126px;padding:16px 14px}
+.exp-project-heading{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;color:#86667a}
+.exp-project-summary{display:flex;justify-content:space-between;gap:10px;font-size:12px;color:inherit}
+.exp-project-summary>span:last-child{color:var(--erp-teal);font-weight:600}
+.exp-project-meter{height:5px;border-radius:2px;background:#e4e7e8;overflow:hidden}
+.exp-project-meter i{display:block;height:100%;background:#609a85;transition:width .2s}
+.exp-task-card{margin-bottom:10px;gap:8px;overflow-wrap:anywhere}
+.exp-task-card small{display:flex;align-items:center;gap:5px}
+.exp-stage-actions{display:flex;flex-wrap:wrap;gap:4px;align-items:center}
+.exp-stage-actions button{background:transparent;color:inherit;border:1px solid var(--erp-border,#d5d8db);padding:7px 9px;font:inherit;font-size:12px}
+.exp-stage-actions button.active{background:#dceee9;color:#185d4f;border-color:#6d9f91;font-weight:650}
+.exp-stage-actions button:focus-visible{outline:2px solid var(--erp-teal);outline-offset:2px}
+.exp-state-label{display:flex;align-items:center;gap:10px;font-size:12px;margin-bottom:16px}
+.exp-dependency{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:14px 0}
+.exp-dependency label{display:grid;grid-template-columns:minmax(90px,1fr) minmax(0,2fr);align-items:center;gap:12px;min-width:0;max-width:100%}
+.exp-dependency label strong{font-weight:600;font-size:13px}
+.exp-document p{overflow-wrap:anywhere}
+[data-theme="dark"] .exp-avatar{background:#4c3c53;color:#e1cde4}
+[data-theme="dark"] .exp-stage-actions button.active{background:#284f46;color:#a2ded1;border-color:#4e8d7c}
+@media(max-width:620px){
+  .exp-card-grid{padding:10px;grid-template-columns:1fr}
+  .exp-document .erp-sheet-fields{margin-bottom:14px}
+  .exp-identity{gap:10px}
+  .exp-stage-actions button{padding:7px;font-size:11px}
+  .exp-related .exp-contact-card{max-width:100%}
+  .exp-task-card{min-width:0}
+}
+/* On a phone, stack the same stage columns: no hidden done card or large empty
+   horizontal board before the student can see the next actionable record. */
+@media(max-width:620px){
+  .erp-desktop .crm-pipeline.exp-board{display:flex;flex-direction:column;min-height:0;overflow-x:visible}
+  .erp-desktop .crm-pipeline.exp-board>section{min-width:0;width:100%;max-width:none;flex:0 0 auto;padding:0 3px 8px;border:0;border-bottom:1px solid var(--erp-border,#d5d8db)}
+  .erp-desktop .crm-pipeline.exp-board>section:last-child{border:0}
+  .erp-desktop .crm-pipeline.exp-board header{margin:0 0 8px;padding-bottom:0}
+  .exp-board .exp-task-card{margin-bottom:3px}
+}

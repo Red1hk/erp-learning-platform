@@ -4,25 +4,26 @@
   import type { Action, BusinessState, Lesson, Role } from '../lib/contracts'
   import { quoteTotal, purchaseTotal as procurementTotal } from '../lib/simulation'
   import Icon from './Icon.svelte'
+  import OdooExpansion from './OdooExpansion.svelte'
   import { workspaceText, type WorkspaceLanguage } from '../lib/workspaceLocale'
   import { translateMessage } from '../lib/i18n'
   import '../odoo-modules.css'
 
-  type Module = 'crm' | 'sales' | 'purchase' | 'inventory' | 'accounting'
-  type Screen = 'pipeline' | 'opportunity' | 'rfqs' | 'purchaseOrders' | 'purchaseOrder' | 'quotations' | 'orders' | 'overview' | 'deliveries' | 'receipts' | 'invoices' | 'quotation' | 'delivery' | 'receipt' | 'invoice' | 'launcher'
+  type Module = 'crm' | 'sales' | 'purchase' | 'inventory' | 'accounting' | 'contacts' | 'project'
+  type Screen = 'pipeline' | 'opportunity' | 'rfqs' | 'purchaseOrders' | 'purchaseOrder' | 'quotations' | 'orders' | 'overview' | 'deliveries' | 'receipts' | 'invoices' | 'quotation' | 'delivery' | 'receipt' | 'invoice' | 'launcher' | 'contacts' | 'project'
   type Feedback = { ok:boolean; message:string; section?:string } | null
   let { business, lesson, feedback, run, coachOpen, toggleCoach, openCatalog, openProgress, onCheck, onInstructions, passed, totalChecks, coach, language = 'en', openHome, openGuide, theme = 'light', onLanguageChange, onThemeChange }: {
     business: BusinessState; lesson: Lesson; feedback: Feedback; run: (action:Action)=>boolean; coachOpen:boolean; toggleCoach:()=>void; openCatalog:()=>void; openProgress:()=>void; onCheck:()=>void; onInstructions?:()=>void; passed:number; totalChecks:number; coach:Snippet; language?:WorkspaceLanguage; openHome?:()=>void; openGuide?:()=>void; theme?:'light'|'dark'; onLanguageChange?:(language:WorkspaceLanguage)=>void; onThemeChange?:(theme:'light'|'dark')=>void
   } = $props()
   const tr = (english:string) => workspaceText(language, english)
-  const moduleNames = {crm:'CRM',sales:'Sales',purchase:'Purchase',inventory:'Inventory',accounting:'Accounting'}
-  const apps: Module[] = ['crm','sales','purchase','inventory','accounting']
+  const moduleNames = {crm:'CRM',sales:'Sales',purchase:'Purchase',inventory:'Inventory',accounting:'Accounting',contacts:'Contacts',project:'Project'}
+  let apps = $derived<Module[]>(['crm','sales','purchase','inventory','accounting',...(business.contactCompany?['contacts' as const]:[]),...(business.projectName?['project' as const]:[])])
   const crmStages = [{id:'new',label:'New'}, {id:'qualified',label:'Qualified'}, {id:'won',label:'Won'}] as const
   const purchaseStatus = {draft:'RFQ',sent:'RFQ Sent',confirmed:'Purchase Order'}
-  const roles: {id:Role;name:string}[] = [{id:'salesperson',name:'Salesperson'}, {id:'manager',name:'Sales manager'}, {id:'buyer',name:'Purchase buyer'}, {id:'warehouse',name:'Warehouse operator'}, {id:'accountant',name:'Accountant'}]
+  let roles = $derived<{id:Role;name:string}[]>(lesson.role==='project-manager'?[{id:'project-manager',name:'Project manager'}]:[{id:'salesperson',name:'Salesperson'}, {id:'manager',name:'Sales manager'}, {id:'buyer',name:'Purchase buyer'}, {id:'warehouse',name:'Warehouse operator'}, {id:'accountant',name:'Accountant'}])
   const quoteStatus = {draft:'Draft quotation',sent:'Quotation sent',approval:'Awaiting approval',approved:'Discount approved',confirmed:'Sales Order confirmed'}
   const invoiceStatus = {none:'No invoice',draft:'Draft',posted:'Posted',paid:'Paid'}
-  const screens: Record<Screen,string> = {pipeline:'Pipeline',opportunity:'Opportunity',rfqs:'Requests for Quotation',purchaseOrders:'Purchase Orders',purchaseOrder:'Purchase Order',quotations:'Quotations',orders:'Orders',overview:'Inventory Overview',deliveries:'Delivery Orders',receipts:'Receipts',invoices:'Invoices',quotation:'Sales order',delivery:'Delivery order',receipt:'Receipt',invoice:'Customer Invoice',launcher:'Applications'}
+  const screens: Record<Screen,string> = {pipeline:'Pipeline',opportunity:'Opportunity',rfqs:'Requests for Quotation',purchaseOrders:'Purchase Orders',purchaseOrder:'Purchase Order',quotations:'Quotations',orders:'Orders',overview:'Inventory Overview',deliveries:'Delivery Orders',receipts:'Receipts',invoices:'Invoices',quotation:'Sales order',delivery:'Delivery order',receipt:'Receipt',invoice:'Customer Invoice',launcher:'Applications',contacts:'Contacts',project:'Projects'}
   // Intentional one-transaction sandbox: identifiers are stable fictional references.
   const seq = () => (lesson.title.match(/^\d+/)?.[0]??'01').padStart(5,'0')
   let documentId = $derived('S'+seq())
@@ -31,9 +32,9 @@
   let invoiceId = $derived('INV/2026/'+seq())
   let purchaseId = $derived('P'+seq())
   let pipelineEl = $state<HTMLDivElement>()
-  const initialModule = untrack(()=>business.role==='buyer'?'purchase':business.role==='warehouse'?'inventory':business.role==='accountant'?'accounting':business.crmStage!==undefined&&!business.crmQuotationCreated?'crm':'sales') as Module
+  const initialModule = untrack(()=>business.contactCompany?'contacts':business.projectName?'project':business.role==='buyer'?'purchase':business.role==='warehouse'?'inventory':business.role==='accountant'?'accounting':business.crmStage!==undefined&&!business.crmQuotationCreated?'crm':'sales') as Module
   let module = $state<Module>(initialModule)
-  let screen = $state<Screen>(initialModule==='crm'?'pipeline':initialModule==='purchase'?'rfqs':initialModule==='inventory'?'overview':initialModule==='accounting'?'invoices':'quotations')
+  let screen = $state<Screen>(initialModule==='contacts'?'contacts':initialModule==='project'?'project':initialModule==='crm'?'pipeline':initialModule==='purchase'?'rfqs':initialModule==='inventory'?'overview':initialModule==='accounting'?'invoices':'quotations')
   let backScreen = $state<Screen>('quotations')
   let purchaseBackScreen = $state<Screen>('rfqs')
   let menu = $state<'orders'|'purchaseOrders'|'operations'|'customers'|'user'|null>(null)
@@ -51,6 +52,8 @@
   let deliveryQty = $state<number|undefined>(untrack(()=>business.reserved>0?business.reserved:1))
   let replenishmentQty = $state<number|undefined>(untrack(()=>Math.max(1,business.purchaseStatus==='confirmed'?(business.purchaseQuantity??0)-business.replenished:business.quantity-business.delivered-business.stock)))
   let paymentAmount = $state<number|undefined>(untrack(()=>Math.max(0,Math.round((business.invoiceTotal-business.payment)*100)/100)))
+  let expansionNavCounter = $state(0)
+  let expansionComponent = $state<ReturnType<typeof OdooExpansion>>()
   let localAlert = $state('')
   let feedbackArmed = $state(false)
   let deliveryStatus = $derived(business.delivered===business.quantity?'Done':business.reserved>0?'Ready':'Waiting')
@@ -114,6 +117,7 @@
     try{return quoteTotal({...business,quantity:quantityDraft,unitPrice:priceDraft,discount:discountDraft})}catch{return null}
   })
   function discardGuard(){
+    if((screen==='contacts'||screen==='project')&&expansionComponent&&!expansionComponent.confirmLeave())return false
     if(screen==='quotation'&&editable&&dirty){
       if(!window.confirm(tr('Discard unsaved changes to this quotation?')))return false
       initFields()
@@ -135,9 +139,9 @@
   function clearFeedback(){localAlert='';feedbackArmed=false}
   function navigate(next:Screen, nextModule:Module=module){
     if(!discardGuard())return
-    module=nextModule;screen=next;menu=null;filter='';modal=null;quoteTab='lines';clearFeedback()
+    expansionNavCounter++;module=nextModule;screen=next;menu=null;filter='';modal=null;quoteTab='lines';clearFeedback()
   }
-  function openApp(app:Module){navigate(app==='crm'?'pipeline':app==='sales'?'quotations':app==='purchase'?'rfqs':app==='inventory'?'overview':'invoices',app)}
+  function openApp(app:Module){navigate(app==='contacts'?'contacts':app==='project'?'project':app==='crm'?'pipeline':app==='sales'?'quotations':app==='purchase'?'rfqs':app==='inventory'?'overview':'invoices',app)}
   function openRecord(){
     if(screen==='quotations'||screen==='orders'){backScreen=screen;navigate('quotation','sales')}
     else if(screen==='rfqs'||screen==='purchaseOrders'){purchaseBackScreen=screen;navigate('purchaseOrder','purchase')}
@@ -216,6 +220,10 @@
           <div class="erp-dropdown"><button data-testid="menu-orders" aria-expanded={menu==='orders'} onclick={()=>menu=menu==='orders'?null:'orders'}>{tr("Orders")} <span aria-hidden="true">▾</span></button>
             {#if menu==='orders'}<div class="erp-menu-items"><button data-testid="nav-quotations" onclick={()=>navigate('quotations','sales')}>{tr("Quotations")}</button><button data-testid="nav-orders" onclick={()=>navigate('orders','sales')}>{tr("Orders")}</button></div>{/if}
           </div>
+        {:else if module==='contacts'}
+          <button data-testid="nav-contacts" onclick={()=>navigate('contacts','contacts')}>{tr('Contacts')}</button>
+        {:else if module==='project'}
+          <button data-testid="nav-projects" onclick={()=>navigate('project','project')}>{tr('Projects')}</button>
         {:else if module==='inventory'}
           <button data-testid="nav-overview" onclick={()=>navigate('overview','inventory')}>{tr("Overview")}</button>
           <div class="erp-dropdown"><button data-testid="menu-operations" aria-expanded={menu==='operations'} onclick={()=>menu=menu==='operations'?null:'operations'}>{tr("Operations")} <span aria-hidden="true">▾</span></button>
@@ -265,6 +273,10 @@
                       <path d="M7 14h34l-3 21H11z" fill="#69a8a6"/><path d="M7 14h16l1 21H11z" fill="#a8cdb9"/><path d="M1 7h8l6 27h22" fill="none" stroke="#287f83" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/><circle cx="18" cy="41" r="4" fill="#526a78"/><circle cx="33" cy="41" r="4" fill="#526a78"/>
                     {:else if app==='inventory'}
                       <path d="M4 13 24 3l20 10v24L24 46 4 37z" fill="#a6bc8d"/><path d="M4 13 24 23v23L4 37z" fill="#e0bc78"/><path d="M24 23 44 13v24L24 46z" fill="#648d79"/><path d="m12 9 20 10v10l-7-4v-9L5 7" fill="#fff3" opacity=".78"/>
+                    {:else if app==='contacts'}
+                      <rect x="4" y="5" width="40" height="38" rx="5" fill="#e4ae71"/><rect x="8" y="5" width="15" height="38" rx="3" fill="#c98670"/><circle cx="16" cy="18" r="5" fill="#fff"/><path d="M7 32c0-10 18-10 18 0z" fill="#fff"/><path d="M29 17h11m-11 7h8m-8 7h11" stroke="#fff" stroke-width="2.5"/>
+                    {:else if app==='project'}
+                      <rect x="5" y="5" width="14" height="36" rx="3" fill="#7e9fae"/><rect x="21" y="5" width="11" height="25" rx="3" fill="#dcb57e"/><rect x="34" y="5" width="9" height="31" rx="3" fill="#729e86"/><path d="m8 17 3 3 5-7m8 4 2 3 4-7m6 4 2 2 3-6" fill="none" stroke="#fff" stroke-width="2"/>
                     {:else}
                       <rect x="8" y="4" width="32" height="40" rx="5" fill="#7e6685"/><rect x="8" y="4" width="32" height="12" rx="4" fill="#b59ab8"/><rect x="13" y="21" width="8" height="6" rx="1.4" fill="#fff" opacity=".9"/><rect x="26" y="21" width="8" height="6" rx="1.4" fill="#fff" opacity=".9"/><rect x="13" y="32" width="8" height="6" rx="1.4" fill="#fff" opacity=".9"/><rect x="26" y="32" width="8" height="6" rx="1.4" fill="#82c7b6"/>
                     {/if}
@@ -275,6 +287,11 @@
           </div>
           <p>{tr("Only apps in this training database are shown.")}</p>
         </div>
+      {:else if screen==='contacts'||screen==='project'}
+        {@render alert()}
+        {#key expansionNavCounter}
+          <OdooExpansion bind:this={expansionComponent} module={screen} {language} {business} run={apply} {clearFeedback}/>
+        {/key}
       {:else if screen==='overview'}
         <div class="erp-control"><h2>{tr("Inventory Overview")}</h2></div>
         {@render alert()}

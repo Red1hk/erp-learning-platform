@@ -1,5 +1,5 @@
 import type { BusinessState, Mode, ProgressData, ProgressRecord } from './contracts'
-import { extendedStateProblem } from './simulation'
+import { extendedStateProblem, CONTACT_KEYS, PROJECT_KEYS, CONTACT_KINDS, PROJECT_STAGES, PROJECT_STATUSES } from './simulation'
 
 /**
  * Browser-local practice state, never an authority for credentials or scores.
@@ -15,7 +15,7 @@ const DB_VERSION = 1
 const STORE = 'progress'
 const CURRENT_KEY = 'current'
 
-const roles = ['salesperson', 'manager', 'warehouse', 'accountant', 'buyer'] as const
+const roles = ['salesperson', 'manager', 'warehouse', 'accountant', 'buyer', 'project-manager'] as const
 const crmStages = ['new', 'qualified', 'won'] as const
 const purchaseStatuses = ['draft', 'sent', 'confirmed'] as const
 const modes = ['guided', 'challenge', 'technical'] as const
@@ -84,7 +84,7 @@ const stateKeys = [
 function validateState(value: unknown, path: string): BusinessState {
   const crmKeys = ['crmStage', 'crmQuotationCreated'] as const
   const purchaseKeys = ['purchaseStatus', 'purchaseSupplier', 'purchaseQuantity', 'purchaseUnitPrice'] as const
-  const s = object(value, stateKeys, path, ['deliveredBeforeReceipt', ...crmKeys, ...purchaseKeys])
+  const s = object(value, stateKeys, path, ['deliveredBeforeReceipt', ...crmKeys, ...purchaseKeys, ...CONTACT_KEYS, ...PROJECT_KEYS])
   const n = (key: string, max = MAX_AMOUNT, integer = false) => number(s[key], `${path}.${key}`, max, integer)
   const state: BusinessState = {
     role: enumValue(s.role, roles, `${path}.role`),
@@ -130,6 +130,23 @@ function validateState(value: unknown, path: string): BusinessState {
     state.purchaseSupplier = string(s.purchaseSupplier, `${path}.purchaseSupplier`, 160, true)
     state.purchaseQuantity = number(s.purchaseQuantity, `${path}.purchaseQuantity`, 1_000_000, true, 1)
     state.purchaseUnitPrice = number(s.purchaseUnitPrice, `${path}.purchaseUnitPrice`, 1_000_000)
+  }
+  if (CONTACT_KEYS.some(key => Object.hasOwn(s, key))) {
+    state.contactCompany = string(s.contactCompany, `${path}.contactCompany`, 160, true)
+    state.contactSaved = bool(s.contactSaved, `${path}.contactSaved`)
+    state.contactKind = enumValue(s.contactKind, CONTACT_KINDS, `${path}.contactKind`)
+    state.contactName = string(s.contactName, `${path}.contactName`, 160)
+    state.contactEmail = string(s.contactEmail, `${path}.contactEmail`, 254)
+    state.contactPosition = string(s.contactPosition, `${path}.contactPosition`, 160)
+  }
+  if (PROJECT_KEYS.some(key => Object.hasOwn(s, key))) {
+    state.projectName = string(s.projectName, `${path}.projectName`, 160, true)
+    state.surveyDone = bool(s.surveyDone, `${path}.surveyDone`)
+    state.projectTaskName = string(s.projectTaskName, `${path}.projectTaskName`, 160)
+    state.projectAssignee = string(s.projectAssignee, `${path}.projectAssignee`, 160)
+    state.taskBlockedBySurvey = bool(s.taskBlockedBySurvey, `${path}.taskBlockedBySurvey`)
+    state.projectTaskStage = enumValue(s.projectTaskStage, PROJECT_STAGES, `${path}.projectTaskStage`)
+    state.projectTaskStatus = enumValue(s.projectTaskStatus, PROJECT_STATUSES, `${path}.projectTaskStatus`)
   }
   const moduleProblem = extendedStateProblem(state)
   if (moduleProblem) invalid(path, moduleProblem)
