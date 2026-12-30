@@ -2,6 +2,8 @@
   import { onMount } from 'svelte'
   import './app.css'
   import Icon from './components/Icon.svelte'
+  import GuidedTour from './components/GuidedTour.svelte'
+  import { tourAreaFor, tourSteps } from './content/tour-steps'
   import OdooMiniature from './components/OdooMiniature.svelte'
   import TechnicalLab from './components/TechnicalLab.svelte'
   import OdooWorkspace from './components/OdooWorkspace.svelte'
@@ -22,6 +24,9 @@
   let language=$state<Language>('en')
   let theme=$state<Theme>('light')
   let preferencesReady=$state(false)
+  let returningVisitor=$state(false)
+  let tourReplay=$state(0)
+  function replayTour(){tourReplay++}
   const tr=(en:string,fr:string)=>t(language,en,fr)
   let lessons=$derived(localizedLessons(language))
   function setLanguage(value:Language){language=value;feedback=null}
@@ -122,6 +127,8 @@
   let lesson = $derived(lessons.find(x=>x.id===lessonId))
   let record = $derived(progress.records.find(r=>r.lessonId===lessonId && r.mode===mode && r.revision===lesson?.revision))
   let business = $derived(record?.state)
+  let area=$derived(tourAreaFor(page,page==='lesson'?(mode==='technical'?'technical':business?(business.mrpProduct!==undefined?'production':'functional'):null):null))
+  let steps=$derived(area?tourSteps[area]:[])
   let checks = $derived(lesson && business ? evaluate(business,lesson.criteria) : [])
   let passed = $derived(checks.filter(c=>c.passed).length)
   function capstoneSection(check:CheckResult):SectionId {
@@ -238,13 +245,16 @@
   onMount(()=>{
     let active=true
     try{
-      const p=JSON.parse(localStorage.getItem('erp-lab-preferences-v1')||'{}')
+      const rawPreferences=localStorage.getItem('erp-lab-preferences-v1')
+      returningVisitor=rawPreferences!==null||localStorage.getItem('erp-lab-coding-progress-v1')!==null
+      const p=JSON.parse(rawPreferences||'{}')
       if(p.language==='en'||p.language==='fr')language=p.language
       if(p.theme==='light'||p.theme==='dark')theme=p.theme
     }catch{}
     preferencesReady=true
     codingCompleted=loadCodingProgress()
-    loadProgress().then(data=>{if(active){progress=data;storageReady=true}},()=>{if(active)storageError=tr("Local progress could not be loaded. You can still practise and export a copy.","Impossible de charger la progression locale. Vous pouvez toujours pratiquer et exporter une copie.")}).finally(()=>{if(active){loaded=true;applyHash()}})
+    if(codingCompleted.length)returningVisitor=true
+    loadProgress().then(data=>{if(active){progress=data;storageReady=true;if(data.records.length)returningVisitor=true}},()=>{if(active)storageError=tr("Local progress could not be loaded. You can still practise and export a copy.","Impossible de charger la progression locale. Vous pouvez toujours pratiquer et exporter une copie.")}).finally(()=>{if(active){loaded=true;applyHash()}})
     window.addEventListener('hashchange',applyHash)
     return ()=>{active=false;window.removeEventListener('hashchange',applyHash)}
   })
@@ -326,7 +336,7 @@
   </div>
 {/snippet}
 {#if loaded&&(page==='home'||page==='progress'||page==='guide')}
-  <LearningPortal view={page} {language} {theme} codingProgress={{completed:codingCompleteCount,total:codingTickets.length}} onCoding={()=>navigate('coding')} onNavigate={portalNavigate} onLanguageChange={setLanguage} onThemeChange={setTheme} progress={portalProgress} {progressDetails} {transferDetails} storageError={storageError} onResume={()=>nextLesson?selectLesson(nextLesson.id):navigate('catalog')}/>
+  <LearningPortal view={page} {language} {theme} onReplayTour={replayTour} codingProgress={{completed:codingCompleteCount,total:codingTickets.length}} onCoding={()=>navigate('coding')} onNavigate={portalNavigate} onLanguageChange={setLanguage} onThemeChange={setTheme} progress={portalProgress} {progressDetails} {transferDetails} storageError={storageError} onResume={()=>nextLesson?selectLesson(nextLesson.id):navigate('catalog')}/>
 {:else}
 <a class="skip" href="#main" onclick={(e)=>{e.preventDefault();document.getElementById('main')?.focus()}}>{tr("Skip to main content","Aller au contenu principal")}</a>
 <div class={['app-shell','learning-path-shell', {'odoo-shell': page==='lesson'&&mode!=='technical'}]} data-learning-view={page}>
@@ -342,7 +352,7 @@
     <div class="topbar-end">
       <button class="secondary portal-return" onclick={()=>navigate('home')} data-testid="nav-portal"><Icon name="home" size={15}/> {tr('Portal','Portail')}</button>
       <label class="preference-select"><span class="sr-only">{tr('Language','Langue')}</span><select aria-label={tr('Language','Langue')} value={language} onchange={e=>setLanguage(e.currentTarget.value as Language)}><option value="en">EN</option><option value="fr">FR</option></select></label>
-      <button class="icon-btn preference-theme" aria-label={theme==='light'?tr('Switch to dark theme','Passer au thème sombre'):tr('Switch to light theme','Passer au thème clair')} onclick={()=>setTheme(theme==='light'?'dark':'light')}>{theme==='light'?'☾':'☀'}</button><span class="local-indicator"><i></i> {tr("Local workspace","Espace local")}</span><button class="icon-btn" aria-label={tr("Help and about","Aide et guide")} onclick={()=>navigate('guide')}><Icon name="help"/></button></div>
+      <button class="icon-btn preference-theme" aria-label={theme==='light'?tr('Switch to dark theme','Passer au thème sombre'):tr('Switch to light theme','Passer au thème clair')} onclick={()=>setTheme(theme==='light'?'dark':'light')}>{theme==='light'?'☾':'☀'}</button><span class="local-indicator"><i></i> {tr("Local workspace","Espace local")}</span>{#if area}<button class="icon-btn" data-testid="replay-tour" aria-label={tr("Replay page tour","Revoir la visite de la page")} title={tr("Page tour","Visite de la page")} onclick={replayTour}><Icon name="light" size={19}/></button>{/if}<button class="icon-btn" aria-label={tr("Help and about","Aide et guide")} onclick={()=>navigate('guide')}><Icon name="help"/></button></div>
   </header>
   <aside class={['sidebar', {'open': navOpen}]} aria-label={tr("Main navigation","Navigation principale")}>
     <nav>
@@ -422,7 +432,7 @@
       {:else if page==='coding'}
         <div class="page-wrap coding-catalog" data-testid="coding-catalog">
           <div class="breadcrumbs"><button onclick={()=>navigate('odoo')}><Icon name="back" size={16}/> {tr('Odoo learning paths','Parcours Odoo')}</button><Icon name="chevron" size={14}/><span>{tr('Coding','Programmation')}</span></div>
-          <div class="page-title"><div><div class="eyebrow">{tr('ODOO DEVELOPMENT PATH','PARCOURS DÉVELOPPEMENT ODOO')}</div><h1>{tr('Coding workshops','Ateliers de programmation')}</h1><p>{tr('Solve a business ticket. Test your rule, deploy it into the sandbox, then confirm that the business record changes correctly.','Résolvez un ticket métier. Testez votre règle, déployez-la dans le bac à sable puis vérifiez que le document change correctement.')}</p></div><button class="primary" onclick={resumeCoding}>{codingCompleteCount===0?tr('Start coding','Commencer'):tr('Continue coding','Continuer')} <Icon name="arrow" size={17}/></button></div>
+          <div class="page-title"><div><div class="eyebrow">{tr('ODOO DEVELOPMENT PATH','PARCOURS DÉVELOPPEMENT ODOO')}</div><h1>{tr('Coding workshops','Ateliers de programmation')}</h1><p>{tr('Solve a business ticket. Test your rule, deploy it into the sandbox, then confirm that the business record changes correctly.','Résolvez un ticket métier. Testez votre règle, déployez-la dans le bac à sable puis vérifiez que le document change correctement.')}</p></div><button class="primary" data-tour="coding-resume" onclick={resumeCoding}>{codingCompleteCount===0?tr('Start coding','Commencer'):tr('Continue coding','Continuer')} <Icon name="arrow" size={17}/></button></div>
           <div class="learning-path-note"><Icon name="light" size={20}/><div><strong>{tr('Local Python, simulated deployment','Python local, déploiement simulé')}</strong><p>{tr('These are restricted browser exercises inspired by Odoo development. They do not execute the real Odoo ORM or modify functional missions.','Ces exercices limités dans le navigateur s’inspirent du développement Odoo. Ils n’exécutent pas l’ORM réel et ne modifient pas les missions fonctionnelles.')}</p></div></div>
           <div class="section-heading"><div><h2>{tr('Development tickets','Tickets de développement')}</h2><p>{codingCompleteCount}/{codingTickets.length} {tr('completed','terminés')}</p></div></div>
           <section class="coding-ticket-grid" aria-label={tr('Coding workshops','Ateliers de programmation')}>
@@ -518,7 +528,7 @@
         {:else}
           <div class="odoo-learning">
             {#key lessonId+':'+mode+':'+resetCounter}
-              <OdooWorkspace {business} {lesson} {language} {theme} openHome={()=>navigate('home')} openGuide={()=>navigate('guide')} onLanguageChange={setLanguage} onThemeChange={setTheme} feedback={feedback?.section==='check'?null:feedback} {run} {coachOpen} toggleCoach={()=>coachOpen=!coachOpen} openCatalog={()=>navigate('catalog')} openProgress={()=>navigate('progress')} onInstructions={()=>{coachOpen=true;setTimeout(()=>jumpTo('mission-statement'),0)}} onCheck={()=>{coachOpen=true;checkWork();setTimeout(()=>jumpTo('criteria-panel'),0)}} {passed} totalChecks={checks.length}>
+              <OdooWorkspace {business} {lesson} {language} {theme} onReplayTour={replayTour} openHome={()=>navigate('home')} openGuide={()=>navigate('guide')} onLanguageChange={setLanguage} onThemeChange={setTheme} feedback={feedback?.section==='check'?null:feedback} {run} {coachOpen} toggleCoach={()=>coachOpen=!coachOpen} openCatalog={()=>navigate('catalog')} openProgress={()=>navigate('progress')} onInstructions={()=>{coachOpen=true;setTimeout(()=>jumpTo('mission-statement'),0)}} onCheck={()=>{coachOpen=true;checkWork();setTimeout(()=>jumpTo('criteria-panel'),0)}} {passed} totalChecks={checks.length}>
                 {#snippet coach()}
                   <aside class="odoo-coach" aria-label={tr("Mission instructions","Consignes de la mission")} data-testid="coach-panel">
                     <div class="coach-heading">
@@ -576,3 +586,5 @@
 </div>
 
 {/if}
+
+<GuidedTour {area} {steps} {language} {theme} enabled={loaded&&preferencesReady} autoEligible={!returningVisitor} replayRequest={tourReplay}/>

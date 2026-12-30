@@ -13,8 +13,8 @@
   type Module = 'crm' | 'sales' | 'purchase' | 'inventory' | 'accounting' | 'contacts' | 'project' | 'manufacturing' | 'quality' | 'maintenance'
   type Screen = 'pipeline' | 'opportunity' | 'rfqs' | 'purchaseOrders' | 'purchaseOrder' | 'quotations' | 'orders' | 'overview' | 'deliveries' | 'receipts' | 'invoices' | 'quotation' | 'delivery' | 'receipt' | 'invoice' | 'launcher' | 'contacts' | 'project' | 'manufacturing' | 'quality' | 'maintenance' | 'productionStock'
   type Feedback = { ok:boolean; message:string; section?:string } | null
-  let { business, lesson, feedback, run, coachOpen, toggleCoach, openCatalog, openProgress, onCheck, onInstructions, passed, totalChecks, coach, language = 'en', openHome, openGuide, theme = 'light', onLanguageChange, onThemeChange }: {
-    business: BusinessState; lesson: Lesson; feedback: Feedback; run: (action:Action)=>boolean; coachOpen:boolean; toggleCoach:()=>void; openCatalog:()=>void; openProgress:()=>void; onCheck:()=>void; onInstructions?:()=>void; passed:number; totalChecks:number; coach:Snippet; language?:WorkspaceLanguage; openHome?:()=>void; openGuide?:()=>void; theme?:'light'|'dark'; onLanguageChange?:(language:WorkspaceLanguage)=>void; onThemeChange?:(theme:'light'|'dark')=>void
+  let { business, lesson, feedback, run, coachOpen, toggleCoach, openCatalog, openProgress, onCheck, onInstructions, passed, totalChecks, coach, language = 'en', openHome, openGuide, onReplayTour, theme = 'light', onLanguageChange, onThemeChange }: {
+    business: BusinessState; lesson: Lesson; feedback: Feedback; run: (action:Action)=>boolean; coachOpen:boolean; toggleCoach:()=>void; openCatalog:()=>void; openProgress:()=>void; onCheck:()=>void; onInstructions?:()=>void; passed:number; totalChecks:number; coach:Snippet; language?:WorkspaceLanguage; openHome?:()=>void; openGuide?:()=>void; onReplayTour?:()=>void; theme?:'light'|'dark'; onLanguageChange?:(language:WorkspaceLanguage)=>void; onThemeChange?:(theme:'light'|'dark')=>void
   } = $props()
   const productionTranslations:Record<string,string>={Manufacturing:'Production',Quality:'Qualité',Maintenance:'Maintenance',Manufacturer:'Opérateur de production','Quality inspector':'Contrôleur qualité','Maintenance technician':'Technicien de maintenance'}
   const tr = (english:string) => language==='fr'&&productionTranslations[english]?productionTranslations[english]:workspaceText(language, english)
@@ -266,15 +266,16 @@
   </header>
   <div class="erp-training-bar">
     <div class="erp-path-links"><button data-testid="nav-odoo-catalog" aria-label={tr("ERP Lab home")} onclick={()=>exitTo(openCatalog)}><Icon name="back" size={14}/> {tr("Course")}</button><span class="erp-training-divider"></span><button data-testid="nav-portal-progress" onclick={()=>exitTo(openProgress)}>{tr("My progress")}</button><span class="erp-sandbox-label">{tr("Training database · Fictional records")}</span></div>
-    {#if openHome || openGuide || onLanguageChange || onThemeChange}
+    {#if openHome || openGuide || onReplayTour || onLanguageChange || onThemeChange}
       <div class="erp-portal-controls">
         {#if openHome}<button data-testid="nav-portal-home" onclick={()=>exitTo(openHome!)}><Icon name="home" size={14}/> {tr("Portal")}</button>{/if}
         {#if openGuide}<button data-testid="nav-portal-guide" onclick={()=>exitTo(openGuide!)}><Icon name="help" size={14}/> {tr("Guide")}</button>{/if}
+        {#if onReplayTour}<button data-testid="replay-tour" aria-label={language==='fr'?'Revoir la visite de la page':'Replay page tour'} title={language==='fr'?'Visite de la page':'Page tour'} onclick={onReplayTour}><Icon name="light" size={14}/> <span>{language==='fr'?'Visite':'Tour'}</span></button>{/if}
         {#if onLanguageChange}<label><span class="sr-only">{tr("Language")}</span><select class="erp-preference" data-testid="workspace-language-select" aria-label={tr("Language")} value={language} onchange={event=>onLanguageChange?.(event.currentTarget.value as WorkspaceLanguage)}><option value="en">EN</option><option value="fr">FR</option></select></label>{/if}
         {#if onThemeChange}<label><span class="sr-only">{tr("Appearance")}</span><select class="erp-preference" data-testid="workspace-theme-select" aria-label={tr("Appearance")} value={theme} onchange={event=>onThemeChange?.(event.currentTarget.value as 'light'|'dark')}><option value="light">{tr("Light")}</option><option value="dark">{tr("Dark")}</option></select></label>{/if}
       </div>
     {/if}
-    <nav class="erp-lesson-shortcuts" aria-label={tr("Mission shortcuts")}>{#if onInstructions}<button class="erp-mobile-instructions" data-testid="instructions-shortcut" onclick={onInstructions}><Icon name="book" size={14}/> {tr("Instructions")}</button>{/if}<button onclick={focusRecord}><Icon name="file" size={14}/> {tr("Business record")}</button><span>{passed}/{totalChecks}</span><button onclick={onCheck}><Icon name="check" size={14}/> {tr("Check results")}</button></nav>
+    <nav class="erp-lesson-shortcuts" aria-label={tr("Mission shortcuts")}>{#if onInstructions}<button class="erp-mobile-instructions" data-testid="instructions-shortcut" onclick={onInstructions}><Icon name="book" size={14}/> {tr("Instructions")}</button>{/if}<button data-tour="business-record-shortcut" onclick={focusRecord}><Icon name="file" size={14}/> {tr("Business record")}</button><span>{passed}/{totalChecks}</span><button data-tour="check-shortcut" onclick={onCheck}><Icon name="check" size={14}/> {tr("Check results")}</button></nav>
   </div>
 
   <div class={['erp-body',{'coach-visible':coachOpen}]}>
