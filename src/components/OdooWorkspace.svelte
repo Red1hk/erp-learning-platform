@@ -216,7 +216,7 @@
   {:else if feedbackArmed&&feedback}<div class={['erp-alert', feedback.ok?'success':'error']} role="status" data-testid="feedback"><Icon name={feedback.ok?'check':'alert'} size={18}/>{translateMessage(language, feedback.message)}</div>{/if}
 {/snippet}
 
-<div class="erp-desktop" class:mrp-mode={production}>
+<div class={["erp-desktop",{"mrp-mode":production}]}>
   <header class="erp-navbar">
     <button class="erp-app-switch" data-testid="nav-apps" aria-label={tr("Applications")} title={tr("Applications")} onclick={()=>navigate('launcher')}><svg width="21" height="21" viewBox="0 0 24 24" aria-hidden="true" fill="currentColor">{#each [3,10,17] as x}{#each [3,10,17] as y}<rect {x} {y} width="4" height="4" rx=".7"/>{/each}{/each}</svg></button>
     <span class="erp-module-name">{tr(screen==='launcher'?'Applications':moduleNames[module])}</span>
