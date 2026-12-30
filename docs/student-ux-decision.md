@@ -42,3 +42,17 @@ Three independent research passes examined learning psychology, current educatio
 ## Color and comprehension limits
 
 Example sRGB contrast computations: #111827 on #67E8F9 = 12.24:1; #082F49 on #CFFAFE = 12.40:1; #111827 on #F7FAFC = 16.92:1; #E5E7EB on #111827 = 14.33:1; white on #0E7490 = 5.36:1. These are sample token pairs, not a blanket accessibility audit. Keyboard, mobile, dark/light and translation tests complement contrast checks. We have not measured dopamine, motivation, retention, or actual student learning in this product. A future learner study could compare task completion time, navigation errors and transfer on new tasks rather than clicks or time-on-site.
+
+## v0.6 refinement: product context rather than generic cards
+
+Redouane's feedback on v0.5 was that the Odoo card and guide still felt generic, and the coding area should resemble work inside an ERP. Two independent research reviews compared:
+
+| Direction | Vote | Reason |
+|---|---:|---|
+| Product-led editorial landing with authentic miniature module artifacts and contextual guide | **2/2** | Preserves the requested quiet entry page; the student sees concrete work before choosing a path. |
+| Odoo-style app dashboard across the entire learning portal | 0/2 | Blurs the boundary between course navigation and the simulated ERP. |
+| More gradient illustration, badges or generic dashboard cards | 0/2 | Adds visual decoration without explaining an actual business task. |
+
+The Odoo card now presents an illustrated product app launcher with an Odoo-inspired purple bar, recognizable semantic app icons and restrained warm-white treatment. The two paths give functional work and coding work equal priority and show a small quotation form or module file tree rather than oversized abstract icons. The guide retains one short cyan/ink cue and red outline per topic, but replaces generic browser chrome and repeated placeholder tables with scenario-specific Odoo-style controls, records, stages and forms. The grouped index remains keyboard accessible on desktop, with a native topic picker for narrow screens; both languages and both themes are preserved. The miniature views are explicitly inert and fictional, not screenshots from a real Odoo server. SAP and Salesforce remain unavailable and visually secondary.
+
+The choices follow [Odoo's documented view and button patterns](https://www.odoo.com/documentation/19.0/applications/productivity/studio/views.html) (product familiarity), [Microsoft Learn's module/path hierarchy](https://learn.microsoft.com/en-us/training/support/learn-content-types) (separating course navigation from tasks) and [Mayer's coherence, signaling and spatial-contiguity principles](https://www.cambridge.org/core/books/abs/cambridge-handbook-of-multimedia-learning/principles-for-reducing-extraneous-processing-in-multimedia-learning/F29A19FCD34C542806F736E0661C05F5) (reduce distracting content; keep an explanation next to the control it describes). Purple denotes the Odoo-style action context, not a psychological effect. Cyan/ink callouts emphasize a learnable action and meet [WCAG contrast guidance](https://www.w3.org/WAI/WCAG21/Understanding/contrast-minimum); there is no basis to claim that this palette increases dopamine. This is a source-informed design decision, not a measured learning-outcome study.

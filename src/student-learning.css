@@ -437,3 +437,21 @@ button.coding-ticket-card:hover,.coding-ticket-card:has(button:focus-visible) {b
 .learning-path-note .secondary{flex-shrink:0}
 .path-progress-caption{font-size:13px;line-height:1.4}
 @media(max-width:740px){.learning-path-note{flex-wrap:wrap;padding:12px 14px}.learning-path-note>div{flex-basis:calc(100% - 42px)}.learning-path-note .secondary{margin-left:32px;white-space:normal}}
+
+/* Odoo paths: actual work previews, equal visual priority, one concise action. */
+.odoo-paths-page .learning-path-selector{gap:20px;max-width:960px;margin:20px 0 24px}
+.odoo-paths-page .learning-path-card{min-height:0;padding:21px;border-radius:12px;gap:10px;border:1px solid var(--study-line);border-top:3px solid #714b67;background:var(--study-surface);color:var(--study-ink);--study-muted:var(--study-card-muted,#536477);box-shadow:0 2px 7px #11182708}
+[data-theme="dark"] .odoo-paths-page .learning-path-card{--study-card-muted:#bacbd8}
+.odoo-paths-page .learning-path-card[data-path="coding"]{background:var(--study-surface);color:var(--study-ink);border:1px solid var(--study-line);border-top:3px solid #714b67}
+.odoo-paths-page .path-visual{width:100%;max-width:100%;background:#e9e1e7;border-radius:7px;padding:9px;align-self:stretch;overflow:hidden;height:177px;display:flex;align-items:center;justify-content:center}
+[data-theme="dark"] .odoo-paths-page .path-visual{background:#29303d}
+.odoo-paths-page .learning-path-card h2{font-size:26px;letter-spacing:-.03em}
+.odoo-paths-page .learning-path-card p{font-size:14px;line-height:1.5;max-width:none;min-height:42px}
+.odoo-paths-page .learning-path-card .path-meta{font-size:12px;gap:6px 10px}
+.odoo-paths-page .path-progress-caption{font-size:12px}
+.app-shell:not(.odoo-shell) .odoo-paths-page .learning-path-card :is(.primary,.path-action){background:#714b67;border-color:#714b67;color:white;min-height:44px;padding:10px 13px}
+.app-shell:not(.odoo-shell) .odoo-paths-page .learning-path-card :is(.primary,.path-action):hover{background:#5c3c54;border-color:#5c3c54;color:white}
+.odoo-paths-page .learning-path-note{max-width:960px}
+@media(max-width:740px){.odoo-paths-page .learning-path-selector{gap:14px;margin:14px 0 20px}.odoo-paths-page .learning-path-card{padding:15px;gap:9px}.odoo-paths-page .path-visual{height:166px}.odoo-paths-page .learning-path-card p{min-height:0}}
+.odoo-paths-page .path-visual{height:208px}
+@media(max-width:740px){.odoo-paths-page .path-visual{height:198px}}
