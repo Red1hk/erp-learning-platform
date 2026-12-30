@@ -455,3 +455,80 @@ button.coding-ticket-card:hover,.coding-ticket-card:has(button:focus-visible) {b
 @media(max-width:740px){.odoo-paths-page .learning-path-selector{gap:14px;margin:14px 0 20px}.odoo-paths-page .learning-path-card{padding:15px;gap:9px}.odoo-paths-page .path-visual{height:166px}.odoo-paths-page .learning-path-card p{min-height:0}}
 .odoo-paths-page .path-visual{height:208px}
 @media(max-width:740px){.odoo-paths-page .path-visual{height:198px}}
+
+/* v0.7 course navigation: one task-list surface, compact module filters and
+   fewer repeated boxes. All actions/record state remain in the simulator. */
+.app-shell:not(.odoo-shell) .sidebar .sidebar-module-link{gap:9px;min-height:34px;padding:7px 10px;font-size:12px}
+.app-shell:not(.odoo-shell) .sidebar .sidebar-module-link>span:nth-child(2){flex:1;min-width:0}
+.app-shell:not(.odoo-shell) .sidebar .sidebar-module-link .sidebar-module-count{font-size:11px;font-weight:650}
+.app-shell:not(.odoo-shell) .sidebar .nav-label{margin-top:9px}
+.app-shell:not(.odoo-shell) .catalog-page .course-overview{padding:16px 18px;gap:18px;margin-bottom:24px;border-radius:10px;box-shadow:none}
+.app-shell:not(.odoo-shell) .catalog-page .course-heading h2{font-size:20px}
+.app-shell:not(.odoo-shell) .catalog-page .course-odoo-icon{width:42px;height:42px;border-radius:9px}
+.app-shell:not(.odoo-shell) .catalog-page .course-intro p{margin:7px 0}
+.app-shell:not(.odoo-shell) .catalog-page .course-meta{gap:6px 14px;margin-top:8px}
+.app-shell:not(.odoo-shell) .catalog-page .catalog-toolbar{justify-content:flex-start;gap:10px}
+.module-filter{display:flex;align-items:center;gap:8px;min-width:0;white-space:nowrap;font-size:12px;font-weight:650;color:var(--study-muted)}
+.module-filter select{min-height:42px;max-width:220px;border:1px solid var(--study-line);border-radius:8px;background:var(--study-surface);color:var(--study-ink);padding:7px 29px 7px 10px;font:inherit;font-size:13px}
+.catalog-results{font-size:12px;color:var(--study-muted);margin-left:auto;display:flex;align-items:center;gap:8px;font-variant-numeric:tabular-nums;flex-wrap:wrap}
+.catalog-results .link-button{color:var(--study-action);font-size:12px}
+.app-shell:not(.odoo-shell) .catalog-page .module-curriculum{gap:0;background:var(--study-surface);border:1px solid var(--study-line);border-radius:10px;overflow:hidden}
+.app-shell:not(.odoo-shell) .catalog-page .module-section{border:0;border-bottom:1px solid var(--study-line);border-radius:0;box-shadow:none}
+.app-shell:not(.odoo-shell) .catalog-page .module-section:last-child{border-bottom:0}
+.app-shell:not(.odoo-shell) .catalog-page .module-heading{padding:10px 16px;background:var(--study-subtle);gap:12px}
+.app-shell:not(.odoo-shell) .catalog-page .module-heading .course-module-icon{width:34px;height:34px;border-radius:8px}
+.app-shell:not(.odoo-shell) .catalog-page .module-heading .course-module-icon svg{width:18px;height:18px}
+.app-shell:not(.odoo-shell) .catalog-page .module-heading h3{font-size:16px;line-height:1.3}
+.app-shell:not(.odoo-shell) .catalog-page .module-heading p{font-size:12px;margin-top:2px}
+.app-shell:not(.odoo-shell) .catalog-page .module-completion{display:flex;align-items:center;gap:5px;white-space:nowrap}
+.app-shell:not(.odoo-shell) .catalog-page .module-completion strong{font-size:14px}
+.app-shell:not(.odoo-shell) .catalog-page .module-section .list-head{display:none}
+.app-shell:not(.odoo-shell) .catalog-page .module-section .mission-list{border:0;border-radius:0}
+.app-shell:not(.odoo-shell) .catalog-page .module-section .mission-row{padding:9px 16px;min-height:62px}
+.app-shell:not(.odoo-shell) .catalog-page .mission-number{width:29px;height:29px;border-radius:7px;font-size:11px}
+.app-shell:not(.odoo-shell) .catalog-page .mission-meta-line{display:flex;gap:4px 8px;flex-wrap:wrap;margin-top:1px}
+.app-shell:not(.odoo-shell) .catalog-page .mission-meta-line .mission-prereq{margin:0}
+.app-shell:not(.odoo-shell) .catalog-page .mission-name .mission-verification{font-size:10.5px;margin-top:2px}
+.app-shell:not(.odoo-shell) .catalog-page .mission-name h3{font-size:14px}
+.app-shell:not(.odoo-shell) .catalog-page .module-section .open-mission{min-height:34px;padding:6px 10px;background:transparent;color:var(--study-selection-label)}
+.app-shell:not(.odoo-shell) .catalog-page .module-section .open-mission:hover{background:var(--study-selected);color:var(--study-selection-label)}
+.app-shell:not(.odoo-shell) .catalog-page .assessment-section .module-heading{background:var(--study-selected)}
+.app-shell:not(.odoo-shell) .catalog-page .assessment-label{background:transparent;border:1px solid var(--study-line);color:var(--study-selection-label)}
+.app-shell:not(.odoo-shell) .catalog-page .final-mission .open-mission{background:var(--study-action);color:var(--study-action-label)}
+/* Match learner action accents across paths, while keeping vendor plum within mock ERP records. */
+.odoo-paths-page .learning-path-card{padding:16px;gap:8px;border-top:2px solid var(--study-action)}
+.odoo-paths-page .learning-path-card[data-path="coding"]{border-top:2px solid var(--study-action)}
+.odoo-paths-page .path-visual{height:156px;padding:6px}
+.odoo-paths-page .learning-path-card h2{font-size:23px}
+.odoo-paths-page .learning-path-card p{min-height:0;font-size:13px}
+.app-shell:not(.odoo-shell) .odoo-paths-page .learning-path-card :is(.primary,.path-action){background:var(--study-action);border-color:var(--study-action);color:var(--study-action-label);min-height:40px}
+.app-shell:not(.odoo-shell) .odoo-paths-page .learning-path-card :is(.primary,.path-action):hover{background:var(--study-action-hover);border-color:var(--study-action-hover);color:var(--study-action-label)}
+.coding-ticket-card{padding:16px;min-height:174px;gap:9px;border-radius:10px;box-shadow:none}
+.coding-ticket-card :is(h2,h3){font-size:18px}
+.coding-ticket-card :is(p,.ticket-description){font-size:13px;line-height:1.5}
+.odoo-coach .mission-statement blockquote,
+[data-theme="dark"] .odoo-coach .mission-statement blockquote{
+  background:var(--study-callout);color:var(--study-callout-ink);border:1px solid var(--study-line);border-left:3px solid var(--study-action);padding:10px 12px;
+}
+.odoo-coach .guided-steps li::before,
+[data-theme="dark"] .odoo-coach .guided-steps li::before{background:var(--study-selected);color:var(--study-selection-label);border:1px solid var(--study-line)}
+.odoo-coach .coach-heading{padding:13px 15px}
+.odoo-coach>.task-card,[data-theme="dark"] .odoo-coach>.task-card{padding:13px 15px}
+@media(max-width:760px){
+  .app-shell:not(.odoo-shell) .catalog-page .catalog-toolbar{gap:8px}
+  .module-filter{flex:1 1 100%}
+  .module-filter select{flex:1;max-width:none}
+  .app-shell:not(.odoo-shell) .catalog-page .search-field{min-width:0;flex:1 1 100%;width:auto}
+  .catalog-results{width:100%;margin:2px 0}
+  .app-shell:not(.odoo-shell) .catalog-page .module-completion{display:grid;gap:0;text-align:right}
+  .app-shell:not(.odoo-shell) .catalog-page .module-heading,.app-shell:not(.odoo-shell) .catalog-page .module-section .mission-row{padding:9px 11px}
+  .app-shell:not(.odoo-shell) .catalog-page .module-heading p{font-size:11px}
+  .app-shell:not(.odoo-shell) .catalog-page .module-section .mission-row{gap:7px}
+  .app-shell:not(.odoo-shell) .catalog-page .mission-row .time{grid-column:1;grid-row:2}
+  .app-shell:not(.odoo-shell) .catalog-page .mission-row .tag{grid-column:1;grid-row:3}
+  .app-shell:not(.odoo-shell) .catalog-page .open-mission{min-height:42px;grid-column:2;grid-row:2/4}
+  .odoo-paths-page .learning-path-card{padding:13px}
+  .odoo-paths-page .path-visual{height:128px}
+  .odoo-coach>.task-card,[data-theme="dark"] .odoo-coach>.task-card{padding:13px}
+  .erp-desktop .erp-kanban{min-height:155px}
+}

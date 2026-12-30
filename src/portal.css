@@ -451,3 +451,33 @@
 .guide-form-toprow{width:100%}
 .guide-form-toprow .guide-statusbar{margin-left:auto}
 @media(max-width:590px){.guide-form-toprow .guide-statusbar{margin-left:0}}
+
+/* Compact interior views only. The approved v0.6.1 hero styles are untouched. */
+.learning-portal[data-testid="portal-progress"] .portal-page-heading{padding-bottom:16px}
+.learning-portal[data-testid="portal-progress"] .portal-progress-overview{padding:16px 20px;gap:15px}
+.learning-portal[data-testid="portal-progress"] .portal-coding-overview{margin-top:12px}
+.learning-portal[data-testid="portal-progress"] .portal-progress-summary h2{font-size:19px}
+.learning-portal[data-testid="portal-progress"] .portal-progress-summary p{font-size:12px}
+.learning-portal[data-testid="portal-progress"] .portal-progress-meter strong{font-size:24px}
+.learning-portal[data-testid="portal-progress"] .portal-stat-mark{padding:10px 12px;font-size:16px;min-width:50px}
+.learning-portal[data-testid="portal-progress"] .portal-module-row{grid-template-columns:minmax(110px,1fr) minmax(85px,1fr) 42px;gap:13px;padding:11px 16px}
+.learning-portal[data-testid="portal-progress"] .portal-progress-modules{margin-top:21px}
+.learning-portal[data-testid="portal-progress"] .portal-progress-detail{margin-top:19px}
+.learning-portal[data-testid="portal-progress"] .portal-progress-transfer .portal-progress-details{margin-top:16px}
+.learning-portal[data-testid="portal-progress"] .progress-transfer{padding:15px 17px;border-radius:10px;margin-bottom:0}
+.learning-portal[data-testid="portal-progress"] .progress-transfer p{max-width:92ch}
+.learning-portal[data-testid="portal-progress"] .progress-history{padding:15px 17px;border-radius:10px}
+.learning-portal[data-testid="portal-progress"] .history-empty{display:flex;gap:12px;align-items:center;padding:12px 0;color:var(--portal-muted)}
+.learning-portal[data-testid="portal-progress"] .history-empty>div{flex:1}
+.learning-portal[data-testid="portal-progress"] .history-empty strong{color:var(--portal-ink)}
+.learning-portal[data-testid="portal-progress"] .history-empty p{margin:3px 0;font-size:12px}
+.guide-topic-nav{gap:14px}
+.guide-topic-group h3{display:flex;align-items:center;justify-content:space-between;margin-bottom:4px;border-bottom:1px solid var(--portal-border);padding:0 0 5px}
+.guide-topic-group h3 span{font-size:10px;color:var(--portal-muted);font-variant-numeric:tabular-nums}
+.guide-topic-group button{min-height:32px;padding-top:5px;padding-bottom:5px;font-size:13px!important}
+@media(max-width:640px){
+  .learning-portal[data-testid="portal-progress"] .portal-progress-overview{padding:13px;gap:12px}
+  .learning-portal[data-testid="portal-progress"] .portal-module-row{grid-template-columns:minmax(95px,1fr) minmax(45px,.6fr) 34px;gap:8px;padding:11px}
+  .learning-portal[data-testid="portal-progress"] .history-empty{flex-wrap:wrap}
+  .learning-portal[data-testid="portal-progress"] .history-empty button{margin-left:30px}
+}

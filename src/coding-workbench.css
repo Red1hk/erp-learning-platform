@@ -267,3 +267,19 @@
 .coding-verification-checks{display:flex;flex-wrap:wrap;gap:6px 12px;list-style:none;padding:0;margin:7px 0 0;font-size:11px;font-weight:600}
 .coding-verification-checks li{display:flex;gap:4px;align-items:center;color:var(--cw-muted)}
 .coding-verification-checks li.verified{color:var(--cw-green)}
+
+/* Keep the current exercise action and result controls in view; do not change
+   the execution engine or the ERP-inspired document. */
+.coding-workbench{--cw-cue-bg:#e1f5f8;--cw-cue-ink:#114254;--cw-cue-edge:#0e7490}
+.coding-workbench[data-theme=dark]{--cw-cue-bg:#1c4052;--cw-cue-ink:#e0fcff;--cw-cue-edge:#67e8f9}
+.coding-body{padding-top:12px}
+.coding-heading{margin-bottom:10px}
+.coding-heading h1{font-size:clamp(21px,2.3vw,28px)}
+.coding-workspace-caption{margin-bottom:6px}
+.coding-stages{padding:6px 0}
+.coding-callout{background:var(--cw-cue-bg);color:var(--cw-cue-ink);border:1px solid var(--cw-border);border-left:3px solid var(--cw-cue-edge);padding:7px 10px;margin:7px 0 11px}
+.coding-callout-number{background:var(--cw-cue-edge);color:var(--cw-surface)}
+.coding-workbench[data-theme=dark] .coding-callout-number{color:#102537}
+.coding-grid{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+@media(min-width:1181px){.coding-record-result{padding-top:9px}.coding-description{margin:6px 0!important}.coding-source textarea,.coding-patch-editor{min-height:112px}}
+@media(max-width:1180px){.coding-grid{grid-template-columns:1fr}}

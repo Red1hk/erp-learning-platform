@@ -10,8 +10,8 @@ describe('learning guide registry', () => {
   })
   it('keeps prior topics and adds a visible coding walkthrough', () => {
     const topics=guideGroups.flatMap(group=>group.bricks)
-    expect(topics.length).toBe(18)
-    expect(topics.map(topic=>topic.id)).toEqual(expect.arrayContaining(['choose-platform','preferences','progress-data','request','workspace','evaluate','technical','crm','sales','purchase','inventory','accounting','contacts','project','capstone','code-reproduce','code-test','code-deploy']))
+    expect(topics.length).toBe(22)
+    expect(topics.map(topic=>topic.id)).toEqual(expect.arrayContaining(['choose-platform','preferences','progress-data','request','workspace','evaluate','technical','crm','sales','purchase','inventory','accounting','contacts','project','capstone','manufacturing','quality','maintenance','production-capstone','code-reproduce','code-test','code-deploy']))
     expect(topics.filter(topic=>topic.scene.layout==='coding').length).toBe(3)
   })
   it('uses task-specific record data and exact focus controls', () => {
