@@ -13,7 +13,7 @@
 .mrp-workspace .erp-sheet-fields strong{font-weight:600}
 .mrp-material-lines table{min-width:565px}
 .mrp-workspace .erp-line-grid td,.mrp-workspace .erp-line-grid th{white-space:nowrap}
-.mrp-result-strip{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0;margin-top:22px;border:1px solid var(--erp-border,#dedde0);border-radius:6px;background:var(--erp-layer-alt,#f8f8f8);padding:4px}
+.mrp-result-strip{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0;margin-top:22px;border:1px solid var(--erp-border,#dedde0);border-radius:6px;background:var(--erp-layer,#f8f8f8);padding:4px}
 .mrp-result-strip>div{display:flex;flex-direction:column;align-items:flex-start;gap:6px;min-width:0;padding:12px 14px;border-right:1px solid var(--erp-border,#dedde0)}
 .mrp-result-strip>div:last-child{border-right:0}
 .mrp-result-strip>div>span{font-size:12px;color:var(--erp-muted,#657078);line-height:1.35}
@@ -23,7 +23,7 @@
 .mrp-notice svg{flex:none;margin-top:1px}
 .mrp-bom-operation{margin-top:18px;display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;font-size:13px;padding:12px 0;color:var(--erp-muted,#69717a)}
 .mrp-bom-operation strong{color:var(--erp-fg,#343a40)}
-.mrp-operation-panel,.mrp-inspection{display:flex;align-items:flex-start;gap:14px;padding:14px;margin:12px 0 18px;border:1px solid var(--erp-border,#dedde0);border-radius:6px;background:var(--erp-layer-alt,#f8f8f8)}
+.mrp-operation-panel,.mrp-inspection{display:flex;align-items:flex-start;gap:14px;padding:14px;margin:12px 0 18px;border:1px solid var(--erp-border,#dedde0);border-radius:6px;background:var(--erp-layer,#f8f8f8)}
 .mrp-operation-panel>svg{flex:none;color:var(--erp-plum,#714b67)}
 .mrp-operation-panel>div{flex:1;min-width:0}
 .mrp-operation-panel h3,.mrp-inspection h3{margin:0 0 6px;font-size:15px;color:var(--erp-fg,#343940)}
@@ -67,4 +67,9 @@
   .mrp-operation-panel,.mrp-inspection{gap:10px;padding:12px}
   .mrp-operation-panel{flex-wrap:wrap}
   .mrp-equipment-banner{padding:12px}
+}
+
+@media(max-width:620px){
+  .erp-desktop.mrp-mode .erp-menu{order:3;flex-basis:100%;min-width:0;flex-wrap:wrap;padding-top:3px;border-top:1px solid #ffffff24}
+  .erp-desktop.mrp-mode .erp-menu button{white-space:normal;text-align:left;max-width:100%}
 }
