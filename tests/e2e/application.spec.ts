@@ -971,6 +971,10 @@ test('portal guide presents annotated control-focused callouts, topic navigation
   // Remove decorative browser chrome; show one readable adjacent teaching cue.
   await expect(page.locator('.guide-browser-dots')).toHaveCount(0);
   await expect(highlight).toContainText('Start learning');
+  const focusColor=await highlight.evaluate(node=>getComputedStyle(node).outlineColor);
+  const [fr,fg,fb]=focusColor.match(/[\d.]+/g)!.slice(0,3).map(Number);
+  expect(fr).toBeGreaterThan(fg);
+  expect(fr).toBeGreaterThan(fb);
   const explanation=(await callout.textContent()??'').trim();
   expect(explanation.length).toBeGreaterThan(15);
   expect(explanation.length).toBeLessThan(420);
@@ -1003,6 +1007,18 @@ test('portal guide presents annotated control-focused callouts, topic navigation
   await page.getByTestId('guide-brick-accounting').click();
   await expect(page.getByTestId('guide-record-fields')).toBeVisible();
   await expect(page.getByTestId('guide-record-table')).toHaveCount(0);
+  for (const id of ['contacts','project']) {
+    await page.getByTestId('guide-brick-'+id).click();
+    await expect(topic).toContainText(new RegExp(id,'i'));
+    await expect(page.getByTestId('guide-record-fields')).toBeVisible();
+    await expect(highlight).toHaveCount(1);
+    await expect(callout).toHaveCount(1);
+    const marker=await highlight.boundingBox(), note=await callout.boundingBox();
+    expect(marker&&note).toBeTruthy();
+    const horizontalGap=Math.max(0,marker!.x-note!.x-note!.width,note!.x-marker!.x-marker!.width);
+    const verticalGap=Math.max(0,marker!.y-note!.y-note!.height,note!.y-marker!.y-marker!.height);
+    expect(Math.hypot(horizontalGap,verticalGap),'contextual note should sit beside the highlighted control').toBeLessThanOrEqual(100);
+  }
   await page.getByTestId('guide-brick-code-deploy').click();
   await expect(highlight).toContainText(/deploy/i);
   await expect(callout).toContainText(/deploy|rule/i);
