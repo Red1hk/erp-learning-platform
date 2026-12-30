@@ -117,7 +117,7 @@
 {/snippet}
 {#snippet outputLedger()}
   <div class="mrp-result-strip" aria-label={tr('Production outcome','Résultat de la production')}>
-    <div><span>{tr('To manufacture','À fabriquer')}</span><strong data-testid="state-mrpOrderQuantity">{orderQuantity}</strong></div>
+    <div><span>{tr('Order quantity','Quantité demandée')}</span><strong data-testid="state-mrpOrderQuantity">{orderQuantity}</strong></div>
     <div><span>{tr('Finished goods on hand','Produits finis en stock')}</span><strong data-testid="state-mrpFinishedStock">{finished}</strong></div>
     <div><span>{tr('Quality','Qualité')}</span><strong data-testid="state-mrpQualityStatus" class={badge(qualityStatus)}>{status(qualityStatus)}</strong></div>
   </div>
@@ -148,6 +148,7 @@
     {#if quantityEditable}<button class="erp-btn outline" form="mrp-order-form" type="submit" data-testid="action-mrpEditOrder">{tr('Save','Enregistrer')}</button>{#if quantityDirty}<button class="erp-btn ghost" onclick={discardFields}>{tr('Discard','Abandonner')}</button>{/if}{/if}
     {#if orderStatus==='draft'&&has('mrpConfirmOrder')}<button class="erp-btn primary" data-testid="action-mrpConfirmOrder" disabled={quantityDirty} onclick={()=>run({type:'mrpConfirmOrder'})}>{tr('Confirm','Confirmer')}</button>{/if}
     {#if orderStatus==='confirmed'&&has('mrpReserveComponents')}<button class="erp-btn primary" data-testid="action-mrpReserveComponents" disabled={quantityDirty} onclick={()=>run({type:'mrpReserveComponents'})}>{tr('Check Availability','Vérifier la disponibilité')}</button>{/if}
+    {#if (orderStatus==='reserved'||orderStatus==='inProgress')&&has('mrpStartWork')}<button class="erp-btn primary" data-testid="open-mrp-work-orders" onclick={()=>go('workOrders')}>{tr('Work Orders','Ordres de travail')} <Icon name="arrow" size={15}/></button>{/if}
     {#if orderStatus==='produced'&&qualityStatus==='failed'&&has('mrpRework')}<button class="erp-btn primary" data-testid="action-mrpRework" onclick={()=>run({type:'mrpRework'})}>{tr('Rework','Retoucher')}</button>{/if}
     {#if ['confirmed','reserved','inProgress','produced'].includes(orderStatus)&&has('mrpMarkDone')}<button class="erp-btn {orderStatus==='produced'?'primary':'outline'}" data-testid="action-mrpMarkDone" disabled={quantityDirty} onclick={()=>run({type:'mrpMarkDone'})}>{tr('Produce','Produire')}</button>{/if}
   </div>{@render statusbar()}</div>

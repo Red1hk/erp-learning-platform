@@ -73,3 +73,6 @@
   .erp-desktop.mrp-mode .erp-menu{order:3;flex-basis:100%;min-width:0;flex-wrap:wrap;padding-top:3px;border-top:1px solid #ffffff24}
   .erp-desktop.mrp-mode .erp-menu button{white-space:normal;text-align:left;max-width:100%}
 }
+
+.erp-desktop.mrp-mode .erp-role select{max-width:190px}
+@media(max-width:620px){.erp-desktop.mrp-mode .erp-role select{max-width:clamp(115px,42vw,170px)}}
