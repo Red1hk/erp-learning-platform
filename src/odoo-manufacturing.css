@@ -1,0 +1,70 @@
+/* A document-focused Odoo training workspace: the current records and their real
+   consequences stay visible, while simulated operations retain separate roles. */
+.mrp-workspace{min-width:0;max-width:100%;color:var(--erp-fg,#333a40)}
+.mrp-workspace .erp-list-table{min-width:570px}
+.mrp-workspace .erp-actions{flex-wrap:wrap}
+.mrp-workspace .mrp-form-layout{display:block}
+.mrp-workspace .mrp-document{max-width:1150px;margin-inline:auto;min-height:0;padding-bottom:22px}
+.mrp-workspace .erp-doc-heading h1{overflow-wrap:anywhere}
+.mrp-workspace .erp-smart-row{justify-content:flex-end;gap:6px;flex-wrap:wrap}
+.mrp-workspace .erp-smart-row button{min-width:94px}
+.mrp-workspace .erp-sheet-fields{margin-bottom:22px}
+.mrp-workspace .erp-sheet-fields button{justify-self:start;text-align:left;font-size:13px}
+.mrp-workspace .erp-sheet-fields strong{font-weight:600}
+.mrp-material-lines table{min-width:565px}
+.mrp-workspace .erp-line-grid td,.mrp-workspace .erp-line-grid th{white-space:nowrap}
+.mrp-result-strip{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0;margin-top:22px;border:1px solid var(--erp-border,#dedde0);border-radius:6px;background:var(--erp-layer-alt,#f8f8f8);padding:4px}
+.mrp-result-strip>div{display:flex;flex-direction:column;align-items:flex-start;gap:6px;min-width:0;padding:12px 14px;border-right:1px solid var(--erp-border,#dedde0)}
+.mrp-result-strip>div:last-child{border-right:0}
+.mrp-result-strip>div>span{font-size:12px;color:var(--erp-muted,#657078);line-height:1.35}
+.mrp-result-strip>div>strong:not(.odoo-badge){font-size:23px;font-weight:650;color:var(--erp-fg,#3c3742);line-height:1.1}
+.mrp-result-strip .odoo-badge{white-space:normal}
+.mrp-notice{display:flex;align-items:flex-start;gap:8px;font-size:13px;line-height:1.45;margin:15px 0 0;padding:10px 12px;border-left:3px solid #be8534;background:#fff3df;color:#79501c;border-radius:0 4px 4px 0}
+.mrp-notice svg{flex:none;margin-top:1px}
+.mrp-bom-operation{margin-top:18px;display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;font-size:13px;padding:12px 0;color:var(--erp-muted,#69717a)}
+.mrp-bom-operation strong{color:var(--erp-fg,#343a40)}
+.mrp-operation-panel,.mrp-inspection{display:flex;align-items:flex-start;gap:14px;padding:14px;margin:12px 0 18px;border:1px solid var(--erp-border,#dedde0);border-radius:6px;background:var(--erp-layer-alt,#f8f8f8)}
+.mrp-operation-panel>svg{flex:none;color:var(--erp-plum,#714b67)}
+.mrp-operation-panel>div{flex:1;min-width:0}
+.mrp-operation-panel h3,.mrp-inspection h3{margin:0 0 6px;font-size:15px;color:var(--erp-fg,#343940)}
+.mrp-operation-panel p,.mrp-inspection p{margin:0;line-height:1.55;font-size:13px;color:var(--erp-muted,#545e64)}
+.mrp-inspect-icon{width:42px;height:42px;display:grid;place-items:center;border-radius:6px;background:#e0ede9;color:#227963;flex:0 0 42px}
+.mrp-inspection .mrp-observation{margin-top:12px;padding:10px;border-radius:4px;background:#f9ebd3;color:#79501c}
+.mrp-inspection .mrp-observation.ok{background:#ddf2e7;color:#2b7559}
+.erp-desktop .erp-btn.mrp-pass{background:#347b68;border-color:#347b68}
+.erp-desktop .erp-btn.mrp-fail{border-color:#aa4e52;color:#aa4e52}
+.mrp-equipment-banner{display:flex;align-items:center;gap:16px;justify-content:space-between;padding:16px 20px;border-bottom:1px solid var(--erp-border,#dedde0);background:var(--erp-layer,#fff)}
+.mrp-equipment-banner>div{display:flex;flex-direction:column;gap:4px}
+.mrp-equipment-banner small{color:var(--erp-muted,#657078);font-size:12px}
+.mrp-equipment-banner strong{font-size:15px;font-weight:600}
+.mrp-maintenance-board{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;padding:16px}
+.mrp-maintenance-board section{min-width:0;min-height:170px;border-right:1px solid var(--erp-border,#dedde0);padding-right:10px}
+.mrp-maintenance-board section:last-child{border-right:0;padding-right:0}
+.mrp-maintenance-board header{display:flex;align-items:center;justify-content:space-between;border-bottom:3px solid #b8a9b8;gap:4px;padding:6px 0 10px;margin-bottom:12px}
+.mrp-maintenance-board header h3{font-size:13px;margin:0;font-weight:650}
+.mrp-maintenance-board header span{font-size:12px;color:var(--erp-muted,#657078)}
+.mrp-maintenance-card{width:100%;text-align:left;min-width:0;overflow-wrap:anywhere;padding:12px;gap:7px}
+.mrp-maintenance-card strong{font-size:14px;color:var(--erp-fg,#383b41)}
+.mrp-board-empty{font-size:12px;color:var(--erp-muted,#657078);margin:10px 0}
+.mrp-finished-tab{margin-top:24px}
+.mrp-stock-note{font-size:12px;line-height:1.5;color:var(--erp-muted,#657078);margin:14px 0 0}
+[data-theme="dark"] .mrp-workspace .mrp-notice,[data-theme="dark"] .mrp-workspace .mrp-inspection .mrp-observation{background:#5b4026;color:#ffe3ae}
+[data-theme="dark"] .mrp-workspace .mrp-inspection .mrp-observation.ok{background:#194b43;color:#b0ecdb}
+[data-theme="dark"] .mrp-workspace .mrp-inspect-icon{background:#194b43;color:#b0ecdb}
+[data-theme="dark"] .erp-desktop .erp-btn.mrp-fail{border-color:#cf8990;color:#f4b4b9}
+@media(max-width:780px){
+  .mrp-maintenance-board{grid-template-columns:1fr}
+  .mrp-maintenance-board section{min-height:0;padding:0 0 10px;border-right:0}
+  .mrp-maintenance-board section:last-child{padding-bottom:0}
+}
+@media(max-width:620px){
+  .mrp-workspace .erp-smart-row{justify-content:flex-start}
+  .mrp-workspace .erp-smart-row button{min-width:0;flex:1 1 95px}
+  .mrp-result-strip{grid-template-columns:1fr}
+  .mrp-result-strip>div{border-right:0;border-bottom:1px solid var(--erp-border,#dedde0);flex-direction:row;align-items:center;justify-content:space-between;gap:10px;padding:9px 10px}
+  .mrp-result-strip>div:last-child{border-bottom:0}
+  .mrp-result-strip>div>strong:not(.odoo-badge){font-size:19px}
+  .mrp-operation-panel,.mrp-inspection{gap:10px;padding:12px}
+  .mrp-operation-panel{flex-wrap:wrap}
+  .mrp-equipment-banner{padding:12px}
+}

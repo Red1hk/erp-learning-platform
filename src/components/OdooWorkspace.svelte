@@ -4,26 +4,29 @@
   import type { Action, BusinessState, Lesson, Role } from '../lib/contracts'
   import { quoteTotal, purchaseTotal as procurementTotal } from '../lib/simulation'
   import Icon from './Icon.svelte'
+  import OdooManufacturing from './OdooManufacturing.svelte'
   import OdooExpansion from './OdooExpansion.svelte'
   import { workspaceText, type WorkspaceLanguage } from '../lib/workspaceLocale'
   import { translateMessage } from '../lib/i18n'
   import '../odoo-modules.css'
 
-  type Module = 'crm' | 'sales' | 'purchase' | 'inventory' | 'accounting' | 'contacts' | 'project'
-  type Screen = 'pipeline' | 'opportunity' | 'rfqs' | 'purchaseOrders' | 'purchaseOrder' | 'quotations' | 'orders' | 'overview' | 'deliveries' | 'receipts' | 'invoices' | 'quotation' | 'delivery' | 'receipt' | 'invoice' | 'launcher' | 'contacts' | 'project'
+  type Module = 'crm' | 'sales' | 'purchase' | 'inventory' | 'accounting' | 'contacts' | 'project' | 'manufacturing' | 'quality' | 'maintenance'
+  type Screen = 'pipeline' | 'opportunity' | 'rfqs' | 'purchaseOrders' | 'purchaseOrder' | 'quotations' | 'orders' | 'overview' | 'deliveries' | 'receipts' | 'invoices' | 'quotation' | 'delivery' | 'receipt' | 'invoice' | 'launcher' | 'contacts' | 'project' | 'manufacturing' | 'quality' | 'maintenance' | 'productionStock'
   type Feedback = { ok:boolean; message:string; section?:string } | null
   let { business, lesson, feedback, run, coachOpen, toggleCoach, openCatalog, openProgress, onCheck, onInstructions, passed, totalChecks, coach, language = 'en', openHome, openGuide, theme = 'light', onLanguageChange, onThemeChange }: {
     business: BusinessState; lesson: Lesson; feedback: Feedback; run: (action:Action)=>boolean; coachOpen:boolean; toggleCoach:()=>void; openCatalog:()=>void; openProgress:()=>void; onCheck:()=>void; onInstructions?:()=>void; passed:number; totalChecks:number; coach:Snippet; language?:WorkspaceLanguage; openHome?:()=>void; openGuide?:()=>void; theme?:'light'|'dark'; onLanguageChange?:(language:WorkspaceLanguage)=>void; onThemeChange?:(theme:'light'|'dark')=>void
   } = $props()
-  const tr = (english:string) => workspaceText(language, english)
-  const moduleNames = {crm:'CRM',sales:'Sales',purchase:'Purchase',inventory:'Inventory',accounting:'Accounting',contacts:'Contacts',project:'Project'}
-  let apps = $derived<Module[]>(['crm','sales','purchase','inventory','accounting',...(business.contactCompany?['contacts' as const]:[]),...(business.projectName?['project' as const]:[])])
+  const productionTranslations:Record<string,string>={Manufacturing:'Production',Quality:'Qualité',Maintenance:'Maintenance',Manufacturer:'Opérateur de production','Quality inspector':'Contrôleur qualité','Maintenance technician':'Technicien de maintenance'}
+  const tr = (english:string) => language==='fr'&&productionTranslations[english]?productionTranslations[english]:workspaceText(language, english)
+  const moduleNames = {crm:'CRM',sales:'Sales',purchase:'Purchase',inventory:'Inventory',accounting:'Accounting',contacts:'Contacts',project:'Project',manufacturing:'Manufacturing',quality:'Quality',maintenance:'Maintenance'}
+  let production = $derived(business.mrpProduct!==undefined)
+  let apps = $derived<Module[]>(production?['manufacturing','quality','maintenance','inventory']:['crm','sales','purchase','inventory','accounting',...(business.contactCompany?['contacts' as const]:[]),...(business.projectName?['project' as const]:[])])
   const crmStages = [{id:'new',label:'New'}, {id:'qualified',label:'Qualified'}, {id:'won',label:'Won'}] as const
   const purchaseStatus = {draft:'RFQ',sent:'RFQ Sent',confirmed:'Purchase Order'}
-  let roles = $derived<{id:Role;name:string}[]>(lesson.role==='project-manager'?[{id:'project-manager',name:'Project manager'}]:[{id:'salesperson',name:'Salesperson'}, {id:'manager',name:'Sales manager'}, {id:'buyer',name:'Purchase buyer'}, {id:'warehouse',name:'Warehouse operator'}, {id:'accountant',name:'Accountant'}])
+  let roles = $derived<{id:Role;name:string}[]>(production?[{id:'manufacturer',name:'Manufacturer'},{id:'warehouse',name:'Warehouse operator'},{id:'quality-inspector',name:'Quality inspector'},{id:'maintenance-technician',name:'Maintenance technician'}]:lesson.role==='project-manager'?[{id:'project-manager',name:'Project manager'}]:[{id:'salesperson',name:'Salesperson'}, {id:'manager',name:'Sales manager'}, {id:'buyer',name:'Purchase buyer'}, {id:'warehouse',name:'Warehouse operator'}, {id:'accountant',name:'Accountant'}])
   const quoteStatus = {draft:'Draft quotation',sent:'Quotation sent',approval:'Awaiting approval',approved:'Discount approved',confirmed:'Sales Order confirmed'}
   const invoiceStatus = {none:'No invoice',draft:'Draft',posted:'Posted',paid:'Paid'}
-  const screens: Record<Screen,string> = {pipeline:'Pipeline',opportunity:'Opportunity',rfqs:'Requests for Quotation',purchaseOrders:'Purchase Orders',purchaseOrder:'Purchase Order',quotations:'Quotations',orders:'Orders',overview:'Inventory Overview',deliveries:'Delivery Orders',receipts:'Receipts',invoices:'Invoices',quotation:'Sales order',delivery:'Delivery order',receipt:'Receipt',invoice:'Customer Invoice',launcher:'Applications',contacts:'Contacts',project:'Projects'}
+  const screens: Record<Screen,string> = {pipeline:'Pipeline',opportunity:'Opportunity',rfqs:'Requests for Quotation',purchaseOrders:'Purchase Orders',purchaseOrder:'Purchase Order',quotations:'Quotations',orders:'Orders',overview:'Inventory Overview',deliveries:'Delivery Orders',receipts:'Receipts',invoices:'Invoices',quotation:'Sales order',delivery:'Delivery order',receipt:'Receipt',invoice:'Customer Invoice',launcher:'Applications',contacts:'Contacts',project:'Projects',manufacturing:'Manufacturing Orders',quality:'Quality Checks',maintenance:'Maintenance Requests',productionStock:'Inventory'}
   // Intentional one-transaction sandbox: identifiers are stable fictional references.
   const seq = () => (lesson.title.match(/^\d+/)?.[0]??'01').padStart(5,'0')
   let documentId = $derived('S'+seq())
@@ -32,9 +35,9 @@
   let invoiceId = $derived('INV/2026/'+seq())
   let purchaseId = $derived('P'+seq())
   let pipelineEl = $state<HTMLDivElement>()
-  const initialModule = untrack(()=>business.contactCompany?'contacts':business.projectName?'project':business.role==='buyer'?'purchase':business.role==='warehouse'?'inventory':business.role==='accountant'?'accounting':business.crmStage!==undefined&&!business.crmQuotationCreated?'crm':'sales') as Module
+  const initialModule = untrack(()=>business.mrpProduct!==undefined?(lesson.section==='quality'?'quality':lesson.section==='maintenance'?'maintenance':'manufacturing'):business.contactCompany?'contacts':business.projectName?'project':business.role==='buyer'?'purchase':business.role==='warehouse'?'inventory':business.role==='accountant'?'accounting':business.crmStage!==undefined&&!business.crmQuotationCreated?'crm':'sales') as Module
   let module = $state<Module>(initialModule)
-  let screen = $state<Screen>(initialModule==='contacts'?'contacts':initialModule==='project'?'project':initialModule==='crm'?'pipeline':initialModule==='purchase'?'rfqs':initialModule==='inventory'?'overview':initialModule==='accounting'?'invoices':'quotations')
+  let screen = $state<Screen>(initialModule==='manufacturing'||initialModule==='quality'||initialModule==='maintenance'?initialModule:initialModule==='contacts'?'contacts':initialModule==='project'?'project':initialModule==='crm'?'pipeline':initialModule==='purchase'?'rfqs':initialModule==='inventory'?'overview':initialModule==='accounting'?'invoices':'quotations')
   let backScreen = $state<Screen>('quotations')
   let purchaseBackScreen = $state<Screen>('rfqs')
   let menu = $state<'orders'|'purchaseOrders'|'operations'|'customers'|'user'|null>(null)
@@ -53,6 +56,8 @@
   let replenishmentQty = $state<number|undefined>(untrack(()=>Math.max(1,business.purchaseStatus==='confirmed'?(business.purchaseQuantity??0)-business.replenished:business.quantity-business.delivered-business.stock)))
   let paymentAmount = $state<number|undefined>(untrack(()=>Math.max(0,Math.round((business.invoiceTotal-business.payment)*100)/100)))
   let expansionNavCounter = $state(0)
+  let productionView = $state<'orders'|'workOrders'|'bom'|'checks'|'requests'|'stock'>('orders')
+  let manufacturingComponent = $state<ReturnType<typeof OdooManufacturing>>()
   let expansionComponent = $state<ReturnType<typeof OdooExpansion>>()
   let localAlert = $state('')
   let feedbackArmed = $state(false)
@@ -117,6 +122,7 @@
     try{return quoteTotal({...business,quantity:quantityDraft,unitPrice:priceDraft,discount:discountDraft})}catch{return null}
   })
   function discardGuard(){
+    if((screen==='manufacturing'||screen==='quality'||screen==='maintenance'||screen==='productionStock')&&manufacturingComponent&&!manufacturingComponent.confirmLeave())return false
     if((screen==='contacts'||screen==='project')&&expansionComponent&&!expansionComponent.confirmLeave())return false
     if(screen==='quotation'&&editable&&dirty){
       if(!window.confirm(tr('Discard unsaved changes to this quotation?')))return false
@@ -141,7 +147,13 @@
     if(!discardGuard())return
     expansionNavCounter++;module=nextModule;screen=next;menu=null;filter='';modal=null;quoteTab='lines';clearFeedback()
   }
-  function openApp(app:Module){navigate(app==='contacts'?'contacts':app==='project'?'project':app==='crm'?'pipeline':app==='sales'?'quotations':app==='purchase'?'rfqs':app==='inventory'?'overview':'invoices',app)}
+  function openApp(app:Module){
+    if(production){if(app==='manufacturing')openProduction('manufacturing','orders');else if(app==='quality')openProduction('quality','checks');else if(app==='maintenance')openProduction('maintenance','requests');else if(app==='inventory')openProduction('productionStock','stock');return}
+    navigate(app==='contacts'?'contacts':app==='project'?'project':app==='crm'?'pipeline':app==='sales'?'quotations':app==='purchase'?'rfqs':app==='inventory'?'overview':'invoices',app)}
+  function openProduction(next:Screen,target:typeof productionView){
+    if(!discardGuard())return
+    productionView=target;expansionNavCounter++;screen=next;module=next==='productionStock'?'inventory':next as Module;menu=null;filter='';modal=null;clearFeedback()
+  }
   function openRecord(){
     if(screen==='quotations'||screen==='orders'){backScreen=screen;navigate('quotation','sales')}
     else if(screen==='rfqs'||screen==='purchaseOrders'){purchaseBackScreen=screen;navigate('purchaseOrder','purchase')}
@@ -224,6 +236,16 @@
           <button data-testid="nav-contacts" onclick={()=>navigate('contacts','contacts')}>{tr('Contacts')}</button>
         {:else if module==='project'}
           <button data-testid="nav-projects" onclick={()=>navigate('project','project')}>{tr('Projects')}</button>
+        {:else if module==='manufacturing'}
+          <button data-testid="nav-mrp-orders" onclick={()=>openProduction('manufacturing','orders')}>{language==='fr'?'Ordres de fabrication':'Manufacturing Orders'}</button>
+          <button data-testid="nav-mrp-work-orders" onclick={()=>openProduction('manufacturing','workOrders')}>{language==='fr'?'Ordres de travail':'Work Orders'}</button>
+          <button data-testid="nav-mrp-bom" onclick={()=>openProduction('manufacturing','bom')}>{language==='fr'?'Nomenclatures':'Bills of Materials'}</button>
+        {:else if module==='quality'}
+          <button data-testid="nav-quality-checks" onclick={()=>openProduction('quality','checks')}>{language==='fr'?'Contrôles qualité':'Quality Checks'}</button>
+        {:else if module==='maintenance'}
+          <button data-testid="nav-maintenance-requests" onclick={()=>openProduction('maintenance','requests')}>{language==='fr'?'Demandes de maintenance':'Maintenance Requests'}</button>
+        {:else if module==='inventory'&&production}
+          <button data-testid="nav-production-stock" onclick={()=>openProduction('productionStock','stock')}>{language==='fr'?'Stock de production':'Production Stock'}</button>
         {:else if module==='inventory'}
           <button data-testid="nav-overview" onclick={()=>navigate('overview','inventory')}>{tr("Overview")}</button>
           <div class="erp-dropdown"><button data-testid="menu-operations" aria-expanded={menu==='operations'} onclick={()=>menu=menu==='operations'?null:'operations'}>{tr("Operations")} <span aria-hidden="true">▾</span></button>
@@ -273,6 +295,12 @@
                       <path d="M7 14h34l-3 21H11z" fill="#69a8a6"/><path d="M7 14h16l1 21H11z" fill="#a8cdb9"/><path d="M1 7h8l6 27h22" fill="none" stroke="#287f83" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/><circle cx="18" cy="41" r="4" fill="#526a78"/><circle cx="33" cy="41" r="4" fill="#526a78"/>
                     {:else if app==='inventory'}
                       <path d="M4 13 24 3l20 10v24L24 46 4 37z" fill="#a6bc8d"/><path d="M4 13 24 23v23L4 37z" fill="#e0bc78"/><path d="M24 23 44 13v24L24 46z" fill="#648d79"/><path d="m12 9 20 10v10l-7-4v-9L5 7" fill="#fff3" opacity=".78"/>
+                    {:else if app==='manufacturing'}
+                      <path d="M4 42V19l14 8V15l13 7V5h8v37Z" fill="#8d7092"/><path d="M4 42h35v4H4Z" fill="#664e6c"/><path d="M9 32h7v6H9m11-6h7v6h-7m11-6h5v6h-5" fill="#f2decf"/><path d="M37 5h4v37h-4z" fill="#c7a1ba"/>
+                    {:else if app==='quality'}
+                      <path d="M7 5h28l6 6v32H7Z" fill="#6a9f92"/><path d="M35 5v8h6" fill="#c6dfc6"/><path d="m12 23 8 8 15-17" stroke="#fff" fill="none" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/><path d="M13 36h22" stroke="#fff" stroke-width="2"/>
+                    {:else if app==='maintenance'}
+                      <circle cx="21" cy="25" r="18" fill="#deb17a"/><path d="M43 5c-7-3-14 2-14 10l-20 20a5 5 0 1 0 7 7l20-20c8 1 13-7 10-14l-8 8-6-6z" fill="#7c8b9e" stroke="#fff" stroke-width="1.5"/>
                     {:else if app==='contacts'}
                       <rect x="4" y="5" width="40" height="38" rx="5" fill="#e4ae71"/><rect x="8" y="5" width="15" height="38" rx="3" fill="#c98670"/><circle cx="16" cy="18" r="5" fill="#fff"/><path d="M7 32c0-10 18-10 18 0z" fill="#fff"/><path d="M29 17h11m-11 7h8m-8 7h11" stroke="#fff" stroke-width="2.5"/>
                     {:else if app==='project'}
@@ -287,6 +315,11 @@
           </div>
           <p>{tr("Only apps in this training database are shown.")}</p>
         </div>
+      {:else if screen==='manufacturing'||screen==='quality'||screen==='maintenance'||screen==='productionStock'}
+        {@render alert()}
+        {#key expansionNavCounter}
+          <OdooManufacturing bind:this={manufacturingComponent} module={screen} initialView={screen==='quality'?'checks':screen==='maintenance'?'requests':screen==='productionStock'?'stock':productionView} {language} {business} {lesson} run={apply} {clearFeedback} {openProduction}/>
+        {/key}
       {:else if screen==='contacts'||screen==='project'}
         {@render alert()}
         {#key expansionNavCounter}
