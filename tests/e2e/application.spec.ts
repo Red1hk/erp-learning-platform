@@ -552,7 +552,7 @@ test('quotation edits require saving or explicit discard; cancel email leaves dr
 test('module sections organize the curriculum and a bold business request precedes numbered guidance',async ({page})=>{
   await page.setViewportSize({width:1440,height:1000});
   await capture(page,'module-catalog');
-  const sections = ['crm','sales','purchase','inventory','accounting','contacts','project','capstone'];
+  const sections = ['crm','sales','purchase','inventory','accounting','contacts','project','manufacturing','quality','maintenance','capstone'];
   for(const section of sections){
     await expect(page.getByTestId('module-section-'+section)).toBeVisible();
   }
@@ -566,6 +566,10 @@ test('module sections organize the curriculum and a bold business request preced
   await expect(page.getByTestId('module-section-contacts').getByTestId('lesson-contacts-related-contact')).toBeVisible();
   await expect(page.getByTestId('module-section-project').getByTestId('lesson-project-task-dependency')).toBeVisible();
   await expect(page.getByTestId('module-section-capstone').getByTestId('lesson-full-erp-capstone')).toBeVisible();
+  await expect(page.getByTestId('module-section-manufacturing').getByTestId('lesson-mrp-manufacture')).toBeVisible();
+  await expect(page.getByTestId('module-section-quality').getByTestId('lesson-quality-rework')).toBeVisible();
+  await expect(page.getByTestId('module-section-maintenance').getByTestId('lesson-maintenance-recovery')).toBeVisible();
+  await expect(page.getByTestId('module-section-capstone').getByTestId('lesson-production-capstone')).toBeVisible();
   expect(await page.locator('[data-testid^="lesson-"]').count()).toBe(lessons.length);
   const search=page.getByRole('searchbox',{name:'Search missions'});
   await search.fill('Request and confirm a supplier quotation');
@@ -1055,10 +1059,10 @@ test('portal guide presents annotated control-focused callouts, topic navigation
   const guide=page.getByTestId('portal-guide');
   await expect(guide).toBeVisible();
   await expect(page.getByTestId('portal-home')).toHaveCount(0);
-  for(const section of ['getting-started','practice','odoo-modules','coding']){
+  for(const section of ['getting-started','practice','odoo-modules','production','coding']){
     await expect(page.getByTestId('guide-section-'+section)).toBeVisible();
   }
-  for(const brick of ['choose-platform','preferences','progress-data','request','workspace','evaluate','technical','crm','sales','purchase','inventory','accounting','contacts','project','capstone','code-reproduce','code-test','code-deploy']){
+  for(const brick of ['choose-platform','preferences','progress-data','request','workspace','evaluate','technical','crm','sales','purchase','inventory','accounting','contacts','project','capstone','manufacturing','quality','maintenance','production-capstone','code-reproduce','code-test','code-deploy']){
     await expect(page.getByTestId('guide-brick-'+brick)).toHaveCount(1);
   }
   const topic=page.getByTestId('guide-current-topic');
