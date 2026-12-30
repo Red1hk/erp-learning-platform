@@ -31,7 +31,7 @@ External documentation links are voluntary navigations, not runtime requests.
 
 ## Portal and product boundaries (0.4.0)
 
-The root URL now presents the platform-neutral portal, not an Odoo record or progress table. Portal routes (home, progress, guide) have their own visual language, while the Odoo catalog and lesson routes retain the existing ERP workspace and business state. SAP and Salesforce appear only as labeled roadmap cards; each future executable product should receive its own workspace and module curriculum. Progress remains indexed by lesson ID, revision and mode, not selected language or theme.
+The root URL now presents the platform-neutral portal, not an Odoo record or progress table. Portal routes (home, platforms, progress, guide) have their own visual language, while the Odoo catalog and lesson routes retain the existing ERP workspace and business state. SAP and Salesforce now each have their own isolated workspace, mission snapshots, guarded business-state functions and bounded coding evaluators. Supplemental completion IDs use independent localStorage; they never mutate Odoo records or its export schema. Progress remains indexed by lesson ID, revision and mode, not selected language or theme.
 
 The EN/FR display layer translates lesson prose, criterion labels and engine messages without transforming canonical state or history. Preferences are saved under a separate localStorage key; backups remain version 1 progress only. Unknown or inaccessible preference storage falls back safely to English/light without affecting the progress store.
 
