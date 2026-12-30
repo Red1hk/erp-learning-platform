@@ -4,7 +4,8 @@
 
 - Add an in-page, learner-paced first-visit walkthrough across the major learning areas, using the actual interface rather than a separate tutorial.
 - Offer accessible Next, Back, Done and Skip, with replay available for returning learners and versioned local onboarding state.
-- Preserve the existing visual guide, homepage, functional missions, code assessments and all saved learning progress.
+- Preserve the existing visual guide, homepage, functional missions and code assessments.
+- Protect accepted functional changes from rapid refreshes during pending IndexedDB writes using a bounded local recovery journal; keep the previous backup format.
 
 
 ## 0.7.0 — Production practice and platform polish
