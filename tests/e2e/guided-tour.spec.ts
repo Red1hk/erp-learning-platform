@@ -44,6 +44,7 @@ async function assertStep(page:Page, step:number, count:number, fr=false) {
 async function finish(page:Page, count:number, fr=false) {
   for(let step=1;step<=count;step++){
     await assertStep(page,step,count,fr);
+    await expect(tour(page).getByText(/element is unavailable|élément est indisponible/i), "every normal desktop step needs an existing anchor").toHaveCount(0);
     if(step<count) {
       await expect(next(page)).toBeEnabled();
       await next(page).click();
@@ -113,8 +114,8 @@ test('first visitor sees the real home target, advances only on explicit action,
   await page.waitForTimeout(1250);
   await expect(card(page)).toHaveAttribute('data-step',initial!);
   // Native modal semantics keep keyboard focus in the tour.
-  for(let i=0;i<8;i++){
-    await page.keyboard.press('Tab');
+  for(const direction of ['Tab','Shift+Tab'])for(let i=0;i<6;i++){
+    await page.keyboard.press(direction);
     expect(await tour(page).evaluate(el=>el.contains(document.activeElement)),'keyboard cannot escape modal').toBe(true);
   }
   await capture(page,'tour-home-desktop-en-light');
@@ -255,6 +256,7 @@ test('390px French dark visit keeps message and true target inside viewport with
     if(await spotlight(page).isVisible()) await withinViewport(page,spotlight(page));
     expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(391);
     if(i===1)await capture(page,'tour-home-mobile-fr-dark');
+    await expect(tour(page).getByText(/élément est indisponible/i)).toHaveCount(0);
     if(i<4)await next(page).click();
     else await done(page).click();
   }
@@ -265,6 +267,7 @@ test('390px French dark visit keeps message and true target inside viewport with
     if(await spotlight(page).isVisible()) await withinViewport(page,spotlight(page));
     expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(391);
     if(i===2)await capture(page,'tour-odoo-mobile-fr-dark');
+    await expect(tour(page).getByText(/élément est indisponible/i)).toHaveCount(0);
     if(i<3)await next(page).click();else await done(page).click();
   }
   await expect(tour(page)).not.toBeVisible();
