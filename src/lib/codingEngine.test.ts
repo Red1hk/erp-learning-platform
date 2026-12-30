@@ -1,7 +1,7 @@
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 import { loadPyodide, type PyodideInterface } from 'pyodide'
 import { codingTickets, getCodingTicket, codingCases, odooAddonExample, type CodingTicket } from '../content/coding-tickets'
-import { allCodingTestsPassed, applyCodingOutput, initialCodingRecord, runCodingRule, type CodingReport } from './codingEngine'
+import { allCodingTestsPassed, applyCodingOutput, initialCodingRecord, runCodingRule, CODING_STARTUP_TIMEOUT_MS, type CodingReport, type CodingWorkerMessage } from './codingEngine'
 import { CODING_HARNESS } from './codingHarness'
 
 let py:PyodideInterface
@@ -172,7 +172,7 @@ describe('independent bilingual coding track',()=>{
 })
 class FakeWorker {
   static instances:FakeWorker[]=[]
-  onmessage:((event:{data:CodingReport})=>void)|null=null
+  onmessage:((event:{data:CodingWorkerMessage})=>void)|null=null
   onerror:(()=>void)|null=null
   onmessageerror:(()=>void)|null=null
   terminate=vi.fn()
@@ -186,25 +186,96 @@ function stub(){
 }
 afterEach(()=>{vi.useRealTimers();vi.unstubAllGlobals()})
 describe('coding worker lifecycle',()=>{
-  it('uses bundled same-origin runtime, fixed ticket and case; terminates on result',async()=>{
-    stub();const task=runCodingRule('sales-discount','code',['standard'])
+  it('uses bundled same-origin runtime and only executes after genuine readiness',async()=>{
+    stub()
+    const onPhase=vi.fn()
+    const task=runCodingRule('sales-discount','code',['standard'],undefined,onPhase)
     const worker=FakeWorker.instances[0]
-    expect(worker.postMessage).toHaveBeenCalledWith({ticketId:'sales-discount',code:'code',caseIds:['standard'],runtimeUrl:'https://example.github.io/erp-learning-platform/python/'})
+    expect(worker.postMessage).toHaveBeenCalledExactlyOnceWith({kind:'initialise',ticketId:'sales-discount',code:'code',caseIds:['standard'],runtimeUrl:'https://example.github.io/erp-learning-platform/python/'})
+    expect(onPhase.mock.calls).toEqual([['starting']])
+    worker.onmessage!({data:{kind:'ready'}})
+    expect(worker.postMessage).toHaveBeenLastCalledWith({kind:'execute'})
+    expect(onPhase.mock.calls).toEqual([['starting'],['running']])
     worker.onmessage!({data:{kind:'results',results:[]}})
     expect((await task.result).kind).toBe('results')
     expect(worker.terminate).toHaveBeenCalledTimes(1)
   })
-  it('terminates on timeout/cancellation and never launches for invalid fixture',async()=>{
+  it('gives a cold start over 30 seconds an independent execution budget',async()=>{
+    stub();vi.useFakeTimers()
+    const task=runCodingRule('sales-discount','code',undefined,50)
+    const worker=FakeWorker.instances[0]
+    await vi.advanceTimersByTimeAsync(35_000)
+    expect(worker.terminate).not.toHaveBeenCalled()
+    expect(worker.postMessage).toHaveBeenCalledTimes(1)
+    worker.onmessage!({data:{kind:'ready'}})
+    await vi.advanceTimersByTimeAsync(49)
+    // Duplicate ready cannot extend the limit or execute twice.
+    worker.onmessage!({data:{kind:'ready'}})
+    expect(worker.postMessage).toHaveBeenCalledTimes(2)
+    expect(worker.terminate).not.toHaveBeenCalled()
+    await vi.advanceTimersByTimeAsync(1)
+    expect(await task.result).toEqual({kind:'timeout',message:expect.stringContaining('rule execution')})
+    expect(worker.terminate).toHaveBeenCalledTimes(1)
+  })
+  it('limits runtime initialization to 90 seconds and ignores late readiness',async()=>{
+    stub();vi.useFakeTimers()
+    const onPhase=vi.fn()
+    const task=runCodingRule('sales-discount','code',undefined,50,onPhase)
+    const worker=FakeWorker.instances[0]
+    await vi.advanceTimersByTimeAsync(CODING_STARTUP_TIMEOUT_MS-1)
+    expect(worker.terminate).not.toHaveBeenCalled()
+    await vi.advanceTimersByTimeAsync(1)
+    expect(await task.result).toEqual({kind:'timeout',message:expect.stringContaining('starting')})
+    worker.onmessage!({data:{kind:'ready'}})
+    expect(worker.postMessage).toHaveBeenCalledTimes(1)
+    expect(onPhase.mock.calls).toEqual([['starting']])
+    expect(worker.terminate).toHaveBeenCalledTimes(1)
+    expect(vi.getTimerCount()).toBe(0)
+  })
+  it('does not weaken the 30-second maximum learner-rule limit',async()=>{
+    stub();vi.useFakeTimers()
+    const task=runCodingRule('sales-discount','code',undefined,120_000)
+    const worker=FakeWorker.instances[0]
+    worker.onmessage!({data:{kind:'ready'}})
+    await vi.advanceTimersByTimeAsync(29_999)
+    expect(worker.terminate).not.toHaveBeenCalled()
+    await vi.advanceTimersByTimeAsync(1)
+    expect((await task.result).kind).toBe('timeout')
+    expect(worker.terminate).toHaveBeenCalledTimes(1)
+  })
+  it.each([false,true])('cancels during either phase and ignores stale messages (ready=%s)',async(ready)=>{
+    stub();vi.useFakeTimers()
+    const task=runCodingRule('sales-discount','code')
+    const worker=FakeWorker.instances[0]
+    if(ready)worker.onmessage!({data:{kind:'ready'}})
+    task.cancel()
+    worker.onmessage!({data:{kind:'ready'}})
+    worker.onmessage!({data:{kind:'results',results:[]}})
+    expect((await task.result).kind).toBe('cancelled')
+    expect(worker.postMessage).toHaveBeenCalledTimes(ready?2:1)
+    expect(worker.terminate).toHaveBeenCalledTimes(1)
+    expect(vi.getTimerCount()).toBe(0)
+  })
+  it('never launches for an invalid fixture and handles preparation errors',async()=>{
     stub();vi.useFakeTimers()
     expect((await runCodingRule('invalid','code').result).kind).toBe('unsupported')
     expect(FakeWorker.instances).toHaveLength(0)
-    const task=runCodingRule('sales-discount','code',undefined,50)
-    await vi.advanceTimersByTimeAsync(50)
-    expect((await task.result).kind).toBe('timeout')
-    expect(FakeWorker.instances[0].terminate).toHaveBeenCalledTimes(1)
-    const cancel=runCodingRule('sales-discount','code')
-    cancel.cancel()
-    expect((await cancel.result).kind).toBe('cancelled')
-    expect(FakeWorker.instances[1].terminate).toHaveBeenCalledTimes(1)
+    const task=runCodingRule('sales-discount','code')
+    const worker=FakeWorker.instances[0]
+    worker.onmessage!({data:{kind:'runtime',message:'Invalid runtime'}})
+    expect((await task.result).kind).toBe('runtime')
+    expect(worker.terminate).toHaveBeenCalledTimes(1)
+    expect(vi.getTimerCount()).toBe(0)
+  })
+  it('never accepts a premature output or restarts an ended worker',async()=>{
+    stub();vi.useFakeTimers()
+    const task=runCodingRule('sales-discount','code')
+    const worker=FakeWorker.instances[0]
+    worker.onmessage!({data:{kind:'results',results:[]}})
+    expect(await task.result).toEqual({kind:'runtime',message:expect.stringContaining('before initialization')})
+    worker.onmessage!({data:{kind:'ready'}})
+    expect(worker.postMessage).toHaveBeenCalledTimes(1)
+    expect(worker.terminate).toHaveBeenCalledTimes(1)
+    expect(vi.getTimerCount()).toBe(0)
   })
 })
