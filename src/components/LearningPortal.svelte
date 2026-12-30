@@ -1,5 +1,6 @@
 <script lang="ts">
   import type { Snippet } from 'svelte'
+  import Icon from './Icon.svelte'
   import GuidePreview from './GuidePreview.svelte'
   import PlatformCardArt from './PlatformCardArt.svelte'
   import { guideGroups, type PortalLanguage, type PortalView, type Translation } from '../content/portal-guide'
@@ -15,6 +16,7 @@
     onNavigate: (view: PortalView) => void
     onLanguageChange: (language: PortalLanguage) => void
     onThemeChange: (theme: Theme) => void
+    onReplayTour?: () => void
     progress: Progress
     onResume?: () => void
     codingProgress?: { completed: number; total: number }
@@ -25,7 +27,7 @@
     loaded?: boolean
   }
 
-  let { view, language, theme, onNavigate, onLanguageChange, onThemeChange, progress, onResume, codingProgress, onCoding, progressDetails, transferDetails, storageError, loaded = true }: Props = $props()
+  let { view, language, theme, onNavigate, onLanguageChange, onThemeChange, onReplayTour, progress, onResume, codingProgress, onCoding, progressDetails, transferDetails, storageError, loaded = true }: Props = $props()
   const tr = (en: string, fr: string) => language === 'fr' ? fr : en
   const pick = (value: Translation) => value[language]
   const t = (en: string, fr: string): Translation => ({ en, fr })
@@ -92,6 +94,7 @@
           {#if theme === 'light'}<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 15A9 9 0 0 1 9 4a9 9 0 1 0 11 11Z"/></svg>
           {:else}<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M4.9 4.9l1.4 1.4m11.4 11.4 1.4 1.4M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>{/if}
         </button>
+        {#if onReplayTour}<button data-testid="replay-tour" class="portal-icon-button" onclick={onReplayTour} aria-label={tr('Replay page tour','Revoir la visite de la page')} title={tr('Page tour','Visite de la page')}><Icon name="light" size={19}/></button>{/if}
       </div>
     </div>
   </header>
@@ -174,7 +177,7 @@
       </section>
       {#if progressDetails}<div class="portal-progress-detail">{@render progressDetails()}</div>{/if}
     {:else}
-      <div class="portal-page-heading guide-page-head"><p class="portal-kicker">{tr('QUICK WALKTHROUGH', 'PRISE EN MAIN')}</p><h1>{tr('Your guide to ERP Lab', 'Votre guide ERP Lab')}</h1><p>{tr('Choose a topic and learn what the highlighted control does.', 'Choisissez un sujet et découvrez à quoi sert la commande mise en évidence.')}</p></div>
+      <div class="portal-page-heading guide-page-head"><p class="portal-kicker">{tr('QUICK WALKTHROUGH', 'PRISE EN MAIN')}</p><h1>{tr('Your guide to ERP Lab', 'Votre guide ERP Lab')}</h1><p>{tr('Choose a topic and learn what the highlighted control does.', 'Choisissez un sujet et découvrez à quoi sert la commande mise en évidence.')}</p>{#if onReplayTour}<button class="guide-step-button" data-testid="guide-replay-tour" onclick={onReplayTour}><Icon name="light" size={16}/> {tr('Replay this page tour','Revoir la visite de cette page')}</button>{/if}</div>
       <div class="portal-guide-layout">
         <aside class="portal-guide-sidebar">
           <h2>{tr('Topics', 'Sujets')}</h2>
