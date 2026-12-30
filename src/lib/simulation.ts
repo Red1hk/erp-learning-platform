@@ -1,12 +1,14 @@
 import type {
   Action, ActionResult, BusinessState, CheckResult, Criterion, Lesson, Role,
 } from './contracts'
+import { applyMrpAction, mrpStateProblem } from './mrp'
+export { createMrpSeed, MRP_KEYS, MRP_ORDER_STATUSES, MRP_QUALITY_STATUSES, MRP_EQUIPMENT_STATUSES, MRP_MAINTENANCE_STATUSES } from './mrp'
 
 /** Teaching limits keep money and quantities exact and prevent unbounded inputs. */
 const MAX_UNITS = 1_000_000
 const MAX_UNIT_PRICE = 1_000_000
 const MAX_MONEY = MAX_UNITS * MAX_UNIT_PRICE
-const ROLES = ['salesperson', 'manager', 'warehouse', 'accountant', 'buyer', 'project-manager'] as const
+const ROLES = ['salesperson', 'manager', 'warehouse', 'accountant', 'buyer', 'project-manager', 'manufacturer', 'quality-inspector', 'maintenance-technician'] as const
 const CRM_STAGES = ['new', 'qualified', 'won'] as const
 const PURCHASE_STATUSES = ['draft', 'sent', 'confirmed'] as const
 export const CONTACT_KINDS = ['contact', 'invoice', 'delivery'] as const
@@ -129,7 +131,7 @@ export function extendedStateProblem(state: BusinessState): string | undefined {
       if (state.projectTaskStatus === 'done' && state.projectTaskStage !== 'review') return 'A completed task must be in Review in this exercise.'
     }
   }
-  return undefined
+  return mrpStateProblem(state)
 }
 
 function invalidState(state: BusinessState): string | undefined {
@@ -206,6 +208,12 @@ export function dispatch(state: BusinessState, action: Action, lesson?: Lesson):
   if (problem) return fail(state, problem)
 
   const next = cloneState(state)
+  if (action.type.startsWith('mrp')) {
+    const outcome = applyMrpAction(state, next, action)
+    if (!outcome.ok) return fail(state, outcome.message)
+    const nextProblem = mrpStateProblem(next)
+    return nextProblem ? fail(state, nextProblem) : done(state, next, action, outcome.message)
+  }
   switch (action.type) {
     case 'role': {
       if (!ROLES.includes(action.role)) return fail(state, 'Choose a valid business role.')
