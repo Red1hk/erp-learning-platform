@@ -1,6 +1,7 @@
 <script lang="ts">
   import { onMount, type Snippet } from 'svelte'
   import GuidePreview from './GuidePreview.svelte'
+  import OdooMiniature from './OdooMiniature.svelte'
   import { guideGroups, type PortalLanguage, type PortalView, type Translation } from '../content/portal-guide'
   import '../portal.css'
 
@@ -38,7 +39,7 @@
     { id: 'salesforce', name: 'Salesforce', category: t('Sales Cloud · Customer management', 'Sales Cloud · Gestion de la clientèle'), description: t('A separate CRM learning experience with its own workspace is planned.', 'Un parcours CRM distinct, avec son propre espace de travail, est prévu.'), available: false, color: '#b8d9f4', short: 'SF' }
   ]
   const moduleNames: Record<string, Translation> = {
-    crm: t('CRM', 'CRM'), sales: t('Sales', 'Ventes'), purchase: t('Purchase', 'Achats'), inventory: t('Inventory', 'Inventaire'), accounting: t('Accounting', 'Comptabilité'), capstone: t('Integrated assessment', 'Évaluation intégrée')
+    crm: t('CRM', 'CRM'), sales: t('Sales', 'Ventes'), purchase: t('Purchase', 'Achats'), inventory: t('Inventory', 'Inventaire'), accounting: t('Accounting', 'Comptabilité'), contacts:t('Contacts','Contacts'), project:t('Project','Projet'), capstone: t('Integrated assessment', 'Évaluation intégrée')
   }
   let slide = $state(0)
   let playing = $state(false)
@@ -71,6 +72,9 @@
     playing = !prefersReduced
     mq.addEventListener('change', sync)
     return () => mq.removeEventListener('change', sync)
+  })
+  $effect(() => {
+    if (view === 'guide') requestAnimationFrame(() => window.scrollTo({top:0,behavior:'instant'}))
   })
   $effect(() => {
     if (!playing || pausedForPointer || view !== 'home' || prefersReduced) return
@@ -156,7 +160,7 @@
                   <h2 class="stack-brand">Odoo</h2>
                   <span class="stack-bottom">{tr('Functional + coding', 'Fonctionnel + développement')}</span>
                 </div>
-                <div class="stack-art stack-odoo-art" aria-hidden="true"><svg viewBox="0 0 150 96" fill="none"><path d="M22 50h28m16 0h21m15 0h26M58 43V25m38 34v18" stroke="currentColor" stroke-width="1.8" stroke-dasharray="3 3"/><rect x="3" y="39" width="24" height="24" rx="5" fill="currentColor" opacity=".7"/><rect x="48" y="39" width="24" height="24" rx="5" fill="currentColor" opacity=".9"/><rect x="88" y="39" width="24" height="24" rx="5" fill="currentColor" opacity=".75"/><rect x="123" y="39" width="24" height="24" rx="5" stroke="currentColor" stroke-width="2"/><rect x="48" y="4" width="24" height="24" rx="5" stroke="currentColor" stroke-width="2"/><rect x="88" y="72" width="24" height="20" rx="5" fill="currentColor" opacity=".55"/><path d="m9 51 5 5 8-10m33 5 4 4 8-10m28 6 4 4 8-10" stroke="#392646" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+                <div class="stack-art stack-odoo-art" data-testid="odoo-hero-artifact"><OdooMiniature kind="launcher" {language}/></div>
               </article>
             </div>
           </div>
@@ -209,7 +213,7 @@
               <section data-testid={'guide-section-'+group.id} class="guide-topic-group">
                 <h3>{pick(group.title)}</h3>
                 {#each group.bricks as brick}
-                  <button data-testid={'guide-brick-'+brick.id} class={currentTopic.brick.id===brick.id?'selected':''} aria-current={currentTopic.brick.id===brick.id?'step':undefined} onclick={()=>selectTopic(brick.id)}>{pick(brick.title)}</button>
+                  <button data-testid={'guide-brick-'+brick.id} class={currentTopic.brick.id===brick.id?'selected':''} aria-current={currentTopic.brick.id===brick.id?'step':undefined} onclick={()=>selectTopic(brick.id)}><span class="guide-topic-bullet" aria-hidden="true"></span>{pick(brick.title)}</button>
                 {/each}
               </section>
             {/each}
@@ -220,6 +224,7 @@
             <span class="guide-lesson-label">{pick(currentTopic.group.title)}</span>
             <span class="guide-counter">{String(topicIndex+1).padStart(2,'0')} / {String(guideTopics.length).padStart(2,'0')}</span>
             <h2 data-testid="guide-current-topic" aria-live="polite">{pick(currentTopic.brick.title)}</h2>
+            <p class="guide-topic-description">{pick(currentTopic.brick.description)}</p>
           </div>
           <GuidePreview scene={currentTopic.brick.scene} {language} index={topicIndex}/>
           <div class="guide-lesson-navigation">

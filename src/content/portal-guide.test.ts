@@ -10,9 +10,28 @@ describe('learning guide registry', () => {
   })
   it('keeps prior topics and adds a visible coding walkthrough', () => {
     const topics=guideGroups.flatMap(group=>group.bricks)
-    expect(topics.length).toBe(16)
-    expect(topics.map(topic=>topic.id)).toEqual(expect.arrayContaining(['choose-platform','preferences','progress-data','request','workspace','evaluate','technical','crm','sales','purchase','inventory','accounting','capstone','code-reproduce','code-test','code-deploy']))
+    expect(topics.length).toBe(18)
+    expect(topics.map(topic=>topic.id)).toEqual(expect.arrayContaining(['choose-platform','preferences','progress-data','request','workspace','evaluate','technical','crm','sales','purchase','inventory','accounting','contacts','project','capstone','code-reproduce','code-test','code-deploy']))
     expect(topics.filter(topic=>topic.scene.layout==='coding').length).toBe(3)
+  })
+  it('uses task-specific record data and exact focus controls', () => {
+    const topics=guideGroups.flatMap(group=>group.bricks)
+    const scene = (id:string) => topics.find(x=>x.id===id)!.scene
+    expect(scene('crm').table).toBeUndefined()
+    expect(scene('crm').target.en).toBe('New Quotation')
+    expect(scene('crm').fields?.some(([,v])=>v.en==='Mosaic Offices')).toBe(true)
+    expect(scene('purchase').table?.rows[0]?.map(v=>v.en)).toEqual(['Atlas Task Chair','20','€80'])
+    expect(scene('accounting').target.en).toBe('Pay')
+    expect(scene('accounting').table).toBeUndefined()
+    expect(scene('contacts').fields?.some(([k])=>k.en==='Contact Type')).toBe(true)
+    expect(scene('project').fields?.some(([k,v])=>k.en==='Blocked by'&&v.en==='Site survey')).toBe(true)
+    for(const {scene:s} of topics) {
+      if(s.table) {
+        expect(s.table.rows.every(row=>row.length===s.table!.columns.length)).toBe(true)
+        for (const lang of ['en','fr'] as const) expect([...s.table.columns,...s.table.rows.flat()].every(v=>v[lang].trim())).toBe(true)
+      }
+      if(s.stages) expect(s.activeStage).toBeLessThan(s.stages.length)
+    }
   })
   it('provides a complete English and French guide for every brick', () => {
     for (const group of guideGroups) {

@@ -1,26 +1,51 @@
 <script lang="ts">
   import type { GuideScene, PortalLanguage, Translation } from '../content/portal-guide'
-  let { scene, language, index }: { scene: GuideScene; language: PortalLanguage; index:number } = $props()
+  import Icon from './Icon.svelte'
+  import OdooMiniature from './OdooMiniature.svelte'
+  import { lessons } from '../content/lessons'
+  import { codingTickets } from '../content/coding-tickets'
+  let { scene, language, index }: {scene:GuideScene;language:PortalLanguage;index:number} = $props()
   const tr=(en:string,fr:string)=>language==='fr'?fr:en
   const pick=(v:Translation)=>v[language]
+  let sceneArea = $derived(pick(scene.area).split(' · '))
+  let codeTarget = $derived(scene.target.en === 'Confirm quotation' ? 'record':scene.target.en==='Run tests'?'test':'deploy')
+  const apps=[
+    {name:'CRM',fr:'CRM',icon:'user',color:'#387d87'},
+    {name:'Sales',fr:'Ventes',icon:'file',color:'#aa5d70'},
+    {name:'Purchase',fr:'Achats',icon:'wallet',color:'#7a6a9d'},
+    {name:'Inventory',fr:'Inventaire',icon:'box',color:'#b37a32'},
+    {name:'Accounting',fr:'Comptabilité',icon:'chart',color:'#3d6998'},
+    {name:'Contacts',fr:'Contacts',icon:'user',color:'#5b894d'},
+    {name:'Project',fr:'Projet',icon:'layers',color:'#4d75a9'}
+  ]
 </script>
 
-<!-- The controls in this visual are deliberately inert: a preview, not an ERP session. -->
+<!-- An explicitly inert, labelled crop of the educational simulator. One focus target + cue. -->
+{#snippet focusControl()}
+  <span data-testid="guide-highlight" class="guide-highlight"><span class="guide-focus-tag">{String(index+1).padStart(2,'0')}</span>{pick(scene.target)}</span>
+{/snippet}
+{#snippet focusNote()}
+  <div class="guide-callout" data-testid="guide-callout"><p>{pick(scene.message)}</p></div>
+{/snippet}
 {#snippet focusTarget(kind:'control'|'card'|'navigation'='control')}
   <div class={['guide-target-block','guide-target-'+kind]}>
-    <div data-testid="guide-highlight" class="guide-highlight">
-      <span class="guide-focus-tag">{String(index+1).padStart(2,'0')}</span>
-      <span>{pick(scene.target)}</span>
-    </div>
-    <div class="guide-callout" data-testid="guide-callout">
-      <span class="guide-callout-kicker">{tr('TO DO','À FAIRE')}</span>
-      <p>{pick(scene.message)}</p>
-    </div>
+    {@render focusControl()}
+    {@render focusNote()}
   </div>
 {/snippet}
 
-<div class={['guide-visual', 'guide-visual-'+scene.layout]} aria-label={tr('Illustrated interface preview. Controls are not active.', 'Aperçu illustré de l’interface. Les commandes ne sont pas actives.')} data-testid="guide-preview">
-  <header class="guide-browser-bar"><div class="guide-browser-dots" aria-hidden="true"><i></i><i></i><i></i></div><span>{pick(scene.area)}</span><strong>{tr('PREVIEW','APERÇU')}</strong></header>
+{#snippet odooBar(showTarget=false)}
+  <div class="guide-mock-odoo-head" data-testid="guide-odoo-bar">
+    {#if showTarget}
+      {@render focusTarget('navigation')}
+    {:else}<span class="guide-app-launcher" aria-hidden="true">▦</span><strong>{sceneArea[0]}</strong>{/if}
+    <span class="guide-bar-menu">{sceneArea[1]??tr('Applications','Applications')}</span>
+    <span class="guide-bar-right">Atlas Seating <span class="guide-bar-avatar" aria-hidden="true">A</span> {scene.role?pick(scene.role):''}</span>
+  </div>
+{/snippet}
+
+<div class={['guide-visual','guide-visual-'+scene.layout]} aria-label={tr('Illustrated interface preview. Controls are not active.','Aperçu illustré de l’interface. Les commandes ne sont pas actives.')} data-testid="guide-preview">
+  <p class="guide-preview-caption"><Icon name="file" size={16}/> {tr('Interface reference · illustration, not interactive','Repères de l’interface · illustration non interactive')}</p>
   {#if scene.layout==='home'||scene.layout==='preferences'}
     <div class="guide-mock-portal">
       <div class="guide-mock-nav"><b>ERP<span>Lab</span></b><span>{tr('Learn','Apprendre')}</span><span>Odoo</span><span>{tr('My progress','Ma progression')}</span><span>Guide</span>
@@ -34,55 +59,87 @@
       </div>
     </div>
   {:else if scene.layout==='tracks'}
+    <div class="guide-mock-nav"><b>Odoo</b><span>{tr('Learning paths','Parcours pédagogique')}</span></div>
     <div class="guide-mock-content">
-      <div class="guide-mock-subtitle"><span>Odoo</span><h3>{tr('Choose your learning path','Choisissez votre parcours')}</h3></div>
+      <div class="guide-mock-subtitle"><h3>{tr('Choose your learning path','Choisissez votre parcours')}</h3></div>
       <div class="guide-two-tracks">
-        <div class="guide-track-preview"><span aria-hidden="true">◫</span><strong>{tr('Functional','Fonctionnel')}</strong><small>{tr('Practise business workflows','Pratiquer les processus métier')}</small></div>
-        {@render focusTarget('card')}
+        <div class="guide-track-preview"><OdooMiniature kind="functional" {language}/><strong>{tr('Functional','Fonctionnel')}</strong><span class="guide-ui-button">{tr('Open functional path','Ouvrir le parcours fonctionnel')}</span></div>
+        <div class="guide-track-preview"><OdooMiniature kind="coding" {language}/><strong>{tr('Coding','Programmation')}</strong>{@render focusTarget()}</div>
       </div>
     </div>
   {:else if scene.layout==='progress'}
+    <div class="guide-mock-nav"><b>ERPLab</b><span>{tr('My progress','Ma progression')}</span></div>
     <div class="guide-mock-content">
-      <div class="guide-mock-subtitle"><span>Odoo</span><h3>{tr('My progress','Ma progression')}</h3></div>
-      <div class="guide-progress-preview"><div><span>{tr('Functional missions','Missions fonctionnelles')}</span><strong>4 / 10</strong></div><div class="guide-fake-meter" aria-hidden="true"><i></i></div><div><span>{tr('Coding','Développement')}</span><strong>1 / 5</strong></div><div class="guide-fake-meter short" aria-hidden="true"><i></i></div></div>
+      <div class="guide-mock-subtitle"><h3>{tr('My progress','Ma progression')}</h3></div>
+      <div class="guide-progress-preview"><div><span>{tr('Functional missions','Missions fonctionnelles')}</span><strong>4 / {lessons.length}</strong></div><div class="guide-fake-meter" aria-hidden="true"><i></i></div><div><span>{tr('Coding','Programmation')}</span><strong>1 / {codingTickets.length}</strong></div><div class="guide-fake-meter short" aria-hidden="true"><i></i></div></div>
       <div class="guide-mock-action-row">{@render focusTarget()}<span class="guide-ui-option">{tr('Import progress','Importer la progression')}</span></div>
     </div>
   {:else if scene.layout==='workspace'}
-    <div class="guide-mock-odoo-head">{@render focusTarget('navigation')}<span>CRM</span><span>{tr('Role: Salesperson','Rôle : Commercial')}</span></div>
+    {@render odooBar(true)}
     <div class="guide-apps-preview">
-      {#each [{name:'CRM',symbol:'◎'},{name:tr('Sales','Ventes'),symbol:'▤'},{name:tr('Purchase','Achats'),symbol:'◫'},{name:tr('Inventory','Inventaire'),symbol:'⬡'},{name:tr('Accounting','Comptabilité'),symbol:'≋'}] as app}
-        <div><span aria-hidden="true">{app.symbol}</span><b>{app.name}</b></div>
+      {#each apps as app}
+        <div><span aria-hidden="true" style:background={app.color}><Icon name={app.icon} size={28}/></span><b>{language==='fr'?app.fr:app.name}</b></div>
       {/each}
     </div>
+    <p class="guide-record-note">{tr('Available applications depend on the current mission.','Les applications disponibles dépendent de la mission en cours.')}</p>
   {:else if scene.layout==='coding'}
-    <div class="guide-mock-content guide-code-content">
-      <div class="guide-mock-subtitle"><span>{tr('SALES · DEVELOPMENT','VENTES · DÉVELOPPEMENT')}</span><h3>{tr('Discount rule','Règle de remise')}</h3></div>
-      <div class="guide-code-stage"><span>{tr('Reproduce','Reproduire')}</span><span>{tr('Edit','Modifier')}</span><span>{tr('Test','Tester')}</span><span>{tr('Deploy','Déployer')}</span><span>{tr('Retest','Retester')}</span></div>
-      <div class="guide-code-panels">
-        <div class="guide-code-example"><div>Python</div><pre aria-label={tr('Illustrative code editor','Exemple illustratif d’éditeur de code')}><code><span>01</span> def rule(value, role):
-<span>02</span>     # …
-<span>03</span>     return result</code></pre></div>
-        <div class="guide-result-preview"><strong>{tr('Business record','Document métier')}</strong><div>{tr('Discount','Remise')}: <b>50%</b></div><div>{tr('Role','Rôle')}: <b>{tr('Salesperson','Commercial')}</b></div><div>{tr('Expected and actual','Attendu et obtenu')}</div></div>
+    {@render odooBar()}
+    <div class="guide-code-content">
+      <div class="guide-code-stage">
+        {#each [tr('Reproduce','Reproduire'),tr('Reset record','Réinitialiser'),tr('Edit & test','Modifier et tester'),tr('Deploy','Déployer'),tr('Verify','Vérifier')] as step,i}
+          <span class={{active:codeTarget==='record'?i===0:codeTarget==='test'?i===2:i===3}}>{i+1} {step}</span>
+        {/each}
       </div>
-      <div class="guide-mock-action-row">{@render focusTarget()}</div>
+      <div class="guide-code-panels">
+        <div class="guide-result-preview">
+          <div class="guide-mock-subtitle"><div>{tr('Sales · Quotations','Ventes · Devis')}</div><h3>SO-TECH-01</h3></div>
+          <div class="guide-quote-status"><span class={{fixed:codeTarget==='deploy'}}>{tr('Quotation','Devis')}</span><span>{tr('Sales Order','Commande client')}</span></div>
+          {#if codeTarget==='record'}{@render focusTarget()}{:else}<span class="guide-ui-button">{tr('Confirm quotation','Confirmer le devis')}</span>{/if}
+          <div class="guide-mock-fields" data-testid="guide-record-fields"><div><span>{tr('Customer','Client')}</span><strong>Atlas Office</strong></div><div><span>{tr('Discount','Remise')}</span><strong>50%</strong></div><div><span>{tr('Role','Rôle')}</span><strong>{tr('Salesperson','Commercial')}</strong></div></div>
+          <div class="guide-dev-before"><strong>{tr('Business outcome','Résultat métier')}</strong><p>{tr('Starter: confirmed · 1 delivery','Initial : confirmé · 1 livraison')}</p>{#if codeTarget==='deploy'}<p class="guide-good">{tr('Fixed original: blocked · 0 deliveries','Cas initial corrigé : bloqué · 0 livraisons')}</p>{/if}</div>
+        </div>
+        <div class="guide-code-editor-crop">
+          <div class="guide-code-file-list"><b>training_sale_policy/</b><span>__manifest__.py</span><span>models/sale_order.py</span><strong>rules.py <small>{tr('editable','modifiable')}</small></strong><span>tests/test_rules.py</span></div>
+          <div class="guide-code-example"><div>rules.py</div><pre aria-label={tr('Illustrative code editor','Exemple illustratif d’éditeur de code')}><code><span>01</span> def can_confirm(discount, role, threshold):<br/><span>02</span>     {codeTarget==='deploy'?tr('# tested rule','# règle testée'):'return True'}</code></pre></div>
+          <div class="guide-code-actions">
+            {#if codeTarget==='test'}{@render focusTarget()}{:else}<span class="guide-ui-option">{tr('Run tests','Exécuter les tests')}</span>{/if}
+            {#if codeTarget==='deploy'}{@render focusTarget()}{:else}<span class="guide-ui-option">{tr('Deploy to simulation','Déployer dans la simulation')}</span>{/if}
+          </div>
+        </div>
+      </div>
     </div>
   {:else}
-    <div class="guide-mock-odoo-head"><b>▦</b><span>{pick(scene.area)}</span><span>{tr('Role','Rôle')} ▾</span></div>
-    <div class="guide-record-layout">
-      <div class="guide-record-preview">
-        <div class="guide-mock-subtitle"><span>Odoo</span><h3>{scene.title?pick(scene.title):tr('Business record','Document métier')}</h3></div>
-        <div class="guide-mock-action-row">
-          {#if scene.focus==='action'}{@render focusTarget()}{/if}
-          {#each scene.actions??[] as action}<span class="guide-ui-option">{pick(action)}</span>{/each}
+    {@render odooBar()}
+    <div class="guide-form-breadcrumb"><span>{sceneArea[1]??pick(scene.area)}</span><span aria-hidden="true">/</span><b>{scene.recordId??(scene.title?pick(scene.title):tr('Document','Document'))}</b><small>1 / 1</small></div>
+    {#if scene.focus!=='coach'}
+      <div class="guide-form-toolbar">
+        <div class="guide-form-toprow">
+          <div class="guide-mock-action-row">
+            {#if scene.focus==='action'}{@render focusControl()}{/if}
+            {#each scene.actions??[] as action}<span class="guide-ui-option">{pick(action)}</span>{/each}
+          </div>
+          {#if scene.stages}<div class="guide-statusbar" aria-label={tr('Document status','Statut du document')}>{#each scene.stages as stage,i}<span class={{active:scene.activeStage===i}}>{pick(stage)}</span>{/each}</div>{/if}
         </div>
-        <div class="guide-mock-fields">{#each scene.fields??[] as [label,value]}<div><span>{pick(label)}</span><strong>{pick(value)}</strong></div>{/each}</div>
-        <div class="guide-mock-table"><div><b>{tr('Product','Produit')}</b><b>{tr('Quantity','Quantité')}</b></div><div><span>{tr('Chair','Chaise')}</span><span>10</span></div></div>
+        {#if scene.focus==='action'}{@render focusNote()}{/if}
       </div>
-      <aside class="guide-mock-coach">
-        {#if scene.focus==='coach'}{@render focusTarget('card')}{:else}<strong>{tr('Business request','Énoncé métier')}</strong>{/if}
-        <div class="guide-mock-steps"><span>1</span><i aria-hidden="true"></i></div><div class="guide-mock-steps"><span>2</span><i aria-hidden="true"></i></div>
-        <div class="guide-mock-criteria"><span>✓</span>{tr('Criteria','Critères')}</div>
-      </aside>
+    {/if}
+    <div class={['guide-record-layout',scene.focus!=='coach'&&'guide-record-full']}>
+      <div class="guide-record-preview">
+        <div class="guide-mock-subtitle"><span>{scene.title?pick(scene.title):tr('Business record','Document métier')}</span><h3>{scene.recordId??(scene.title?pick(scene.title):tr('Record','Document'))}</h3></div>
+        {#if scene.focus==='coach'}<div class="guide-mock-action-row">{#each scene.actions??[] as action}<span class="guide-ui-option">{pick(action)}</span>{/each}</div>{/if}
+        <div class="guide-mock-fields" data-testid="guide-record-fields">{#each scene.fields??[] as [label,value]}<div><span>{pick(label)}</span><strong>{pick(value)}</strong></div>{/each}</div>
+        {#if scene.table}
+          <div class="guide-table-scroll" data-testid="guide-record-table"><table><thead><tr>{#each scene.table.columns as col}<th>{pick(col)}</th>{/each}</tr></thead><tbody>{#each scene.table.rows as row}<tr>{#each row as item}<td>{pick(item)}</td>{/each}</tr>{/each}</tbody></table></div>
+        {/if}
+        {#if scene.detail}<div class="guide-record-note">{pick(scene.detail)}</div>{/if}
+      </div>
+      {#if scene.focus==='coach'}
+        <aside class="guide-mock-coach">
+          <span class="guide-coach-header"><Icon name="book" size={17}/> {tr('Mission instructions','Consignes de la mission')}</span>
+          {@render focusTarget('card')}
+          <div class="guide-mock-criteria"><Icon name="check" size={16}/>{tr('Results depend on business outcomes','Résultats selon les critères métier')}</div>
+        </aside>
+      {/if}
     </div>
   {/if}
 </div>

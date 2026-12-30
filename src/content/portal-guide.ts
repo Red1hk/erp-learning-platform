@@ -10,6 +10,12 @@ export type GuideScene = {
   actions?: Translation[]
   fields?: [Translation, Translation][]
   focus?: 'navigation' | 'action' | 'coach' | 'record'
+  recordId?: string
+  stages?: Translation[]
+  activeStage?: number
+  table?: { columns: Translation[]; rows: Translation[][] }
+  role?: Translation
+  detail?: Translation
 }
 export type GuideBrick = {
   id: string
@@ -74,7 +80,7 @@ export const guideGroups: GuideGroup[] = [
     bricks: [
       {
         id: 'request',
-        scene: {layout:'record',area:t('Odoo · Mission','Odoo · Mission'),title:t('Quotation','Devis'),target:t('Business request','Énoncé métier'),message:t('Read the bold request first. Guided practice gives numbered steps; challenges leave the approach to you.','Lisez d’abord l’énoncé en gras. Le mode guidé fournit les étapes numérotées ; le défi vous laisse choisir la méthode.'),actions:[t('Send by Email','Envoyer par e-mail'),t('Confirm','Confirmer')],fields:[[t('Customer','Client'),t('Atlas Seating','Atlas Seating')],[t('Quantity','Quantité'),t('10','10')]],focus:'coach'},
+        scene: {layout:'record',area:t('Odoo · Mission','Odoo · Mission'),title:t('Quotation','Devis'),target:t('Business request','Énoncé métier'),message:t('Read the bold request first. Guided practice gives numbered steps; challenges leave the approach to you.','Lisez d’abord l’énoncé en gras. Le mode guidé fournit les étapes numérotées ; le défi vous laisse choisir la méthode.'),actions:[t('Send by Email','Envoyer par e-mail'),t('Confirm','Confirmer')],recordId:'S00002',fields:[[t('Customer','Client'),t('Mosaic Offices','Mosaic Offices')],[t('Discount','Remise'),t('8%','8 %')]],table:{columns:[t('Product','Produit'),t('Quantity','Quantité'),t('Unit Price','Prix unitaire')],rows:[[t('Atlas Task Chair','Atlas Task Chair'),t('50','50'),t('€120','120 €')]]},detail:t('Prepare the quotation, send it for review.','Préparez le devis puis envoyez-le pour validation.'),focus:'coach'},
         title: t('Read the business request', 'Lire l’énoncé'),
         description: t('Each mission starts from a fictional business situation and a measurable objective.', 'Chaque mission débute par une situation professionnelle fictive et un objectif mesurable.'),
         steps: [
@@ -85,11 +91,11 @@ export const guideGroups: GuideGroup[] = [
       },
       {
         id: 'workspace',
-        scene: {layout:'workspace',area:t('Odoo · Applications','Odoo · Applications'),target:t('App launcher','Lanceur d’applications'),message:t('Switch modules with this menu. Choose the role required by your current task.','Changez de module avec ce menu. Sélectionnez le rôle nécessaire à la mission.'),focus:'navigation'},
+        scene: {layout:'workspace',area:t('Odoo · Applications','Odoo · Applications'),target:t('Applications · ▦','Applications · ▦'),message:t('Open the app launcher here. Only the modules needed for a lesson are active.','Ouvrez le lanceur ici. Seuls les modules utiles pour la mission sont actifs.'),focus:'navigation'},
         title: t('Explore the Odoo workspace', 'Explorer l’espace Odoo'),
         description: t('The workspace reproduces essential Odoo patterns without the complexity of a full company installation.', 'L’espace reproduit les principaux repères d’Odoo sans la complexité d’une installation complète.'),
         steps: [
-          t('Use the application launcher to switch between CRM, Sales, Purchase, Inventory and Accounting.', 'Utilisez le lanceur pour naviguer entre CRM, Ventes, Achats, Inventaire et Comptabilité.'),
+          t('Use the application launcher to open the modules available in the current mission.', 'Utilisez le lanceur pour ouvrir les modules disponibles dans la mission.'),
           t('Change the role when the request needs a manager, buyer, warehouse operator or accountant.', 'Changez de rôle lorsque la mission nécessite un responsable, un acheteur, un magasinier ou un comptable.'),
           t('Use the record status, related-document buttons and activity history to check the consequences of an action.', 'Utilisez le statut, les boutons des documents associés et l’historique pour vérifier les conséquences d’une action.')
         ],
@@ -97,18 +103,18 @@ export const guideGroups: GuideGroup[] = [
       },
       {
         id: 'evaluate',
-        scene: {layout:'record',area:t('Odoo · Mission','Odoo · Mission'),title:t('Sales order','Commande client'),target:t('Check results','Vérifier les résultats'),message:t('Check actual outcomes against the mission criteria. Review unmet items and try again.','Vérifiez les résultats réels selon les critères de la mission. Corrigez les points manquants et réessayez.'),actions:[t('Business record','Document métier')],fields:[[t('Customer','Client'),t('Atlas Seating','Atlas Seating')],[t('Status','Statut'),t('Sales Order','Commande client')]],focus:'action'},
+        scene: {layout:'record',area:t('Odoo · Mission','Odoo · Mission'),title:t('Sales order','Commande client'),target:t('Check results','Vérifier les résultats'),message:t('Check the criteria against the current record. Correct unmet outcomes and check again.','Vérifiez les résultats réels selon les critères de la mission. Corrigez les points manquants et réessayez.'),actions:[t('Business record','Document métier')],recordId:'S00003',fields:[[t('Customer','Client'),t('Mosaic Offices','Mosaic Offices')],[t('Status','Statut'),t('Sales Order','Commande client')]],detail:t('Correct customer, amount and status.','Client, montant et statut corrects.'),focus:'action'},
         title: t('Check your work', 'Vérifier son travail'),
         description: t('Success means the required business outcomes are met, not simply that a particular button was clicked.', 'La réussite repose sur les résultats métier demandés, et non sur le simple clic d’un bouton.'),
         steps: [
-          t('Use Check work to see which expected outcomes have been achieved.', 'Utilisez Vérifier le travail pour voir les résultats atteints.'),
+          t('Use Check results to see which expected outcomes have been achieved.', 'Utilisez Vérifier les résultats pour voir les résultats atteints.'),
           t('Review unmet criteria, correct the records and check again.', 'Consultez les critères non atteints, corrigez les documents et vérifiez à nouveau.'),
           t('Reset mission restores the current exercise and mode without erasing your other missions.', 'Réinitialiser la mission restaure l’exercice et le mode actuels sans effacer vos autres missions.')
         ]
       },
       {
         id: 'technical',
-        scene: {layout:'tracks',area:t('Odoo · Learning paths','Odoo · Parcours'),target:t('Coding','Développement'),message:t('Choose coding to reproduce a rule bug, edit a Python function and test its effect in the browser simulation.','Choisissez le développement pour reproduire un défaut métier, modifier une fonction Python et tester son effet dans la simulation.'),focus:'action'},
+        scene: {layout:'tracks',area:t('Odoo · Learning paths','Odoo · Parcours'),target:t('Open coding path','Ouvrir le parcours programmation'),message:t('Choose coding to reproduce a rule bug, edit a Python function and test its effect in the browser simulation.','Choisissez le développement pour reproduire un défaut métier, modifier une fonction Python et tester son effet dans la simulation.'),focus:'action'},
         title: t('Choose the coding path', 'Choisir le développement'),
         description: t('The technical learning path is separate from functional missions.', 'Le parcours de développement est indépendant des missions fonctionnelles.'),
         steps: [
@@ -126,42 +132,54 @@ export const guideGroups: GuideGroup[] = [
     bricks: [
       {
         id: 'crm',
-        scene: {layout:'record',area:t('CRM · Pipeline','CRM · Pipeline'),title:t('Opportunity','Opportunité'),target:t('New Quotation','Nouveau devis'),message:t('Qualify the opportunity, then create its linked quotation. The link follows the same business record.','Qualifiez l’opportunité puis créez le devis associé. Le lien suit le même document métier.'),actions:[t('Qualify','Qualifier')],fields:[[t('Opportunity','Opportunité'),t('Atlas Seating','Atlas Seating')],[t('Stage','Étape'),t('Qualified','Qualifié')]],focus:'action'},
+        scene: {layout:'record',area:t('CRM · Pipeline','CRM · Pipeline'),title:t('Opportunity','Opportunité'),target:t('New Quotation','Nouveau devis'),message:t('Qualify the opportunity, then create its linked quotation. The link follows the same business record.','Qualifiez l’opportunité puis créez le devis associé. Le lien suit le même document métier.'),recordId:'Mosaic Offices — Atlas Task Chair',role:t('Salesperson','Commercial'),stages:[t('New','Nouveau'),t('Qualified','Qualifié'),t('Won','Gagné')],activeStage:1,fields:[[t('Customer','Client'),t('Mosaic Offices','Mosaic Offices')],[t('Product','Produit'),t('Atlas Task Chair','Atlas Task Chair')],[t('Stage','Étape'),t('Qualified','Qualifié')]],focus:'action'},
         title: t('CRM', 'CRM'),
         description: t('Follow opportunities through a sales pipeline.', 'Suivez les opportunités dans le pipeline commercial.'),
         steps: [t('Qualify an opportunity.', 'Qualifiez une opportunité.'), t('Create its linked quotation and track the opportunity’s status.', 'Créez le devis associé et suivez le statut de l’opportunité.')]
       },
       {
         id: 'sales',
-        scene: {layout:'record',area:t('Sales · Quotations','Ventes · Devis'),title:t('Quotation','Devis'),target:t('Confirm','Confirmer'),message:t('Prepare quantities, prices and discounts. Send the quotation, obtain any required approval, then confirm.','Préparez quantités, prix et remises. Envoyez le devis, obtenez l’approbation requise puis confirmez.'),actions:[t('Send by Email','Envoyer par e-mail')],fields:[[t('Quantity','Quantité'),t('10','10')],[t('Discount','Remise'),t('10%','10%')]],focus:'action'},
+        scene: {layout:'record',area:t('Sales · Quotations','Ventes · Devis'),title:t('Quotation','Devis'),target:t('Confirm','Confirmer'),message:t('Prepare quantities, prices and discounts. Send the quotation, obtain any required approval, then confirm.','Préparez quantités, prix et remises. Envoyez le devis, obtenez l’approbation requise puis confirmez.'),actions:[t('Send by Email','Envoyer par e-mail')],recordId:'S00003',role:t('Sales manager','Responsable des ventes'),stages:[t('Quotation','Devis'),t('Quotation Sent','Devis envoyé'),t('Sales Order','Commande client')],activeStage:1,fields:[[t('Customer','Client'),t('Mosaic Offices','Mosaic Offices')],[t('Discount','Remise'),t('12%','12 %')]],table:{columns:[t('Product','Produit'),t('Quantity','Quantité'),t('Unit Price','Prix unitaire'),t('Discount','Remise')],rows:[[t('Atlas Task Chair','Atlas Task Chair'),t('50','50'),t('€120','120 €'),t('12%','12 %')]]},focus:'action'},
         title: t('Sales', 'Ventes'),
         description: t('Turn customer requests into quotations and orders.', 'Transformez les demandes clients en devis et commandes.'),
         steps: [t('Prepare lines, quantities, prices and discounts.', 'Préparez les lignes, quantités, prix et remises.'), t('Send the quotation, obtain any required approval, and confirm the order.', 'Envoyez le devis, obtenez l’approbation requise et confirmez la commande.')]
       },
       {
         id: 'purchase',
-        scene: {layout:'record',area:t('Purchase · Requests for Quotation','Achats · Demandes de prix'),title:t('Request for Quotation','Demande de prix'),target:t('Confirm Order','Confirmer la commande'),message:t('Enter supplier, quantity and unit price; send the request, then confirm the purchase order.','Saisissez le fournisseur, la quantité et le prix unitaire ; envoyez la demande puis confirmez la commande.'),actions:[t('Send by Email','Envoyer par e-mail')],fields:[[t('Supplier','Fournisseur'),t('Cedar Components','Cedar Components')],[t('Quantity','Quantité'),t('18','18')]],focus:'action'},
+        scene: {layout:'record',area:t('Purchase · Requests for Quotation','Achats · Demandes de prix'),title:t('Request for Quotation','Demande de prix'),target:t('Confirm Order','Confirmer la commande'),message:t('Enter supplier, quantity and unit price; send the request, then confirm the purchase order.','Saisissez le fournisseur, la quantité et le prix unitaire ; envoyez la demande puis confirmez la commande.'),actions:[t('Send by Email','Envoyer par e-mail')],recordId:'P00004',role:t('Purchase buyer','Acheteur'),stages:[t('RFQ','Demande de prix'),t('RFQ Sent','Demande de prix envoyée'),t('Purchase Order','Commande d’achat')],activeStage:1,fields:[[t('Vendor','Fournisseur'),t('Cedar Components','Cedar Components')],[t('Total','Total'),t('€1,600','1 600 €')]],table:{columns:[t('Product','Produit'),t('Quantity','Quantité'),t('Unit Price','Prix unitaire')],rows:[[t('Atlas Task Chair','Atlas Task Chair'),t('20','20'),t('€80','80 €')]]},focus:'action'},
         title: t('Purchase', 'Achats'),
         description: t('Acquire products from a supplier.', 'Approvisionnez l’entreprise auprès d’un fournisseur.'),
         steps: [t('Create a request for quotation with the correct supplier, quantity and unit price.', 'Créez une demande de prix avec le bon fournisseur, la quantité et le prix unitaire.'), t('Send the request and confirm the purchase order.', 'Envoyez la demande puis confirmez la commande d’achat.')]
       },
       {
         id: 'inventory',
-        scene: {layout:'record',area:t('Inventory · Delivery Orders','Inventaire · Bons de livraison'),title:t('Delivery Order','Bon de livraison'),target:t('Reserve','Réserver'),message:t('Reserve stock before validating a delivery. Receive new stock and complete any remaining quantities.','Réservez le stock avant de valider la livraison. Réceptionnez le nouveau stock puis complétez les quantités restantes.'),actions:[t('Validate','Valider')],fields:[[t('On Hand','Stock disponible'),t('12','12')],[t('Reserved','Réservé'),t('0','0')]],focus:'action'},
+        scene: {layout:'record',area:t('Inventory · Delivery Orders','Inventaire · Bons de livraison'),title:t('Delivery Order','Bon de livraison'),target:t('Reserve','Réserver'),message:t('Reserve stock before validating a delivery. Receive new stock and complete any remaining quantities.','Réservez le stock avant de valider la livraison. Réceptionnez le nouveau stock puis complétez les quantités restantes.'),actions:[t('Validate','Valider')],recordId:'WH/OUT/00005',role:t('Warehouse operator','Magasinier'),stages:[t('Waiting','En attente'),t('Ready','Prêt'),t('Done','Terminé')],activeStage:0,fields:[[t('On Hand','Stock disponible'),t('30','30')],[t('Reserved','Réservé'),t('0','0')]],table:{columns:[t('Product','Produit'),t('Demand','Demande'),t('Reserved','Réservé')],rows:[[t('Atlas Task Chair','Atlas Task Chair'),t('50','50'),t('0','0')]]},focus:'action'},
         title: t('Inventory', 'Inventaire'),
         description: t('Track physical stock movements, reservations, deliveries and receipts.', 'Suivez les mouvements physiques, réservations, livraisons et réceptions.'),
         steps: [t('Reserve available stock before delivering.', 'Réservez le stock disponible avant de livrer.'), t('Receive confirmed purchases; handle partial deliveries and backorders as needed.', 'Réceptionnez les achats confirmés ; traitez les livraisons partielles et les reliquats au besoin.')]
       },
       {
         id: 'accounting',
-        scene: {layout:'record',area:t('Accounting · Invoices','Comptabilité · Factures'),title:t('Customer Invoice','Facture client'),target:t('Register Payment','Enregistrer le paiement'),message:t('Post the customer invoice first, then register the simulated payment against it.','Comptabilisez la facture client puis enregistrez le règlement simulé sur cette facture.'),actions:[t('Confirm','Confirmer')],fields:[[t('Status','Statut'),t('Posted','Comptabilisé')],[t('Amount','Montant'),t('1 350 €','1 350 €')]],focus:'action'},
+        scene: {layout:'record',area:t('Accounting · Invoices','Comptabilité · Factures'),title:t('Customer Invoice','Facture client'),target:t('Pay','Payer'),message:t('Post the customer invoice first, then register the simulated payment against it.','Comptabilisez la facture client puis enregistrez le règlement simulé sur cette facture.'),recordId:'INV/2026/00008',role:t('Accountant','Comptable'),stages:[t('Draft','Brouillon'),t('Posted','Comptabilisé')],activeStage:1,fields:[[t('Customer','Client'),t('Mosaic Offices','Mosaic Offices')],[t('Payment Status','Statut du paiement'),t('Not Paid','Non payé')],[t('Total','Total'),t('€5,280','5 280 €')]],focus:'action'},
         title: t('Accounting', 'Comptabilité'),
         description: t('Follow customer invoices and payments.', 'Suivez les factures clients et règlements.'),
         steps: [t('Create and post the customer invoice.', 'Créez et comptabilisez la facture client.'), t('Register the simulated payment for the correct posted invoice.', 'Enregistrez le règlement simulé de la bonne facture comptabilisée.')]
       },
       {
+        id: 'contacts',
+        scene:{layout:'record',area:t('Contacts · Mosaic Offices','Contacts · Mosaic Offices'),title:t('Related contact','Contact associé'),target:t('Save','Enregistrer'),message:t('Save the related contact from the company’s Contacts tab. Check that the new person stays linked to Mosaic Offices.','Enregistrez le contact depuis l’onglet Contacts de l’entreprise. Vérifiez qu’il reste associé à Mosaic Offices.'),focus:'action',recordId:'Lina Torres',fields:[[t('Parent Company','Société parente'),t('Mosaic Offices','Mosaic Offices')],[t('Name','Nom'),t('Lina Torres','Lina Torres')],[t('Contact Type','Type de contact'),t('Contact','Contact')],[t('Job Position','Poste'),t('Facilities Coordinator','Facilities Coordinator')],[t('Email','E-mail'),t('lina.torres@example.org','lina.torres@example.org')]],detail:t('Contacts → Add','Contacts → Ajouter')},
+        title:t('Contacts','Contacts'),description:t('Create a person linked to an existing company.','Créez une personne associée à une entreprise existante.'),
+        steps:[t('Open the Mosaic Offices company card and select Contacts → Add.','Ouvrez la fiche Mosaic Offices puis Contacts → Ajouter.'),t('Enter Lina Torres, Facilities Coordinator and lina.torres@example.org; save and check the company link.','Saisissez Lina Torres, Facilities Coordinator et lina.torres@example.org ; enregistrez puis vérifiez le lien avec l’entreprise.')]
+      },
+      {
+        id: 'project',
+        scene:{layout:'record',area:t('Project · Tasks','Projet · Tâches'),title:t('Project task','Tâche de projet'),target:t('Mark Done','Marquer terminée'),message:t('Complete Site survey first. Advance Install workstations through In Progress and Review; then mark it done.','Terminez d’abord Site survey. Faites passer Install workstations par En cours et Révision avant de la terminer.'),focus:'action',recordId:'Install workstations',stages:[t('To Do','À faire'),t('In Progress','En cours'),t('Review','Révision'),t('Done','Terminé')],activeStage:2,fields:[[t('Project','Projet'),t('Mosaic Offices fit-out','Mosaic Offices fit-out')],[t('Assignees','Assignataires'),t('Omar Idrissi','Omar Idrissi')],[t('Blocked by','Bloqué par'),t('Site survey','Site survey')]],detail:t('Site survey complete','Site survey terminée')},
+        title:t('Project','Projet'),description:t('Create, assign and advance a dependent task.','Créez, assignez et faites avancer une tâche dépendante.'),
+        steps:[t('Open the project card. Create the Install workstations task, assign Omar Idrissi and set Site survey as its predecessor.','Ouvrez le projet. Créez Install workstations, assignez Omar Idrissi et choisissez Site survey comme prédécesseur.'),t('Complete Site survey, advance the task through In Progress and Review, then mark it done.','Terminez Site survey, faites avancer la tâche par En cours et Révision puis terminez-la.')]
+      },
+      {
         id: 'capstone',
-        scene: {layout:'record',area:t('Odoo · Final assessment','Odoo · Évaluation finale'),title:t('Integrated assessment','Évaluation intégrée'),target:t('Assessment criteria','Critères d’évaluation'),message:t('Read the business case and coordinate all five modules. Complete the final outcome checks without a fixed click sequence.','Lisez le cas métier et coordonnez les cinq modules. Validez les résultats finaux sans suite de clics imposée.'),actions:[t('Check results','Vérifier les résultats')],fields:[[t('Sales order','Commande client'),t('Confirmed','Confirmée')],[t('Payment','Règlement'),t('Pending','En attente')]],focus:'coach'},
+        scene: {layout:'record',area:t('Odoo · Final assessment','Odoo · Évaluation finale'),title:t('Integrated assessment','Évaluation intégrée'),target:t('Assessment criteria','Critères d’évaluation'),message:t('Read the business case and coordinate all five modules. Complete the final outcome checks without a fixed click sequence.','Lisez le cas métier et coordonnez les cinq modules. Validez les résultats finaux sans suite de clics imposée.'),actions:[t('Check results','Vérifier les résultats')],recordId:'S00010',fields:[[t('Customer','Client'),t('Riverside Labs','Riverside Labs')],[t('Sales order','Commande client'),t('Confirmed','Confirmée')],[t('Payment','Règlement'),t('Pending','En attente')]],detail:t('CRM · Sales · Purchase · Inventory · Accounting','CRM · Ventes · Achats · Inventaire · Comptabilité'),focus:'coach'},
         title: t('Integrated assessment', 'Évaluation intégrée'),
         description: t('Apply the five modules to one connected business case.', 'Appliquez les cinq modules à un même cas métier.'),
         steps: [t('Read the full business request before acting.', 'Lisez l’énoncé complet avant d’agir.'), t('Coordinate the sales, purchasing, warehouse and accounting work.', 'Coordonnez les opérations de vente, d’achat, de stock et de comptabilité.'), t('Use the final criteria to assess the whole business flow.', 'Utilisez les critères finaux pour évaluer l’ensemble du processus.')]
@@ -178,21 +196,21 @@ export const guideGroups: GuideGroup[] = [
         title:t('Reproduce the issue','Reproduire le défaut'),
         description:t('Observe the defective behavior before editing.','Observez le comportement défectueux avant de modifier le code.'),
         steps:[t('Run the example that exposes the defect.','Exécutez l’exemple qui expose le défaut.'),t('Reset the ticket before editing.','Réinitialisez le ticket avant la modification.')],
-        scene:{layout:'coding',area:t('Coding · Sandbox','Développement · Bac à sable'),target:t('Reproduce','Reproduire'),message:t('Run the starting example, see what is wrong, then reset before editing.','Exécutez l’exemple initial, observez le défaut puis réinitialisez avant de modifier.'),focus:'action'}
+        scene:{layout:'coding',area:t('Sales · Development','Ventes · Développement'),target:t('Confirm quotation','Confirmer le devis'),message:t('Confirm the quotation with the starter rule. Observe the wrong result, then reset the record.','Confirmez le devis avec la règle initiale. Observez le résultat erroné, puis réinitialisez.'),focus:'action'}
       },
       {
         id: 'code-test',
         title:t('Edit and test','Modifier et tester'),
         description:t('Write the rule and check the cases.','Écrivez la règle et vérifiez les cas.'),
         steps:[t('Edit the Python function.','Modifiez la fonction Python.'),t('Run the provided boundary cases.','Exécutez les cas limites proposés.')],
-        scene:{layout:'coding',area:t('Coding · Sandbox','Développement · Bac à sable'),target:t('Run tests','Exécuter les tests'),message:t('Edit the function, then execute the cases. Compare expected and actual outputs to see what needs correction.','Modifiez la fonction, puis exécutez les cas. Comparez les résultats attendus et obtenus pour identifier les corrections.'),focus:'action'}
+        scene:{layout:'coding',area:t('Sales · Development','Ventes · Développement'),target:t('Run tests','Exécuter les tests'),message:t('Edit only rules.py, then run the tests. Check expected and actual outputs before deploying.','Modifiez uniquement rules.py puis lancez les tests. Comparez les résultats attendus et obtenus avant de déployer.'),focus:'action'}
       },
       {
         id: 'code-deploy',
         title:t('Deploy and retest','Déployer et retester'),
         description:t('Observe the effect on a simulated business record.','Observez l’effet sur un document métier simulé.'),
         steps:[t('Deploy the tested rule within the simulation only.','Déployez la règle testée uniquement dans la simulation.'),t('Retry the action on the simulated business record.','Réessayez l’action sur le document métier simulé.')],
-        scene:{layout:'coding',area:t('Coding · Sandbox','Développement · Bac à sable'),target:t('Deploy to simulation','Déployer dans la simulation'),message:t('Deploy a passing version and retry the business action. It changes the training record only, not a real Odoo server.','Déployez une version validée et réessayez l’action métier. Seul le document de formation change, jamais un serveur Odoo réel.'),focus:'action'}
+        scene:{layout:'coding',area:t('Sales · Development','Ventes · Développement'),target:t('Deploy to simulation','Déployer dans la simulation'),message:t('Deploy the passing rule. Retest the original and an opposite case on the ERP record; the change stays in the simulation.','Déployez la règle validée. Retestez le cas initial et un cas opposé sur le document ; tout reste dans la simulation.'),focus:'action'}
       }
     ]
   }

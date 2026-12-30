@@ -2,6 +2,7 @@
   import { onMount } from 'svelte'
   import './app.css'
   import Icon from './components/Icon.svelte'
+  import OdooMiniature from './components/OdooMiniature.svelte'
   import TechnicalLab from './components/TechnicalLab.svelte'
   import OdooWorkspace from './components/OdooWorkspace.svelte'
   import LearningPortal from './components/LearningPortal.svelte'
@@ -365,23 +366,23 @@
       {#if page==='odoo'}
         <div class="page-wrap odoo-paths-page" data-testid="odoo-path-selector">
           <div class="eyebrow">{tr('ODOO LEARNING LAB','FORMATION ODOO')}</div>
-          <div class="page-title"><div><h1>{tr('Choose your learning path','Choisissez votre parcours')}</h1><p>{tr('Learn to operate an ERP or learn to extend its business rules. Both paths can be practised independently.','Apprenez à utiliser un ERP ou à étendre ses règles métier. Les deux parcours sont indépendants.')}</p></div></div>
+          <div class="page-title"><div><h1>{tr('Choose your learning path','Choisissez votre parcours')}</h1><p>{tr('Choose a role. Practise business operations or extend a business rule.','Choisissez un rôle. Pratiquez les opérations métier ou étendez une règle.')}</p></div></div>
           <section class="learning-path-selector" aria-label={tr('Odoo paths','Parcours Odoo')}>
             <article class="learning-path-card" data-path="functional" data-testid="functional-path">
               <div class="path-kicker">01 · {tr('BUSINESS OPERATIONS','PROCESSUS MÉTIER')}</div>
-              <div class="path-icon"><Icon name="layers" size={34}/></div>
+              <div class="path-visual" data-testid="functional-path-preview"><OdooMiniature kind="functional" {language}/></div>
               <h2>{tr('Functional','Fonctionnel')}</h2>
-              <p>{tr('Work as a business user. Qualify opportunities, prepare quotations, buy, deliver and invoice in realistic Odoo-style forms.','Travaillez comme utilisateur métier. Qualifiez les opportunités, préparez les devis, achetez, livrez et facturez dans des formulaires inspirés d’Odoo.')}</p>
-              <div class="path-meta"><span>{lessons.length} {tr('missions','missions')}</span><span>{tr('5 modules + final assessment','5 modules + évaluation finale')}</span></div>
+              <p>{tr('Manage opportunities, quotations and operations in an Odoo-style workspace.','Gérez les opportunités, devis et opérations dans un espace inspiré d’Odoo.')}</p>
+              <div class="path-meta"><span>{lessons.length} {tr('missions','missions')}</span><span>{moduleSections.filter(section=>section.id!=='capstone').length} {tr('modules + assessment','modules + évaluation')}</span></div>
               <progress value={completeCount} max={Math.max(1,lessons.length)} aria-label={tr('Functional progress','Progression fonctionnelle')}></progress>
               <span class="path-progress-caption">{completeCount}/{lessons.length} {tr('completed','terminées')}</span>
               <button class="primary path-action" data-testid="start-functional" onclick={()=>navigate('catalog')}>{tr('Open functional path','Ouvrir le parcours fonctionnel')} <Icon name="arrow" size={18}/></button>
             </article>
             <article class="learning-path-card" data-path="coding" data-testid="coding-path">
               <div class="path-kicker">02 · {tr('DEVELOPMENT','DÉVELOPPEMENT')}</div>
-              <div class="path-icon"><Icon name="code" size={38}/></div>
+              <div class="path-visual" data-testid="coding-path-preview"><OdooMiniature kind="coding" {language}/></div>
               <h2>{tr('Coding','Programmation')}</h2>
-              <p>{tr('Work as a developer. Reproduce business bugs, write small Python rules, test them, deploy inside the simulation and retest the actual record.','Travaillez comme développeur. Reproduisez des anomalies métier, écrivez des règles Python, testez-les, déployez-les dans la simulation et revérifiez le document.')}</p>
+              <p>{tr('Fix a business rule, run its tests and see the result in an ERP record.','Corrigez une règle métier, lancez les tests et observez le résultat sur un document.')}</p>
               <div class="path-meta"><span>{codingTickets.length} {tr('coding tickets','ateliers de code')}</span><span>{tr('Python · Odoo concepts','Python · Concepts Odoo')}</span></div>
               <progress value={codingCompleteCount} max={Math.max(1,codingTickets.length)} aria-label={tr('Coding progress','Progression en programmation')}></progress>
               <span class="path-progress-caption">{codingCompleteCount}/{codingTickets.length} {tr('completed','terminés')}</span>
