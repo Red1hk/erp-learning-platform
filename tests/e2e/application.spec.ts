@@ -1161,6 +1161,7 @@ async function solveCoding(page:Page,ticket:CodingTicket,beforeDeploy?:()=>Promi
   if(beforeDeploy) await beforeDeploy();
   await codingControl(page,'deploy').click();
   await expect(codingControl(page,'retest')).toBeEnabled();
+  await expect(page.locator('.coding-verified-count strong')).toHaveText('0/2');
 }
 async function cancelStartingCoding(page:Page,ticket:CodingTicket){
   // Hold the real local module Worker request. This makes cancellation
@@ -1265,7 +1266,10 @@ test('Sales coding ticket reproduces, rejects a bad fix, deploys real Python and
   // not a hard-coded success message: before allowed, after blocked.
   await expect(codingControl(page,'change-review')).toBeVisible();
   await expect(codingControl(page,'before')).toContainText(ticket.outcomeLabels.true.en);
+  await expect(codingControl(page,'before')).toContainText('1 delivery document');
   await expect(codingControl(page,'after')).toContainText(ticket.outcomeLabels.false.en);
+  await expect(codingControl(page,'after')).toContainText('0 delivery documents');
+  await expect(page.locator('.coding-verified-count strong')).toHaveText('1/2');
   await expect(codingControl(page,'smart-document')).toBeDisabled();
   await guideRoundTrip(page,ticket);
   await expect(codingControl(page,'stage')).toHaveAttribute('data-stage','retest');
@@ -1275,6 +1279,7 @@ test('Sales coding ticket reproduces, rejects a bad fix, deploys real Python and
   // manager exception produces precisely one delivery demand for the ten chairs.
   await replayCoding(page,ticket,'standard');
   await expect(codingControl(page,'complete')).toBeVisible();
+  await expect(page.locator('.coding-verified-count strong')).toHaveText('2/2');
   // The linked delivery preview opens only when actual code-created business
   // consequences exist. It is a simulated related record, not an empty badge.
   await expect(codingControl(page,'smart-document')).toBeEnabled();
