@@ -16,7 +16,7 @@
   import './learning-theme.css'
   import './student-learning.css'
   import { dispatch, evaluate, seedState } from './lib/simulation'
-  import { loadProgress, stageAndSaveProgress, exportProgress, importProgress, mergeProgress } from './lib/progress'
+  import { loadProgress, stageAndSaveProgress, ProgressWriteConflict, exportProgress, importProgress, mergeProgress } from './lib/progress'
   import type { Action, Lesson, Mode, Role, ProgressData, ProgressRecord, BusinessState, CheckResult } from './lib/contracts'
 
   type Theme='light'|'dark'
@@ -198,7 +198,10 @@
       if(sequence===saveSequence){storageError='';saving=false;latestWriteRecoverable=true}
     },e=>{
       if(sequence===saveSequence){
-        storageError=tr("Progress could not be stored on this device. Export a copy to preserve your work.","Impossible d’enregistrer la progression sur cet appareil. Exportez une copie pour conserver votre travail.")
+        if(e instanceof ProgressWriteConflict){
+          storageError=tr("Another tab saved newer progress. Export this version before reloading.","Un autre onglet a enregistré une progression plus récente. Exportez cette version avant de recharger.")
+          latestWriteRecoverable=false
+        }else storageError=tr("Progress could not be stored on this device. Export a copy to preserve your work.","Impossible d’enregistrer la progression sur cet appareil. Exportez une copie pour conserver votre travail.")
         saving=false
       }
       console.warn(e)
@@ -260,7 +263,10 @@
     preferencesReady=true
     codingCompleted=loadCodingProgress()
     if(codingCompleted.length)returningVisitor=true
-    loadProgress().then(data=>{if(active){progress=data;storageReady=true;if(data.records.length)returningVisitor=true}},()=>{if(active)storageError=tr("Local progress could not be loaded. You can still practise and export a copy.","Impossible de charger la progression locale. Vous pouvez toujours pratiquer et exporter une copie.")}).finally(()=>{if(active){loaded=true;applyHash()}})
+    loadProgress(error=>{
+      if(active)storageError=tr("Recovered local progress could not be committed. Export a copy to preserve your work.","La progression locale a été récupérée mais n’a pas pu être enregistrée. Exportez une copie pour conserver votre travail.")
+      console.warn(error)
+    }).then(data=>{if(active){progress=data;storageReady=true;if(data.records.length)returningVisitor=true}},()=>{if(active)storageError=tr("Local progress could not be loaded. You can still practise and export a copy.","Impossible de charger la progression locale. Vous pouvez toujours pratiquer et exporter une copie.")}).finally(()=>{if(active){loaded=true;applyHash()}})
     const beforeUnload=(event:BeforeUnloadEvent)=>{
       if(!latestWriteRecoverable){event.preventDefault();event.returnValue=''}
     }

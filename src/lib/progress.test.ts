@@ -239,8 +239,11 @@ describe('reload-safe browser journal', () => {
         if(gate)await gate
         if(fail)throw new Error('blocked')
         if(!stored.revision||next.revision.time>stored.revision.time||
-           (next.revision.time===stored.revision.time&&next.revision.id>stored.revision.id))
+           (next.revision.time===stored.revision.time&&next.revision.id>stored.revision.id)){
           stored=structuredClone({ data:next.data, revision:next.revision })
+          return true
+        }
+        return next.revision.time===stored.revision.time&&next.revision.id===stored.revision.id
       },
     }
     let id = 0
@@ -281,8 +284,9 @@ describe('reload-safe browser journal', () => {
     const fresh=f.make()
     expect(await fresh.loadProgress()).toEqual(replacement)
     await fresh.stageAndSave(emptyProgress()).committed
+    const conflict=expect(pending.committed).rejects.toThrow('superseded by a newer write')
     end()
-    await pending.committed
+    await conflict
     expect(await f.make().loadProgress()).toEqual(emptyProgress())
   })
 
@@ -331,6 +335,10 @@ describe('reload-safe browser journal', () => {
     const accepted=repo.stageAndSave(data(record()))
     expect(accepted.recoverable).toBe(true)
     await expect(accepted.committed).rejects.toThrow('Progress was not saved')
+    expect(f.memory.has(PENDING_PROGRESS_KEY)).toBe(true)
+    let warning: unknown
+    expect(await f.make().loadProgress(error=>{warning=error})).toEqual(data(record()))
+    expect(warning).toBeInstanceOf(Error)
     expect(f.memory.has(PENDING_PROGRESS_KEY)).toBe(true)
     f.fail(false)
     expect(await f.make().loadProgress()).toEqual(data(record()))

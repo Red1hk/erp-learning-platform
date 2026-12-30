@@ -342,7 +342,7 @@ interface WriteRevision { time: number; id: string }
 interface PendingWrite { version: 1; revision: WriteRevision; data: ProgressData }
 interface VersionedBackend {
   readVersioned(): Promise<{ data: unknown; revision: unknown }>
-  writeVersioned(next: PendingWrite): Promise<void>
+  writeVersioned(next: PendingWrite): Promise<boolean>
 }
 interface JournalStorage {
   getItem(key: string): string | null
@@ -440,6 +440,7 @@ function browserBackend(): ProgressBackend & VersionedBackend {
       return { data, revision }
     },
     writeVersioned: async next => {
+      let accepted = false
       await transaction('readwrite', store => {
         const meta = store.get(REVISION_KEY)
         meta.addEventListener('success', () => {
@@ -447,7 +448,9 @@ function browserBackend(): ProgressBackend & VersionedBackend {
             const current = meta.result === undefined ? undefined : parseRevision(meta.result)
             // Atomic compare/write across tabs. An old queued write may never
             // overwrite an already committed newer revision.
-            if (compareRevision(next.revision, current) > 0) {
+            const order = compareRevision(next.revision, current)
+            accepted = order >= 0
+            if (order > 0) {
               store.put(next.data, CURRENT_KEY)
               store.put(next.revision, REVISION_KEY)
             }
@@ -457,6 +460,7 @@ function browserBackend(): ProgressBackend & VersionedBackend {
         })
         return meta
       })
+      return accepted
     },
   }
 }
@@ -503,6 +507,13 @@ export function createProgressStore(backend: ProgressBackend = browserBackend())
   }
 }
 
+export class ProgressWriteConflict extends Error {
+  constructor() {
+    super('Progress was superseded by a newer write in another tab. Export your progress to keep this version.')
+    this.name = 'ProgressWriteConflict'
+  }
+}
+
 /** Single, bounded write-ahead snapshot; backup format and legacy IDB data stay unchanged.
  * A newer write represents a replacement, not a record-level merge (including resets/imports).
  */
@@ -534,21 +545,22 @@ export function createJournaledProgressStore(
     } catch { /* Cleanup is best-effort; a committed revision makes a leftover journal harmless. */ }
   }
 
-  function commit(next: PendingWrite): Promise<void> {
+  function commit(next: PendingWrite): Promise<boolean> {
     const write = queue.then(async () => {
       try {
-        await backend.writeVersioned(next)
+        const accepted = await backend.writeVersioned(next)
         clearMatching(next.revision)
+        return accepted
       } catch (error) {
         throw storageFailure('Progress was not saved on this device', error)
       }
     })
-    queue = write.catch(() => {})
+    queue = write.then(() => {}, () => {})
     return write
   }
 
   return {
-    async loadProgress(): Promise<ProgressData> {
+    async loadProgress(onRecoveryFailure?: (error: unknown) => void): Promise<ProgressData> {
       await queue
       const stored = await backend.readVersioned()
       let durable: ProgressData
@@ -566,13 +578,29 @@ export function createJournaledProgressStore(
       if (next) {
         if (compareRevision(next.revision, committed) > 0) {
           lastRevision = next.revision
-          await commit(next)
+          let accepted = false
+          let recoveryError: unknown
+          try { accepted = await commit(next) } catch (error) { recoveryError = error }
           // Another tab can have committed a newer snapshot during recovery.
-          const after = await backend.readVersioned()
-          lastRevision = after.revision === undefined ? next.revision : parseRevision(after.revision)
-          const recovered = validateProgress(after.data)
-          checkSize(JSON.stringify(recovered, null, 2))
-          return recovered
+          const after = await backend.readVersioned().catch(() => undefined)
+          if (after?.revision !== undefined) {
+            const revision = parseRevision(after.revision)
+            if (compareRevision(revision, next.revision) >= 0) {
+              lastRevision = revision
+              const recovered = validateProgress(after.data)
+              checkSize(JSON.stringify(recovered, null, 2))
+              return recovered
+            }
+          }
+          if (accepted) return next.data
+          // The prior durable data and the journal were both validated. Keep
+          // the uncommitted snapshot available for export rather than showing
+          // a seeded empty lesson. The journal remains for a future retry.
+          if (recoveryError) {
+            onRecoveryFailure?.(recoveryError)
+            return next.data
+          }
+          throw storageFailure('Could not load the newer saved progress')
         }
         clearMatching(next.revision)
       }
@@ -599,7 +627,10 @@ export function createJournaledProgressStore(
         storage().setItem(PENDING_PROGRESS_KEY, raw)
         recoverable = true
       } catch { /* IDB can still save when localStorage is disabled or full. */ }
-      return { recoverable, committed: commit(next) }
+      const committed = commit(next).then(accepted => {
+        if (!accepted) throw new ProgressWriteConflict()
+      })
+      return { recoverable, committed }
     },
   }
 }
