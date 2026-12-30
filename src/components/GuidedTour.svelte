@@ -176,6 +176,19 @@
     void showStep();
   }
 
+  function trapTab(event: KeyboardEvent) {
+    if (event.key !== 'Tab') return;
+    const buttons = Array.from(dialog.querySelectorAll<HTMLButtonElement>('button:not(:disabled)'))
+      .filter(button => button.getClientRects().length > 0);
+    if (!buttons.length) return;
+    const current = buttons.findIndex(button => button === document.activeElement);
+    const next = event.shiftKey
+      ? (current <= 0 ? buttons.length - 1 : current - 1)
+      : (current + 1) % buttons.length;
+    event.preventDefault();
+    buttons[next].focus({ preventScroll: true });
+  }
+
   function cancel(event: Event) {
     event.preventDefault();
     close('skip');
@@ -223,7 +236,7 @@
 </script>
 
 <dialog bind:this={dialog} data-testid="guided-tour" aria-labelledby="tour-heading" aria-describedby="tour-description"
-  aria-modal="true" data-theme={theme} oncancel={cancel}>
+  aria-modal="true" data-theme={theme} oncancel={cancel} onkeydown={trapTab}>
   {#if active && step}
     {#if highlight}
       <div class="spotlight" data-testid="tour-highlight" aria-hidden="true"
