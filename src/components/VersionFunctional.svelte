@@ -109,7 +109,7 @@
       {#if savedProduct && productResult}
         <p class={['feedback',{success:productResult.correct}]} role="status">{productResult.correct ? tr('The five units are tracked and replenishment rules can be configured.','Les cinq unités sont suivies et les règles de réapprovisionnement peuvent être configurées.') : productResult.tracked ? tr('Inventory is tracked, but the scenario requires tracking by quantity.','Le stock est suivi, mais la mission exige un suivi par quantité.') : tr('This configuration cannot monitor stock or trigger reordering.','Cette configuration ne permet pas de suivre le stock ni de déclencher des réapprovisionnements.')}</p>
       {/if}
-      {@render source(functionalDocs.product[version],tr(version==='20'?'Product configuration (19 reference)':'Product configuration', version==='20'?'Configuration produit (référence 19)':'Configuration produit'))}
+      {@render source(functionalDocs.product[version],tr('Product configuration','Configuration produit'))}
     </div>
   </article>
 
@@ -146,7 +146,7 @@
           {/if}
         </p>
       {/if}
-      {@render source(functionalDocs.valuation[version],tr('Valuation: documented changes in Odoo 19','Valorisation : changements documentés dans Odoo 19'))}
+      {@render source(functionalDocs.valuation[version],tr('Valuation: documented changes from Odoo 19','Valorisation : changements documentés à partir d’Odoo 19'))}
     </div>
   </article>
 

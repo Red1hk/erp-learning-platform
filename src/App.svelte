@@ -39,8 +39,6 @@
     versionStorageError=!result.durable
   }
   function setOdooVersion(value:OdooVersion){odooVersion=value}
-  let functionalVersionOpen=$state(false)
-  let codingVersionOpen=$state(false)
   let preferencesReady=$state(false)
   let returningVisitor=$state(false)
   let tourReplay=$state(0)
@@ -473,9 +471,9 @@
           <div class="page-title"><div><div class="eyebrow">{tr('ODOO DEVELOPMENT PATH','PARCOURS DÉVELOPPEMENT ODOO')}</div><h1>{tr('Coding workshops','Ateliers de programmation')}</h1><p>{tr('Solve a business ticket. Test your rule, deploy it into the sandbox, then confirm that the business record changes correctly.','Résolvez un ticket métier. Testez votre règle, déployez-la dans le bac à sable puis vérifiez que le document change correctement.')}</p></div><button class="primary" data-tour="coding-resume" onclick={resumeCoding}>{codingCompleteCount===0?tr('Start coding','Commencer'):tr('Continue coding','Continuer')} <Icon name="arrow" size={17}/></button></div>
           <div class="learning-path-note"><Icon name="light" size={20}/><div><strong>{tr('Local Python, simulated deployment','Python local, déploiement simulé')}</strong><p>{tr('These are restricted browser exercises inspired by Odoo development. They do not execute the real Odoo ORM or modify functional missions.','Ces exercices limités dans le navigateur s’inspirent du développement Odoo. Ils n’exécutent pas l’ORM réel et ne modifient pas les missions fonctionnelles.')}</p></div></div>
           <OdooVersionBar version={odooVersion} {language} onChange={setOdooVersion}/>
-          <details class="version-practice-panel" bind:open={codingVersionOpen} data-testid="coding-version-exercises">
+          <details class="version-practice-panel" data-testid="coding-version-exercises">
             <summary data-testid="open-coding-version-exercises"><span><strong>{tr('Version-specific coding','Programmation par version')} · {odooVersion}.0</strong><small>{tr('XML views, constraints and API changes where applicable','Vues XML, contraintes et évolutions API selon la version')}</small></span><span class="version-panel-action">{tr('Practise','Pratiquer')} <Icon name="chevron" size={16}/></span></summary>
-            {#if codingVersionOpen}{#key odooVersion}<VersionTechnical version={odooVersion} {language} {theme} onComplete={completeVersionExercise} completedIds={versionCompleted}/>{/key}{/if}
+            {#key odooVersion}<VersionTechnical version={odooVersion} {language} {theme} onComplete={completeVersionExercise} completedIds={versionCompleted}/>{/key}
             {#if versionStorageError}<p role="status" class="version-save-warning">{tr('Exercise completion is available for this session only; local storage could not be updated.','La réussite est disponible pour cette session uniquement ; le stockage local n’a pas pu être mis à jour.')}</p>{/if}
           </details>
           <div class="section-heading"><div><h2>{tr('Shared development tickets','Tickets de développement communs')}</h2><p>{codingCompleteCount}/{codingTickets.length} {tr('completed','terminés')}</p></div></div>
@@ -516,9 +514,9 @@
               <button class="primary full" onclick={()=>nextLesson?selectLesson(nextLesson.id):selectLesson(lessons[0].id)}>{completeCount===lessons.length?tr("Review learning path","Revoir le parcours"):completeCount>0?tr("Continue learning","Continuer"):tr("Start learning","Commencer")} <Icon name="arrow" size={17}/></button>
             </div>
           </section>
-          <details class="version-practice-panel" bind:open={functionalVersionOpen} data-testid="functional-version-exercises">
+          <details class="version-practice-panel" data-testid="functional-version-exercises">
             <summary data-testid="open-functional-version-exercises"><span><strong>{tr('Version-specific functional practice','Pratique fonctionnelle par version')} · {odooVersion}.0</strong><small>{tr('Practise changes in inventory, accounting and production where relevant','Pratiquez les changements de stock, comptabilité et production selon la version')}</small></span><span class="version-panel-action">{tr('Practise','Pratiquer')} <Icon name="chevron" size={16}/></span></summary>
-            {#if functionalVersionOpen}{#key odooVersion}<VersionFunctional version={odooVersion} {language} {theme} onComplete={completeVersionExercise} completedIds={versionCompleted}/>{/key}{/if}
+            {#key odooVersion}<VersionFunctional version={odooVersion} {language} {theme} onComplete={completeVersionExercise} completedIds={versionCompleted}/>{/key}
             {#if versionStorageError}<p role="status" class="version-save-warning">{tr('Exercise completion is available for this session only; local storage could not be updated.','La réussite est disponible pour cette session uniquement ; le stockage local n’a pas pu être mis à jour.')}</p>{/if}
           </details>
           <div class="section-heading curriculum-title"><div><h2>{tr("Shared mission curriculum","Programme des missions communes")}</h2><p>{tr("All four versions share these missions. Explore by module or search.","Ces missions sont communes aux quatre versions. Explorez par module ou recherchez.")}</p></div></div>

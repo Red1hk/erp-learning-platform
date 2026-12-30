@@ -547,3 +547,6 @@ button.coding-ticket-card:hover,.coding-ticket-card:has(button:focus-visible) {b
 .shared-context>span{color:var(--muted)}
 [data-theme="dark"] .version-practice-panel,[data-theme="dark"] .shared-context{background:#242b38;border-color:#424657;color:#e9e8f0}
 @media(max-width:560px){.version-practice-panel>summary{padding:12px;gap:9px}.version-panel-action{font-size:11px}.version-practice-panel>summary strong{font-size:14px}.version-practice-panel>summary small{font-size:11px}}
+
+.version-practice-panel>section{padding:16px;min-width:0}
+@media(max-width:560px){.version-practice-panel>section{padding:10px}}
