@@ -15,6 +15,8 @@ const DB_NAME = 'erp-learning-platform-progress'
 const DB_VERSION = 1
 const STORE = 'progress'
 const CURRENT_KEY = 'current'
+const REVISION_KEY = 'current-revision'
+export const PENDING_PROGRESS_KEY = 'erp-lab-progress-pending-v1'
 
 const roles = ['salesperson', 'manager', 'warehouse', 'accountant', 'buyer', 'project-manager', 'manufacturer', 'quality-inspector', 'maintenance-technician'] as const
 const crmStages = ['new', 'qualified', 'won'] as const
@@ -336,7 +338,30 @@ export interface ProgressBackend {
   write(data: ProgressData): Promise<void>
 }
 
-function browserBackend(): ProgressBackend {
+interface WriteRevision { time: number; id: string }
+interface PendingWrite { version: 1; revision: WriteRevision; data: ProgressData }
+interface VersionedBackend {
+  readVersioned(): Promise<{ data: unknown; revision: unknown }>
+  writeVersioned(next: PendingWrite): Promise<void>
+}
+interface JournalStorage {
+  getItem(key: string): string | null
+  setItem(key: string, value: string): void
+  removeItem(key: string): void
+}
+
+function parseRevision(value: unknown): WriteRevision {
+  const entry = object(value, ['time', 'id'], 'write revision')
+  const time = number(entry.time, 'write revision.time', Number.MAX_SAFE_INTEGER, true, 1)
+  const id = string(entry.id, 'write revision.id', 100, true)
+  return { time, id }
+}
+
+function compareRevision(a: WriteRevision, b?: WriteRevision): number {
+  return !b ? 1 : a.time - b.time || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0)
+}
+
+function browserBackend(): ProgressBackend & VersionedBackend {
   function open(): Promise<IDBDatabase> {
     return new Promise((resolve, reject) => {
       if (typeof indexedDB === 'undefined') {
@@ -405,6 +430,34 @@ function browserBackend(): ProgressBackend {
       // Await the transaction (not only put.onsuccess) to confirm a durable commit.
       await transaction('readwrite', store => store.put(data, CURRENT_KEY))
     },
+    readVersioned: async () => {
+      let revision: unknown
+      const data = await transaction('readonly', store => {
+        const meta = store.get(REVISION_KEY)
+        meta.onsuccess = () => { revision = meta.result }
+        return store.get(CURRENT_KEY)
+      })
+      return { data, revision }
+    },
+    writeVersioned: async next => {
+      await transaction('readwrite', store => {
+        const meta = store.get(REVISION_KEY)
+        meta.addEventListener('success', () => {
+          try {
+            const current = meta.result === undefined ? undefined : parseRevision(meta.result)
+            // Atomic compare/write across tabs. An old queued write may never
+            // overwrite an already committed newer revision.
+            if (compareRevision(next.revision, current) > 0) {
+              store.put(next.data, CURRENT_KEY)
+              store.put(next.revision, REVISION_KEY)
+            }
+          } catch {
+            store.transaction.abort()
+          }
+        })
+        return meta
+      })
+    },
   }
 }
 
@@ -450,6 +503,107 @@ export function createProgressStore(backend: ProgressBackend = browserBackend())
   }
 }
 
-const browserStore = createProgressStore()
+/** Single, bounded write-ahead snapshot; backup format and legacy IDB data stay unchanged.
+ * A newer write represents a replacement, not a record-level merge (including resets/imports).
+ */
+export function createJournaledProgressStore(
+  backend: VersionedBackend,
+  storage: () => JournalStorage,
+  newId: () => string = () => globalThis.crypto.randomUUID(),
+  now: () => number = Date.now,
+) {
+  let queue: Promise<void> = Promise.resolve()
+  let lastRevision: WriteRevision | undefined
+
+  function pending(): PendingWrite | undefined {
+    const raw = storage().getItem(PENDING_PROGRESS_KEY)
+    if (raw === null) return undefined
+    checkSize(raw)
+    const entry = object(JSON.parse(raw), ['version', 'revision', 'data'], 'pending progress')
+    if (entry.version !== 1) throw new Error('Unsupported pending progress version')
+    const data = validateProgress(entry.data)
+    checkSize(JSON.stringify(data, null, 2))
+    return { version: 1, revision: parseRevision(entry.revision), data }
+  }
+
+  function clearMatching(revision: WriteRevision) {
+    try {
+      const current = pending()
+      if (current && compareRevision(current.revision, revision) === 0)
+        storage().removeItem(PENDING_PROGRESS_KEY)
+    } catch { /* Cleanup is best-effort; a committed revision makes a leftover journal harmless. */ }
+  }
+
+  function commit(next: PendingWrite): Promise<void> {
+    const write = queue.then(async () => {
+      try {
+        await backend.writeVersioned(next)
+        clearMatching(next.revision)
+      } catch (error) {
+        throw storageFailure('Progress was not saved on this device', error)
+      }
+    })
+    queue = write.catch(() => {})
+    return write
+  }
+
+  return {
+    async loadProgress(): Promise<ProgressData> {
+      await queue
+      const stored = await backend.readVersioned()
+      let durable: ProgressData
+      let committed: WriteRevision | undefined
+      try {
+        durable = stored.data === undefined ? emptyProgress() : validateProgress(stored.data)
+        checkSize(JSON.stringify(durable, null, 2))
+        committed = stored.revision === undefined ? undefined : parseRevision(stored.revision)
+      } catch (error) {
+        throw storageFailure('Stored progress is incompatible or damaged; it has not been overwritten', error)
+      }
+      lastRevision = committed
+      let next: PendingWrite | undefined
+      try { next = pending() } catch { /* Never replay invalid or unavailable journal data. */ }
+      if (next) {
+        if (compareRevision(next.revision, committed) > 0) {
+          lastRevision = next.revision
+          await commit(next)
+          // Another tab can have committed a newer snapshot during recovery.
+          const after = await backend.readVersioned()
+          lastRevision = after.revision === undefined ? next.revision : parseRevision(after.revision)
+          const recovered = validateProgress(after.data)
+          checkSize(JSON.stringify(recovered, null, 2))
+          return recovered
+        }
+        clearMatching(next.revision)
+      }
+      return durable
+    },
+    /** Stages before the first promise/microtask; the returned promise still
+     * acknowledges only transaction.oncomplete, not the journal.
+     */
+    stageAndSave(data: ProgressData): { recoverable: boolean; committed: Promise<void> } {
+      const snapshot = validateProgress(data)
+      checkSize(JSON.stringify(snapshot, null, 2))
+      let previous: PendingWrite | undefined
+      try { previous = pending() } catch {}
+      const revision: WriteRevision = {
+        time: Math.max(now(), (lastRevision?.time ?? 0) + 1, (previous?.revision.time ?? 0) + 1),
+        id: newId(),
+      }
+      lastRevision = revision
+      const next: PendingWrite = { version: 1, revision, data: snapshot }
+      let recoverable = false
+      try {
+        const raw = JSON.stringify(next)
+        checkSize(raw)
+        storage().setItem(PENDING_PROGRESS_KEY, raw)
+        recoverable = true
+      } catch { /* IDB can still save when localStorage is disabled or full. */ }
+      return { recoverable, committed: commit(next) }
+    },
+  }
+}
+
+const browserStore = createJournaledProgressStore(browserBackend(), () => localStorage)
 export const loadProgress = browserStore.loadProgress
-export const saveProgress = browserStore.saveProgress
+export const stageAndSaveProgress = browserStore.stageAndSave

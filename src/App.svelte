@@ -16,7 +16,7 @@
   import './learning-theme.css'
   import './student-learning.css'
   import { dispatch, evaluate, seedState } from './lib/simulation'
-  import { loadProgress, saveProgress, exportProgress, importProgress, mergeProgress } from './lib/progress'
+  import { loadProgress, stageAndSaveProgress, exportProgress, importProgress, mergeProgress } from './lib/progress'
   import type { Action, Lesson, Mode, Role, ProgressData, ProgressRecord, BusinessState, CheckResult } from './lib/contracts'
 
   type Theme='light'|'dark'
@@ -121,7 +121,7 @@
   let importInput = $state<HTMLInputElement>()
   let confirmReset = $state(false)
   let coachOpen = $state(true)
-  let writeChain = Promise.resolve()
+  let latestWriteRecoverable = $state(true)
   let saving = $state(false)
   let saveSequence=0
   let lesson = $derived(lessons.find(x=>x.id===lessonId))
@@ -186,10 +186,16 @@
     const snapshot=$state.snapshot(progress) as ProgressData
     const sequence=++saveSequence
     saving=true
-    // IndexedDB resolves only after transaction.oncomplete. Never signal a
-    // durable completion while this or a newer snapshot is still queued.
-    writeChain=writeChain.then(()=>saveProgress(snapshot)).then(()=>{
-      if(sequence===saveSequence){storageError='';saving=false}
+    latestWriteRecoverable=false
+    // Stage synchronously before rendering success, even with an IDB write queued.
+    let committed: Promise<void>
+    try {
+      const staged=stageAndSaveProgress(snapshot)
+      latestWriteRecoverable=staged.recoverable
+      committed=staged.committed
+    } catch(e) { committed=Promise.reject(e) }
+    committed.then(()=>{
+      if(sequence===saveSequence){storageError='';saving=false;latestWriteRecoverable=true}
     },e=>{
       if(sequence===saveSequence){
         storageError=tr("Progress could not be stored on this device. Export a copy to preserve your work.","Impossible d’enregistrer la progression sur cet appareil. Exportez une copie pour conserver votre travail.")
@@ -255,8 +261,12 @@
     codingCompleted=loadCodingProgress()
     if(codingCompleted.length)returningVisitor=true
     loadProgress().then(data=>{if(active){progress=data;storageReady=true;if(data.records.length)returningVisitor=true}},()=>{if(active)storageError=tr("Local progress could not be loaded. You can still practise and export a copy.","Impossible de charger la progression locale. Vous pouvez toujours pratiquer et exporter une copie.")}).finally(()=>{if(active){loaded=true;applyHash()}})
+    const beforeUnload=(event:BeforeUnloadEvent)=>{
+      if(!latestWriteRecoverable){event.preventDefault();event.returnValue=''}
+    }
     window.addEventListener('hashchange',applyHash)
-    return ()=>{active=false;window.removeEventListener('hashchange',applyHash)}
+    window.addEventListener('beforeunload',beforeUnload)
+    return ()=>{active=false;window.removeEventListener('hashchange',applyHash);window.removeEventListener('beforeunload',beforeUnload)}
   })
   function run(action:Action){
     if(!record||!business||!lesson)return false
@@ -328,7 +338,7 @@
 {/snippet}
 {#snippet transferDetails()}
   <div class="portal-progress-details">
-    <p class="persistence-status" role="status" data-testid="progress-save-status" data-saving={saving}>{saving?tr('Saving progress…','Enregistrement de la progression…'):storageError?tr('Not saved; export a backup','Non enregistrée ; exportez une sauvegarde'):tr('Progress saved on this device','Progression enregistrée sur cet appareil')}</p>
+    <p class="persistence-status" role="status" data-testid="progress-save-status" data-saving={saving}>{saving?latestWriteRecoverable?tr('Saving progress…','Enregistrement de la progression…'):tr('Saving progress… Keep this page open.','Enregistrement… Gardez cette page ouverte.'):storageError?tr('Not saved; export a backup','Non enregistrée ; exportez une sauvegarde'):tr('Progress saved on this device','Progression enregistrée sur cet appareil')}</p>
           <section class="record-card progress-list progress-transfer"><div class="section-label"><h2>{tr("Transfer progress","Transférer la progression")}</h2></div><p>{tr("Functional progress is stored in this browser. Export a functional backup before clearing site data or switching devices. Coding completion is stored separately on this device. No account or server is used.","La progression fonctionnelle est enregistrée dans ce navigateur. Exportez une sauvegarde avant d’effacer les données ou de changer d’appareil. La réussite en programmation est conservée séparément sur cet appareil. Aucun compte ni serveur.")}</p>{#if progress.records.some(r=>!lessons.some(l=>l.id===r.lessonId&&l.revision===r.revision))}<p class="global-notice warning">{tr("Some records belong to older or unknown mission revisions. They remain in your backup but do not count toward the current curriculum.","Certains résultats concernent des versions anciennes ou inconnues. Ils restent dans la sauvegarde sans compter pour le programme actuel.")}</p>{/if}<div class="row wrap"><button class="secondary" data-testid="export-progress" onclick={exportLocal}><Icon name="download" size={18}/> {tr("Export progress","Exporter la progression")}</button><button class="secondary" onclick={()=>importInput?.click()}><Icon name="upload" size={18}/> {tr("Import progress","Importer la progression")}</button><input type="file" accept=".json,application/json" class="sr-only" data-testid="import-progress" aria-label={tr("Import progress JSON","Importer la progression JSON")} bind:this={importInput} onchange={readImport}/></div>
             {#if importError}<div class="inline-feedback warning" role="alert">{translateMessage(language,importError)}</div>{/if}
             {#if importCandidate}<div class="import-preview"><h3>{tr('Import preview:','Aperçu de l’import :')} {importName}</h3><p>{importCandidate.records.length} {tr('records','résultats')}. {importCandidate.records.filter(r=>r.completed).length} {tr('marked complete','terminés')}. {importCandidate.records.filter(r=>!lessons.some(l=>l.id===r.lessonId&&l.revision===r.revision)).length} {tr('outdated/unknown revisions','versions anciennes/inconnues')}.</p><p>{tr("Merge keeps the newer record for each mission/mode. Replace discards your current local records and uses the backup.","La fusion conserve le résultat le plus récent pour chaque mission/mode. Le remplacement utilise la sauvegarde à la place des résultats locaux.")}</p><div class="row wrap"><button class="primary" onclick={()=>acceptImport('newest')}>{tr("Merge newest","Fusionner les plus récents")}</button><button class="secondary" onclick={()=>acceptImport('replace')}>{tr("Replace local progress","Remplacer la progression locale")}</button><button class="link-button" onclick={()=>importCandidate=null}>{tr("Cancel","Annuler")}</button></div></div>{/if}
@@ -567,7 +577,7 @@
               </section>
               <section class="task-card"><div class="row spread"><h2><Icon name="light" size={19}/> {tr("Hints","Indices")}</h2><span class="tiny">{record.hintsUsed}/{lesson.hints.length}</span></div>{#if record.hintsUsed}<ol class="hints-list">{#each lesson.hints.slice(0,record.hintsUsed) as hint}<li>{hint}</li>{/each}</ol>{:else}<p class="muted">{mode==='challenge'?tr("Try solving this on your own first. Hints are available if you get stuck.","Essayez d’abord seul. Des indices sont disponibles en cas de blocage."):tr("Reveal a hint one step at a time.","Dévoilez les indices un à un.")}</p>{/if}<button class="secondary full" disabled={record.hintsUsed>=lesson.hints.length} data-testid="hint" onclick={revealHint}>{tr("Reveal next hint","Afficher l’indice suivant")}</button><button class="link-button full solution-button" disabled={record.solutionRevealed} onclick={revealSolution}>{tr("Reveal reference solution","Afficher la solution de référence")}</button>{#if record.solutionRevealed}<ol class="hints-list">{#each lesson.solution as item}<li>{item}</li>{/each}</ol>{/if}</section>
               <section class="task-card resources">
-                <p class="persistence-status" role="status" data-testid="progress-save-status" data-saving={saving}>{saving?tr("Saving progress…","Enregistrement de la progression…"):storageError?tr("Not saved; export a backup","Non enregistrée ; exportez une sauvegarde"):tr("Progress saved on this device","Progression enregistrée sur cet appareil")}</p><div class="coach-meta">{lesson.productVersion} · {lesson.edition} · {tr('Revision','Version')} {lesson.revision} · Simulation · {verificationLabel(lesson)}</div>
+                <p class="persistence-status" role="status" data-testid="progress-save-status" data-saving={saving}>{saving?latestWriteRecoverable?tr("Saving progress…","Enregistrement de la progression…"):tr("Saving progress… Keep this page open.","Enregistrement… Gardez cette page ouverte."):storageError?tr("Not saved; export a backup","Non enregistrée ; exportez une sauvegarde"):tr("Progress saved on this device","Progression enregistrée sur cet appareil")}</p><div class="coach-meta">{lesson.productVersion} · {lesson.edition} · {tr('Revision','Version')} {lesson.revision} · Simulation · {verificationLabel(lesson)}</div>
                 <details><summary>{tr("Assumptions & sources","Hypothèses et sources")}</summary><p class="tiny">{lesson.verification==='real-tested'?tr("Tested in a real environment","Testé en environnement réel"):lesson.verification==='documentation-checked'?tr("Documentation-checked simulation","Simulation vérifiée par la documentation"):tr("Educational simulation","Simulation pédagogique")} · {lesson.productVersion}</p><ul>{#each lesson.assumptions as assumption}<li>{assumption}</li>{/each}</ul>{#each lesson.sources as source}<a href={source.url} target="_blank" rel="noopener noreferrer">{source.title} <Icon name="external" size={13}/></a><p class="tiny">{source.note}</p>{/each}</details>{#if lesson.vocabulary?.length}<details><summary>{tr("Key vocabulary","Vocabulaire essentiel")}</summary><dl>{#each lesson.vocabulary as term}<dt>{term.term}</dt><dd>{term.meaning}</dd>{/each}</dl></details>{/if}
                 <div class="coach-reset">
                   <button class="secondary" data-testid="reset" onclick={()=>confirmReset=true}><Icon name="reset" size={15}/> {tr("Reset mission","Réinitialiser la mission")}</button>
