@@ -103,10 +103,20 @@ export function applyCodingOutput(ticketId:string,caseId:string,value:boolean,pr
   return baseRecord(ticket,test,value?ticket.outcomeLabels.true:transactional?ticket.initialStatus:ticket.outcomeLabels.false,value)
 }
 
-/** Fresh, cancellable worker using the already pinned same-origin Pyodide runtime. */
-export function runCodingRule(ticketId:string,code:string,caseIds?:string[],timeoutMs=PYTHON_TIMEOUT_MS):{
-  result:Promise<CodingReport>;cancel:()=>void
-} {
+/** A slow local runtime should not consume the learner code's 30-second budget. */
+export const CODING_STARTUP_TIMEOUT_MS = 90_000
+export type CodingRunPhase = 'starting'|'running'
+export type CodingWorkerMessage = CodingReport | {kind:'ready'}
+
+/**
+ * Each invocation owns a fresh, cancellable worker. Loading the pinned Python
+ * runtime has a bounded independent budget; only after the worker confirms
+ * initialization do we send the execute signal and start the rule budget.
+ */
+export function runCodingRule(
+  ticketId:string,code:string,caseIds?:string[],timeoutMs=PYTHON_TIMEOUT_MS,
+  onPhase?:(phase:CodingRunPhase)=>void
+):{ result:Promise<CodingReport>; cancel:()=>void } {
   const resolved=codingCases(ticketId,caseIds)
   if(!resolved||typeof code!=='string'||code.length>MAX_SOURCE)return {
     result:Promise.resolve({kind:'unsupported',message:resolved?'Use at most 4,000 characters.':'Choose a valid coding ticket and scenario.'}), cancel:()=>{}
@@ -115,7 +125,12 @@ export function runCodingRule(ticketId:string,code:string,caseIds?:string[],time
   const result=new Promise<CodingReport>(resolve=>{
     let worker:Worker|undefined
     let timer:ReturnType<typeof setTimeout>|undefined
+    let phase:CodingRunPhase='starting'
     let settled=false
+    const notify=(next:CodingRunPhase)=>{
+      // A display observer must not disrupt the worker protocol.
+      try { onPhase?.(next) } catch { /* observer only */ }
+    }
     finish=report=>{
       if(settled)return
       settled=true
@@ -124,12 +139,41 @@ export function runCodingRule(ticketId:string,code:string,caseIds?:string[],time
       resolve(report)
     }
     try {
+      notify('starting')
       worker=new Worker(new URL('./coding.worker.ts',import.meta.url),{type:'module'})
-      worker.onmessage=({data}:MessageEvent<CodingReport>)=>finish(data)
+      worker.onmessage=({data}:MessageEvent<CodingWorkerMessage>)=>{
+        if(settled)return
+        if(!data||typeof data!=='object'||typeof data.kind!=='string'){
+          finish({kind:'runtime',message:'Python worker returned an unreadable result.'})
+          return
+        }
+        if(data.kind==='ready'){
+          // A duplicate readiness event must not restart the execution timer.
+          if(phase!=='starting')return
+          if(timer!==undefined)clearTimeout(timer)
+          phase='running'
+          const budget=Number.isFinite(timeoutMs)?Math.min(PYTHON_TIMEOUT_MS,Math.max(1,timeoutMs)):PYTHON_TIMEOUT_MS
+          timer=setTimeout(()=>finish({kind:'timeout',message:'Python rule execution exceeded its time limit. Retry the exercise; your editor is preserved.'}),budget)
+          notify('running')
+          if(settled)return
+          try { worker?.postMessage({kind:'execute'}) }
+          catch { finish({kind:'runtime',message:'The Python worker could not start execution.'}) }
+          return
+        }
+        if(data.kind==='results'&&phase==='starting'){
+          finish({kind:'runtime',message:'Python worker returned a result before initialization.'})
+          return
+        }
+        if(!['results','syntax','unsupported','runtime','timeout','cancelled'].includes(data.kind)){
+          finish({kind:'runtime',message:'Python worker returned an unreadable result.'})
+          return
+        }
+        finish(data)
+      }
       worker.onerror=()=>finish({kind:'runtime',message:'Python worker failed to load. Retry or reload the page.'})
       worker.onmessageerror=()=>finish({kind:'runtime',message:'Python worker returned an unreadable result.'})
-      timer=setTimeout(()=>finish({kind:'timeout',message:'Python did not respond in time. Retry the exercise; your editor is preserved.'}),Math.min(PYTHON_TIMEOUT_MS,Math.max(1,timeoutMs)))
-      worker.postMessage({ticketId,code,runtimeUrl:new URL('./python/',document.baseURI).href,...(caseIds===undefined?{}:{caseIds})})
+      timer=setTimeout(()=>finish({kind:'timeout',message:'The bundled Python engine did not finish starting in 90 seconds. Retry the exercise; your editor is preserved.'}),CODING_STARTUP_TIMEOUT_MS)
+      worker.postMessage({kind:'initialise',ticketId,code,runtimeUrl:new URL('./python/',document.baseURI).href,...(caseIds===undefined?{}:{caseIds})})
     }catch {
       finish({kind:'runtime',message:'This browser could not start the Python worker.'})
     }
