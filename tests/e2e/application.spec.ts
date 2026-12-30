@@ -1162,6 +1162,36 @@ async function solveCoding(page:Page,ticket:CodingTicket,beforeDeploy?:()=>Promi
   await codingControl(page,'deploy').click();
   await expect(codingControl(page,'retest')).toBeEnabled();
 }
+async function cancelStartingCoding(page:Page,ticket:CodingTicket){
+  // Hold the real local module Worker request. This makes cancellation
+  // deterministic even on a very fast browser, without mocking Python output.
+  const pattern='**/assets/coding.worker-*.js';
+  let requested=false;
+  let release:(()=>void)|undefined;
+  const handler=async(route:import('@playwright/test').Route)=>{
+    requested=true;
+    await new Promise<void>(resolve=>{release=resolve});
+    await route.continue().catch(()=>{});
+  };
+  await page.route(pattern,handler);
+  try{
+    await codingControl(page,'editor').fill(ticket.solutionCode);
+    await codingControl(page,'run-tests').click();
+    await expect.poll(()=>requested,{timeout:10000}).toBe(true);
+    await expect(codingControl(page,'workbench')).toHaveAttribute('data-running','true');
+    await codingControl(page,'cancel').click();
+    await expect(codingControl(page,'workbench')).toHaveAttribute('data-running','false');
+    await expect(codingControl(page,'editor')).toHaveValue(ticket.solutionCode);
+    await expect(codingControl(page,'error')).toContainText(/cancelled/i);
+    await expect(codingControl(page,'deploy')).toBeDisabled();
+  }finally{
+    release?.();
+    await page.unroute(pattern,handler);
+  }
+  // Releasing the interrupted request must not change the editor or result.
+  await expect(codingControl(page,'editor')).toHaveValue(ticket.solutionCode);
+  await expect(codingControl(page,'deploy')).toBeDisabled();
+}
 async function replayCoding(page:Page,ticket:CodingTicket,id:string){
   const c=ticket.cases.find(c=>c.id===id)!;
   await codingControl(page,'case').selectOption(id);
@@ -1289,6 +1319,7 @@ for(const id of ['crm-required','purchase-minimum','inventory-low-stock','accoun
     const ticket=codingTicket(id);
     await openCoding(page,id);
     await reproduceAndReset(page,ticket);
+    if(id==='crm-required') await cancelStartingCoding(page,ticket);
     await solveCoding(page,ticket);
     const failing=ticket.cases.find(c=>c.id===ticket.reproduceCaseId)!;
     await replayCoding(page,ticket,failing.id);
