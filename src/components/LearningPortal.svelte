@@ -167,6 +167,7 @@
           <button class="portal-dark-primary" onclick={()=>onCoding?onCoding():onNavigate('odoo')}>{tr('Continue coding','Continuer le développement')} <span aria-hidden="true">→</span></button>
         </section>
       {/if}
+      {#if transferDetails}<div class="portal-progress-transfer">{@render transferDetails()}</div>{/if}
       {#if versionProgress}
         <section class="portal-progress-overview portal-version-overview" data-testid="portal-version-progress">
           <div class="portal-progress-summary"><span class="portal-stat-mark" aria-hidden="true">17–20</span><div><span class="portal-label">{tr('ODOO VERSIONS','VERSIONS ODOO')}</span><h2>{tr('Version-specific practice','Pratique par version')}</h2><p>{tr('Each distinct variant counts once. Completion is stored locally, separately from the functional backup.','Chaque variante distincte compte une fois. La réussite est stockée localement, en dehors de la sauvegarde fonctionnelle.')}</p></div></div>
@@ -174,7 +175,6 @@
           <button class="portal-dark-primary" onclick={()=>onNavigate('odoo')}>{tr('Browse versions','Parcourir les versions')} <span aria-hidden="true">→</span></button>
         </section>
       {/if}
-      {#if transferDetails}<div class="portal-progress-transfer">{@render transferDetails()}</div>{/if}
       <section class="portal-progress-modules">
         <div class="portal-section-head"><div><h2>{tr('Module breakdown', 'Progression par module')}</h2><p>{tr('Each completed mission counts once, across guided and challenge modes.', 'Chaque mission terminée compte une fois, en mode guidé ou défi.')}</p></div></div>
         <div class="portal-module-list">
