@@ -550,3 +550,52 @@ button.coding-ticket-card:hover,.coding-ticket-card:has(button:focus-visible) {b
 
 .version-practice-panel>section{padding:16px;min-width:0}
 @media(max-width:560px){.version-practice-panel>section{padding:10px}}
+
+/* Curriculum overview: the large, actionable module headings are distinct
+   from indented mission rows. Collapsed groups retain their progress counts. */
+.app-shell:not(.odoo-shell) .catalog-page .module-curriculum {
+  gap: 10px; background: transparent; border: 0; border-radius: 0; overflow: visible;
+}
+.app-shell:not(.odoo-shell) .catalog-page .module-section,
+.app-shell:not(.odoo-shell) .catalog-page .module-section:last-child {
+  border: 1px solid var(--study-line); border-radius: 11px; overflow: hidden;
+}
+.app-shell:not(.odoo-shell) .catalog-page .module-heading {
+  display:block; padding:0; border:0; background:var(--study-surface);
+}
+.app-shell:not(.odoo-shell) .catalog-page .module-heading-control {margin:0}
+.module-toggle {
+  display:flex; align-items:center; gap:14px; width:100%; padding:14px 16px; text-align:left;
+  border:0; border-radius:0; background:transparent; color:var(--study-ink); cursor:pointer; font:inherit;
+}
+.module-toggle[aria-expanded="true"] {background:var(--study-selected); border-bottom:1px solid var(--study-line)}
+.module-toggle:hover {background:var(--study-subtle)}
+.module-toggle:focus-visible {outline:2px solid var(--study-focus); outline-offset:-3px}
+.module-toggle .module-heading-copy {flex:1; display:grid; gap:3px}
+.module-title-line {display:flex; align-items:center; gap:8px; flex-wrap:wrap}
+.module-title {font-weight:750; font-size:20px; line-height:1.2; color:var(--study-ink)}
+.module-description {font-weight:400; font-size:12px; line-height:1.4; color:var(--study-muted)}
+.module-mission-count {font-size:11px; font-weight:650; color:var(--study-selection-label)}
+.module-chevron {display:grid; place-items:center; width:24px; flex:none; color:var(--study-muted)}
+.module-toggle[aria-expanded="true"] .module-chevron svg {transform:rotate(90deg)}
+.module-toggle .module-completion {font-weight:400}
+.app-shell:not(.odoo-shell) .catalog-page .module-heading .course-module-icon {width:42px;height:42px;border-radius:9px}
+.app-shell:not(.odoo-shell) .catalog-page .module-section .mission-list[hidden] {display:none}
+.app-shell:not(.odoo-shell) .catalog-page .module-section .mission-row {padding-left:25px}
+.app-shell:not(.odoo-shell) .catalog-page .mission-name h4 {font-size:14px; font-weight:650; margin:0; line-height:1.35; color:var(--study-ink)}
+.curriculum-controls {display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap; margin:0 0 10px; color:var(--study-muted); font-size:12px}
+.curriculum-control-buttons {display:flex; flex-wrap:wrap; gap:6px}
+.curriculum-control-buttons .secondary {font-size:12px; min-height:38px}
+@media(max-width:760px){
+  .module-toggle {gap:9px; padding:12px 10px}
+  .module-title {font-size:18px}
+  .module-description {font-size:11px}
+  .app-shell:not(.odoo-shell) .catalog-page .module-heading .course-module-icon {width:34px;height:34px}
+  .module-chevron {width:18px}
+  .app-shell:not(.odoo-shell) .catalog-page .module-section .mission-row {padding-left:12px}
+}
+/* Keep the curriculum close to the top without removing version or resume controls. */
+.app-shell:not(.odoo-shell) .catalog-page .course-overview {margin-bottom:14px;padding:13px 16px}
+.app-shell:not(.odoo-shell) .catalog-page .version-practice-panel {margin:12px 0 16px}
+.app-shell:not(.odoo-shell) .catalog-page .curriculum-title {margin:16px 0 10px}
+.module-title, .module-description, .mission-name h4 {overflow-wrap:anywhere}

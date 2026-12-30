@@ -43,7 +43,7 @@ export const guideGroups: GuideGroup[] = [
         description: t('Each platform has its own learning area, interface and exercises. Odoo is available now.', 'Chaque plateforme dispose de son propre espace, de son interface et de ses exercices. Odoo est disponible.'),
         steps: [
           t('Press Start learning to open the Odoo learning paths.', 'Appuyez sur Commencer à apprendre pour ouvrir les parcours Odoo.'),
-          t('Choose a module and open a mission; begin with guided practice.', 'Choisissez un module, ouvrez une mission et commencez par la pratique guidée.'),
+          t('Open a module heading to reveal its missions. Expand or collapse all modules, or search by mission name.', 'Dépliez un titre de module pour voir ses missions. Dépliez ou repliez tout, ou recherchez une mission par son nom.'),
           t('SAP and Salesforce will become available as their courses are built.', 'SAP et Salesforce seront disponibles lorsque leurs parcours seront prêts.')
         ],
         destination: 'odoo'

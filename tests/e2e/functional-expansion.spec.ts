@@ -1,3 +1,4 @@
+import { revealMission } from './curriculum-helpers'
 import { expect, test, type Page } from '@playwright/test'
 import { mkdir } from 'node:fs/promises'
 import { join } from 'node:path'
@@ -33,7 +34,7 @@ async function capture(page:Page,name:string){
 }
 
 test('Contacts uses a parent-company form and related record, rejects bad input and survives a reload',async ({page})=>{
-  await page.getByTestId('module-section-contacts').getByTestId('lesson-contacts-related-contact').click()
+  await (await revealMission(page,'contacts-related-contact')).click()
   await page.getByTestId('nav-apps').click()
   await page.getByTestId('app-contacts').click()
   await page.getByTestId('record-company').click()
@@ -68,7 +69,7 @@ test('Contacts uses a parent-company form and related record, rejects bad input 
 })
 
 test('Project dependency blocks premature work, releases on predecessor completion and shows the real updated board in French',async ({page})=>{
-  await page.getByTestId('module-section-project').getByTestId('lesson-project-task-dependency').click()
+  await (await revealMission(page,'project-task-dependency')).click()
   await page.getByTestId('workspace-language-select').selectOption('fr')
   await page.getByTestId('workspace-theme-select').selectOption('dark')
   await page.getByTestId('nav-apps').click()

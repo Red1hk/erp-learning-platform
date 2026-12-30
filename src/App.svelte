@@ -123,7 +123,20 @@
 
   let search = $state('')
   let moduleFilter = $state<SectionId|'all'>('all')
-  function chooseModule(id:SectionId|'all'){moduleFilter=id;search='';navOpen=false;window.scrollTo({top:0,behavior:'instant'})}
+  // Keep the overview compact; searching exposes every matching lesson automatically.
+  let openModules = $state<SectionId[]>(['crm'])
+  let closedMatches = $state<SectionId[]>([])
+  let filtering = $derived(moduleFilter!=='all'||search.trim()!=='')
+  function moduleIsOpen(id:SectionId){return filtering?!closedMatches.includes(id):openModules.includes(id)}
+  function toggleModule(id:SectionId){
+    if(filtering)closedMatches=closedMatches.includes(id)?closedMatches.filter(item=>item!==id):[...closedMatches,id]
+    else openModules=openModules.includes(id)?openModules.filter(item=>item!==id):[...openModules,id]
+  }
+  function setAllModules(open:boolean){
+    if(filtering)closedMatches=open?[]:groups.filter(g=>g.visible.length).map(g=>g.id)
+    else openModules=open?groups.filter(g=>g.visible.length).map(g=>g.id):[]
+  }
+  function chooseModule(id:SectionId|'all'){moduleFilter=id;search='';closedMatches=[];navOpen=false;window.scrollTo({top:0,behavior:'instant'})}
   let navOpen = $state(false)
   let loaded = $state(false)
   let storageError = $state('')
@@ -249,7 +262,7 @@
     window.scrollTo({top:0,behavior:'instant'})
   }
   function navigate(to:Exclude<Page,'lesson'|'coding-ticket'>){
-    page=to;navOpen=false;confirmReset=false; if(to==='catalog'){search='';moduleFilter='all'}
+    page=to;navOpen=false;confirmReset=false; if(to==='catalog'){search='';moduleFilter='all';closedMatches=[]}
     const hash=to==='coding'?'#/odoo/coding':'#/'+to
     if(location.hash!==hash)location.hash=hash
     window.scrollTo({top:0,behavior:'instant'})
@@ -521,25 +534,43 @@
           </details>
           <div class="section-heading curriculum-title"><div><h2>{tr("Shared mission curriculum","Programme des missions communes")}</h2><p>{tr("All four versions share these missions. Explore by module or search.","Ces missions sont communes aux quatre versions. Explorez par module ou recherchez.")}</p></div></div>
           <div class="catalog-toolbar">
-            <label class="module-filter"><span>{tr('Module','Module')}</span><select data-testid="module-filter" value={moduleFilter} onchange={e=>moduleFilter=e.currentTarget.value as SectionId|'all'} aria-label={tr('Filter by module','Filtrer par module')}><option value="all">{tr('All modules','Tous les modules')}</option>{#each groups.filter(g=>g.missions.length) as group}<option value={group.id}>{group.title} ({group.missions.length})</option>{/each}</select></label>
-            <label class="search-field"><span class="sr-only">{tr("Search missions","Rechercher des missions")}</span><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="10" cy="10" r="6.5"/><path d="m15 15 5 5"/></svg><input type="search" placeholder={tr("Search missions…","Rechercher des missions…")} bind:value={search}/></label>
+            <label class="module-filter"><span>{tr('Module','Module')}</span><select data-testid="module-filter" value={moduleFilter} onchange={e=>{moduleFilter=e.currentTarget.value as SectionId|'all';closedMatches=[]}} aria-label={tr('Filter by module','Filtrer par module')}><option value="all">{tr('All modules','Tous les modules')}</option>{#each groups.filter(g=>g.missions.length) as group}<option value={group.id}>{group.title} ({group.missions.length})</option>{/each}</select></label>
+            <label class="search-field"><span class="sr-only">{tr("Search missions","Rechercher des missions")}</span><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="10" cy="10" r="6.5"/><path d="m15 15 5 5"/></svg><input type="search" placeholder={tr("Search missions…","Rechercher des missions…")} value={search} oninput={e=>{search=e.currentTarget.value;closedMatches=[]}}/></label>
             <div class="catalog-results" role="status" data-testid="catalog-results">{filtered.length}/{lessons.length} {tr('missions','missions')} {#if moduleFilter!=='all'||search}<button data-testid="catalog-clear" class="link-button" onclick={()=>chooseModule('all')}>{tr('Clear filters','Effacer les filtres')}</button>{/if}</div>
           </div>
           {#if filtered.length}
+            <div class="curriculum-controls">
+              <span>{tr('Modules · select a heading to see its missions','Modules · sélectionnez un titre pour voir ses missions')}</span>
+              <div class="curriculum-control-buttons">
+                <button class="secondary" data-testid="expand-modules" onclick={()=>setAllModules(true)}>{tr('Expand all','Tout déplier')}</button>
+                <button class="secondary" data-testid="collapse-modules" onclick={()=>setAllModules(false)}>{tr('Collapse all','Tout replier')}</button>
+              </div>
+            </div>
             <div class="module-curriculum">
               {#each groups as group}
                 {#if group.visible.length}
                   <section class={['module-section',{'assessment-section':group.id==='capstone'}]} data-testid={'module-section-'+group.id} aria-labelledby={'module-'+group.id}>
                     <header class="module-heading">
-                      <span class={'course-module-icon module-'+group.id}><Icon name={group.icon} size={24}/></span>
-                      <div class="module-heading-copy"><div class="row wrap"><h3 id={'module-'+group.id}>{group.title}</h3>{#if group.id==='capstone'}<span class="assessment-label">{tr("FINAL STAGE","ÉTAPE FINALE")}</span>{/if}</div><p>{group.description}</p></div>
-                      <div class="module-completion"><strong>{group.missions.filter(isComplete).length}/{group.missions.length}</strong><span>{tr("complete","terminées")}</span></div>
+                      <h3 class="module-heading-control">
+                        <button class="module-toggle" data-testid={'module-toggle-'+group.id}
+                          aria-labelledby={'module-'+group.id} aria-describedby={'module-description-'+group.id+' module-count-'+group.id+' module-progress-'+group.id} aria-expanded={moduleIsOpen(group.id)}
+                          aria-controls={'missions-'+group.id} onclick={()=>toggleModule(group.id)}>
+                          <span class={'course-module-icon module-'+group.id}><Icon name={group.icon} size={24}/></span>
+                          <span class="module-heading-copy">
+                            <span class="module-title-line"><span class="module-title" id={'module-'+group.id}>{group.title}</span>{#if group.id==='capstone'}<span class="assessment-label">{tr("FINAL STAGE","ÉTAPE FINALE")}</span>{/if}</span>
+                            <span class="module-description" id={'module-description-'+group.id}>{group.description}</span>
+                            <span class="module-mission-count" id={'module-count-'+group.id}>{group.visible.length} {group.visible.length===1?tr('mission','mission'):tr('missions','missions')}{#if filtering} · {tr('matching',group.visible.length===1?'correspondante':'correspondantes')}{/if}</span>
+                          </span>
+                          <span class="module-completion" id={'module-progress-'+group.id}><strong>{group.missions.filter(isComplete).length}/{group.missions.length}</strong><span>{tr("complete","terminées")}</span></span>
+                          <span class="module-chevron"><Icon name="chevron" size={19}/></span>
+                        </button>
+                      </h3>
                     </header>
-                    <div class="mission-list">
+                    <div class="mission-list" id={'missions-'+group.id} hidden={!moduleIsOpen(group.id)}>
                       <div class="list-head"><span>{tr("MISSION","MISSION")}</span><span>{tr("EST. TIME","DURÉE")}</span><span>{tr("STATUS","STATUT")}</span><span></span></div>
                       {#each group.visible as l}
                         <article class={['mission-row',{'final-mission':isFinalAssessment(l)}]}>
-                          <div class="mission-name"><span class="mission-number">{String(lessons.indexOf(l)+1).padStart(2,'0')}</span><div><h3>{displayTitle(l)}</h3><p class="mission-meta-line"><span>{levelName(l.level)}</span><span class="mission-prereq">{roleName(l.role)} · {isFinalAssessment(l)?tr('After the '+l.prerequisites.length+' core missions','Après les '+l.prerequisites.length+' missions principales'):l.prerequisites.length?tr('After ','Après ')+l.prerequisites.map(id=>{const prior=lessons.find(x=>x.id===id);return prior?displayTitle(prior):id}).join(', '):tr("No prerequisites","Aucun prérequis")}</span></p><p class="mission-verification"><Icon name="check" size={12}/>{verificationLabel(l)} · {l.productVersion} {tr('reference','référence')} · {tr('Shared 17–20','Commun 17–20')}</p></div></div>
+                          <div class="mission-name"><span class="mission-number">{String(lessons.indexOf(l)+1).padStart(2,'0')}</span><div><h4>{displayTitle(l)}</h4><p class="mission-meta-line"><span>{levelName(l.level)}</span><span class="mission-prereq">{roleName(l.role)} · {isFinalAssessment(l)?tr('After the '+l.prerequisites.length+' core missions','Après les '+l.prerequisites.length+' missions principales'):l.prerequisites.length?tr('After ','Après ')+l.prerequisites.map(id=>{const prior=lessons.find(x=>x.id===id);return prior?displayTitle(prior):id}).join(', '):tr("No prerequisites","Aucun prérequis")}</span></p><p class="mission-verification"><Icon name="check" size={12}/>{verificationLabel(l)} · {l.productVersion} {tr('reference','référence')} · {tr('Shared 17–20','Commun 17–20')}</p></div></div>
                           <span class="time"><Icon name="clock" size={14}/> {l.minutes} min</span>
                           <span class={['tag', {'success': isComplete(l), 'working': lessonState(l)===tr("In progress","En cours")}]}>{lessonState(l)}</span>
                           <button class="open-mission" data-testid={'lesson-'+l.id} aria-label={tr('Open mission: ','Ouvrir la mission : ')+l.title} onclick={()=>selectLesson(l.id)}>{isComplete(l)?tr("Review","Revoir"):isFinalAssessment(l)?tr("Take test","Passer le test"):tr("Open","Ouvrir")} <Icon name="arrow" size={16}/></button>

@@ -4,7 +4,7 @@ An independent, no-account ERP learning simulator. Practice with a fictional fur
 
 **Educational simulation, not Odoo, SAP or Salesforce software.** No affiliation, endorsement, real company data, or certification. All records are fictional. The current track offers Odoo 17.0, 18.0, 19.0 and 20.0 learning contexts. The shared process simulation follows selected Odoo 20.0 interface conventions; version-specific exercises use the documented behavior of the selected release. Simplified rules and references are disclosed in each mission. Salesforce is a CRM track. SAP and Salesforce orientations are on the roadmap after feedback on the full Odoo learning loop.
 
-## Learning preview (0.9.0)
+## Learning preview (0.9.1)
 
 [Changelog](CHANGELOG.md) · [Architecture](docs/architecture.md) · [Acceptance checklist](docs/acceptance.md) · [Design research](docs/design-reference.md) · [Student UX research and vote](docs/student-ux-decision.md) · [Curriculum and sources](docs/CURRICULUM.md)
 
@@ -14,7 +14,7 @@ The minimal home has a manual-first editorial welcome carousel and three dimensi
 
 - `#/home` (or the bare URL): learning portal.
 - `#/odoo`: choose Functional or Coding.
-- `#/catalog`: Odoo Functional course and module list.
+- `#/catalog`: Odoo Functional course with collapsible module headings, mission counts, bulk expand/collapse and automatic expansion of search results.
 - `#/odoo/coding`: five coding workshops.
 - `#/odoo/coding/<ticketId>`: isolated coding workbench.
 - `#/lesson/<id>/<mode>`: existing Odoo-style workspace links.
