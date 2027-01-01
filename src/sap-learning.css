@@ -25,3 +25,8 @@
 .sap-rubric[open]>summary{background:var(--sap-soft);border-bottom:1px solid var(--sap-line);border-radius:9px 9px 0 0}
 .sap-rubric[open]>summary>svg{transform:rotate(90deg)}
 .sap-rubric:not([open])>.sap-mission-row{display:none}
+
+.sap-return{border-top:1px solid var(--sap-line,#d5dce3);margin-top:12px;padding-top:15px}
+.sap-return h3{grid-column:1/-1;margin:0}
+.sap-rubric .sap-mission-row+.sap-mission-row{border-top:1px solid var(--sap-line,#d5dce3)}
+.sap-assessment-help{margin:14px 0;border:1px solid var(--sap-line);border-radius:7px;padding:10px 12px}.sap-assessment-help summary{cursor:pointer;color:var(--sap-blue);font-weight:650}
