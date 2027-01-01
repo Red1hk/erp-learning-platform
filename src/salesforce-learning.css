@@ -54,3 +54,5 @@
 .sf-lab[data-theme="dark"] .sf-code-decision.accepted{color:#9de3c2}
 .sf-query-heading{font-size:14px;margin:14px 0 7px}
 @media(max-width:520px){.sf-code-business-cases{grid-template-columns:1fr}}
+
+.sf-assessment-hint{margin:12px 0}.sf-assessment-hint summary{font-size:.85rem;font-weight:650;cursor:pointer}
