@@ -551,3 +551,5 @@
  .platform-selection-description{min-height:50px}
  .platform-selection-progress{gap:8px;padding:6px 0}
 }
+
+.guide-return-banner{display:flex;align-items:center;flex-wrap:wrap;gap:.6rem 1rem;margin-bottom:1rem}.guide-return-banner span{font-size:.85rem;color:inherit}

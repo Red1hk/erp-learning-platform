@@ -122,13 +122,23 @@
   let lessonId = $state('')
   let mode = $state<Mode>('guided')
   let page = $state<Page>('home')
+  // Keep an unfinished vendor attempt alive while its full guide is open.
+  // Other navigation still starts a fresh workspace; no extra persisted personal state.
+  type VendorPage='sap'|'salesforce'
+  let guideReturn=$state<VendorPage|null>(null)
+  function changePage(to:Page){
+    if(to==='guide'){
+      if(page==='sap'||page==='salesforce')guideReturn=page
+    }else guideReturn=null
+    page=to
+  }
   let ticketId = $state('')
   let codingCompleted = $state<string[]>([])
   let codingCompleteCount = $derived(codingTickets.filter(ticket=>codingCompleted.includes(ticket.id)).length)
   let selectedTicket = $derived(getCodingTicket(ticketId))
   function selectCoding(id:string){
     if(!getCodingTicket(id)){navigate('coding');return}
-    page='coding-ticket';ticketId=id;navOpen=false;confirmReset=false
+    changePage('coding-ticket');ticketId=id;navOpen=false;confirmReset=false
     const hash='#/odoo/coding/'+encodeURIComponent(id)
     if(location.hash!==hash)location.hash=hash
     window.scrollTo({top:0,behavior:'instant'})
@@ -262,7 +272,7 @@
     selectedMode=selectedMode??defaultMode(l)
     if(isFinalAssessment(l))selectedMode='challenge'
     if(selectedMode==='technical'&&!l.technical)selectedMode='guided'
-    lessonId=id;mode=selectedMode;page='lesson';navOpen=false;confirmReset=false;feedback=null;checked=false
+    lessonId=id;mode=selectedMode;changePage('lesson');navOpen=false;confirmReset=false;feedback=null;checked=false
     const prev=progress.records.find(r=>r.lessonId===id&&r.mode===selectedMode&&r.revision===l.revision)
     const current=prev??{lessonId:id,revision:l.revision,mode:selectedMode,state:seedState(l),completed:false,hintsUsed:0,solutionRevealed:false,updatedAt:Date.now()}
     if(!prev){
@@ -278,7 +288,7 @@
     window.scrollTo({top:0,behavior:'instant'})
   }
   function navigate(to:Exclude<Page,'lesson'|'coding-ticket'>){
-    page=to;navOpen=false;confirmReset=false; if(to==='catalog'){search='';moduleFilter='all';closedMatches=[]}
+    changePage(to);navOpen=false;confirmReset=false; if(to==='catalog'){search='';moduleFilter='all';closedMatches=[]}
     const hash=to==='coding'?'#/odoo/coding':'#/'+to
     if(location.hash!==hash)location.hash=hash
     window.scrollTo({top:0,behavior:'instant'})
@@ -288,13 +298,13 @@
     if(seg==='lesson'&&id){try{const lid=decodeURIComponent(id), mm:Mode=m==='challenge'||m==='technical'?m:'guided';if(page!=='lesson'||lessonId!==lid||mode!==mm||!record)selectLesson(lid,mm)}catch{navigate('catalog')}}
     else if(seg==='odoo'){
       if(id==='coding'&&m){try{const ticket=decodeURIComponent(m);if(page!=='coding-ticket'||ticketId!==ticket)selectCoding(ticket)}catch{navigate('coding')}}
-      else if(id==='coding')page='coding'
-      else if(id==='functional')page='catalog'
-      else page='odoo'
+      else if(id==='coding')changePage('coding')
+      else if(id==='functional')changePage('catalog')
+      else changePage('odoo')
     }
-    else if(seg==='progress'||seg==='guide'||seg==='catalog'||seg==='platforms'||seg==='sap'||seg==='salesforce'){page=seg}
-    else if(seg==='about'){page='guide'}
-    else page='home'
+    else if(seg==='progress'||seg==='guide'||seg==='catalog'||seg==='platforms'||seg==='sap'||seg==='salesforce'){changePage(seg)}
+    else if(seg==='about'){changePage('guide')}
+    else changePage('home')
   }
   onMount(()=>{
     let active=true
@@ -400,13 +410,19 @@
           </section>
   </div>
 {/snippet}
+{#if loaded&&(page==='sap'||guideReturn==='sap')}
+  <div class="vendor-workspace-retained" hidden={page!=='sap'} inert={page!=='sap'}>
+    <SapLab {language} {theme} onHome={()=>navigate('platforms')} onGuide={()=>navigate('guide')} onLanguageChange={setLanguage} onThemeChange={setTheme} completed={vendorCompleted.filter(id=>(sapExerciseIds as readonly string[]).includes(id))} onComplete={id=>completeVendor(id,sapExerciseIds)} onReplayTour={replayTour}/>
+  </div>
+{/if}
+{#if loaded&&(page==='salesforce'||guideReturn==='salesforce')}
+  <div class="vendor-workspace-retained" hidden={page!=='salesforce'} inert={page!=='salesforce'}>
+    <SalesforceLab {language} {theme} onHome={()=>navigate('platforms')} onGuide={()=>navigate('guide')} onLanguageChange={setLanguage} onThemeChange={setTheme} completed={vendorCompleted.filter(id=>(salesforceExerciseIds as readonly string[]).includes(id))} onComplete={id=>completeVendor(id,salesforceExerciseIds)} onReplayTour={replayTour}/>
+  </div>
+{/if}
 {#if loaded&&(page==='home'||page==='platforms'||page==='progress'||page==='guide')}
-  <LearningPortal view={page} {language} {theme} onReplayTour={replayTour} codingProgress={{completed:codingCompleteCount,total:codingTickets.length}} onCoding={()=>navigate('coding')} onNavigate={portalNavigate} onLanguageChange={setLanguage} onThemeChange={setTheme} progress={portalProgress} {progressDetails} {transferDetails} storageError={storageError} onResume={()=>nextLesson?selectLesson(nextLesson.id):navigate('catalog')} versionProgress={{completed:versionCompleted.length,total:versionExerciseIds.length}} {sapProgress} {salesforceProgress} {vendorStorageError}/>
-{:else if loaded&&page==='sap'}
-  <SapLab {language} {theme} onHome={()=>navigate('platforms')} onGuide={()=>navigate('guide')} onLanguageChange={setLanguage} onThemeChange={setTheme} completed={vendorCompleted.filter(id=>(sapExerciseIds as readonly string[]).includes(id))} onComplete={id=>completeVendor(id,sapExerciseIds)} onReplayTour={replayTour}/>
-{:else if loaded&&page==='salesforce'}
-  <SalesforceLab {language} {theme} onHome={()=>navigate('platforms')} onGuide={()=>navigate('guide')} onLanguageChange={setLanguage} onThemeChange={setTheme} completed={vendorCompleted.filter(id=>(salesforceExerciseIds as readonly string[]).includes(id))} onComplete={id=>completeVendor(id,salesforceExerciseIds)} onReplayTour={replayTour}/>
-{:else}
+  <LearningPortal view={page} {language} {theme} onReplayTour={replayTour} codingProgress={{completed:codingCompleteCount,total:codingTickets.length}} onCoding={()=>navigate('coding')} onNavigate={portalNavigate} onLanguageChange={setLanguage} onThemeChange={setTheme} progress={portalProgress} {progressDetails} {transferDetails} storageError={storageError} onResume={()=>nextLesson?selectLesson(nextLesson.id):navigate('catalog')} versionProgress={{completed:versionCompleted.length,total:versionExerciseIds.length}} {sapProgress} {salesforceProgress} {vendorStorageError} {guideReturn}/>
+{:else if page!=='sap'&&page!=='salesforce'}
 <a class="skip" href="#main" onclick={(e)=>{e.preventDefault();document.getElementById('main')?.focus()}}>{tr("Skip to main content","Aller au contenu principal")}</a>
 <div class={['app-shell','learning-path-shell', {'odoo-shell': page==='lesson'&&mode!=='technical'}]} data-learning-view={page}>
   {#if page!=='lesson'||mode==='technical'}
@@ -692,3 +708,8 @@
   <div class="vendor-save-alert" role="status">{tr('Completion saved for this session only. Local storage could not be updated.','Réussite enregistrée pour cette session uniquement. Le stockage local n’a pas pu être mis à jour.')}</div>
 {/if}
 <GuidedTour {area} {steps} {language} {theme} enabled={loaded&&preferencesReady} autoEligible={!returningVisitor} replayRequest={tourReplay}/>
+
+<style>
+  .vendor-workspace-retained{display:contents}
+  .vendor-workspace-retained[hidden]{display:none}
+</style>

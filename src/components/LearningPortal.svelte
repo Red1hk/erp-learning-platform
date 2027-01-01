@@ -25,6 +25,7 @@
     sapProgress?: VendorProgress
     salesforceProgress?: VendorProgress
     vendorStorageError?: boolean
+    guideReturn?: 'sap' | 'salesforce' | null
     onCoding?: () => void
     progressDetails?: Snippet
     transferDetails?: Snippet
@@ -32,7 +33,7 @@
     loaded?: boolean
   }
 
-  let { view, language, theme, onNavigate, onLanguageChange, onThemeChange, onReplayTour, progress, onResume, codingProgress, versionProgress, sapProgress, salesforceProgress, vendorStorageError=false, onCoding, progressDetails, transferDetails, storageError, loaded = true }: Props = $props()
+  let { view, language, theme, onNavigate, onLanguageChange, onThemeChange, onReplayTour, progress, onResume, codingProgress, versionProgress, sapProgress, salesforceProgress, vendorStorageError=false, guideReturn=null, onCoding, progressDetails, transferDetails, storageError, loaded = true }: Props = $props()
   const tr = (en: string, fr: string) => language === 'fr' ? fr : en
   const pick = (value: Translation) => value[language]
   const t = (en: string, fr: string): Translation => ({ en, fr })
@@ -76,7 +77,13 @@
 
 
   $effect(() => {
-    if (view === 'guide') requestAnimationFrame(() => window.scrollTo({top:0,behavior:'instant'}))
+    if (view === 'guide') {
+      if(guideReturn){
+        const index=guideTopics.findIndex(({group})=>group.id===guideReturn+'-learning')
+        if(index>=0)topicIndex=index
+      }
+      requestAnimationFrame(() => window.scrollTo({top:0,behavior:'instant'}))
+    }
   })
 </script>
 
@@ -234,7 +241,7 @@
       </section>
       {#if progressDetails}<div class="portal-progress-detail">{@render progressDetails()}</div>{/if}
     {:else}
-      <div class="portal-page-heading guide-page-head"><p class="portal-kicker">{tr('QUICK WALKTHROUGH', 'PRISE EN MAIN')}</p><h1>{tr('Your guide to ERP Lab', 'Votre guide ERP Lab')}</h1><p>{tr('Choose a topic and learn what the highlighted control does.', 'Choisissez un sujet et découvrez à quoi sert la commande mise en évidence.')}</p>{#if onReplayTour}<button class="guide-step-button" data-testid="guide-replay-tour" onclick={onReplayTour}><Icon name="light" size={16}/> {tr('Replay this page tour','Revoir la visite de cette page')}</button>{/if}</div>
+      <div class="portal-page-heading guide-page-head">{#if guideReturn}<div class="guide-return-banner"><button class="guide-step-button" data-testid="guide-return-vendor" onclick={()=>{if(guideReturn)onNavigate(guideReturn)}}><Icon name="back" size={16}/> {tr('Return to your '+(guideReturn==='sap'?'SAP':'Salesforce')+' practice','Revenir à votre pratique '+(guideReturn==='sap'?'SAP':'Salesforce'))}</button><span>{tr('Your current exercise is kept while you read this guide.','Votre exercice actuel est conservé pendant la consultation du guide.')}</span></div>{/if}<p class="portal-kicker">{tr('QUICK WALKTHROUGH', 'PRISE EN MAIN')}</p><h1>{tr('Your guide to ERP Lab', 'Votre guide ERP Lab')}</h1><p>{tr('Choose a topic and learn what the highlighted control does.', 'Choisissez un sujet et découvrez à quoi sert la commande mise en évidence.')}</p>{#if onReplayTour}<button class="guide-step-button" data-testid="guide-replay-tour" onclick={onReplayTour}><Icon name="light" size={16}/> {tr('Replay this page tour','Revoir la visite de cette page')}</button>{/if}</div>
       <div class="portal-guide-layout">
         <aside class="portal-guide-sidebar">
           <h2>{tr('Topics', 'Sujets')}</h2>
