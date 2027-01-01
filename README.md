@@ -4,7 +4,7 @@ An independent, no-account ERP learning simulator. Practice with a fictional fur
 
 **Educational simulation, not Odoo, SAP or Salesforce software.** No affiliation, endorsement, real company data, or certification. All records are fictional. The current track offers Odoo 17.0, 18.0, 19.0 and 20.0 learning contexts. The shared process simulation follows selected Odoo 20.0 interface conventions; version-specific exercises use the documented behavior of the selected release. Simplified rules and references are disclosed in each mission. Salesforce is a CRM track. SAP S/4HANA and Salesforce Sales Cloud each offer a separate simplified functional and coding workspace, inspired by Fiori and Lightning respectively, without a vendor runtime.
 
-## Learning preview (0.11.0)
+## Learning preview (0.12.0 candidate)
 
 [Changelog](CHANGELOG.md) · [Architecture](docs/architecture.md) · [Acceptance checklist](docs/acceptance.md) · [Design research](docs/design-reference.md) · [Student UX research and vote](docs/student-ux-decision.md) · [Curriculum and sources](docs/CURRICULUM.md)
 
@@ -23,6 +23,10 @@ The minimal home has a manual-first editorial welcome carousel and three dimensi
 - `#/lesson/<id>/<mode>`: existing Odoo-style workspace links.
 - `#/progress`: learner progress and backup/restore.
 - `#/guide` (legacy `#/about` alias): growing help library.
+
+## Optional premium edition
+
+The existing free simulator does not require any account. A separate enabled build provides an expert library: four complete assessment walkthroughs and nine advanced configuration labs. Protected lesson records, solution steps and configuration expectations must exist only in the authenticated owner's Firestore database/private backups. This repository contains preview metadata and generic rendering and validation code, not those records. Google sign-in alone does not confer access; the owner manually grants or revokes the verified learner's entitlement. There is no online checkout or billing-card processing. See [secure deployment and owner approval](docs/premium-access.md). The commercial edition must use appropriate hosting rather than GitHub Pages; the default unconfigured build remains non-commercial and network-independent.
 
 ## SAP and Salesforce practice
 

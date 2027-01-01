@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.12.0 — Optional premium edition (candidate)
+
+- Add a separate, opt-in bilingual expert library with protected worked solutions and advanced configuration exercises for Odoo, SAP and Salesforce. Public builds contain preview metadata only.
+- Google sign-in and server-side Firestore rules check verified UID/email and a manually managed entitlement. All client writes and listing are denied; no payment processor or account requirements in the free build.
+- Add guided step-by-step resources and editable configuration drafts with saved-record preview and outcome checks.
+- Preserve free learning routes, previous progress and the current GitHub Pages demo. Firebase Hosting and production access still require owner provisioning and validation.
+- Guard premature SAP invoice posting in exception scenarios.
+
 ## 0.11.0 — Deepen SAP and Salesforce training
 
 - SAP: partial goods receipt, defective return and replacement, invoice discrepancy, and final procurement assessment; add an ABAP availability rule.
