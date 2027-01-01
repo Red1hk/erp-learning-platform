@@ -75,6 +75,47 @@ describe('Sales Cloud local simulation',()=>{
   expect(result.rows.find(r=>r.Discount===15.01)?.NeedsReview).toBe(true)
   expect(sfRunCode(c.id,c.solution.replace('> 15','>= 15')).passed).toBe(false)
   expect(sfRunCode(c.id,'while (true) {}').valid).toBe(false)
-  expect(new Set(salesforceExerciseIds).size).toBe(6)
+  expect(new Set(salesforceExerciseIds).size).toBe(10)
+ })
+})
+
+describe('expanded sales activities and forecasting',()=>{
+ it('creates one task, validates day and stage, and preserves completed status',()=>{
+  const s=sfSeed('sf-followup')
+  expect(sfApply(s,{type:'complete-followup'})).toMatchObject({ok:false,error:'task-missing',state:s})
+  expect(sfApply(s,{type:'create-followup',day:31})).toMatchObject({ok:false,error:'day',state:s})
+  const task=sfApply(s,{type:'create-followup',day:15}).state
+  expect(sfApply(task,{type:'create-followup',day:20})).toMatchObject({ok:false,error:'task-exists',state:task})
+  const completed=sfApply(task,{type:'complete-followup'}).state
+  expect(sfCriteria(completed,'sf-followup')).toEqual([true,true,true])
+  expect(sfApply(completed,{type:'complete-followup'})).toMatchObject({ok:false,error:'task-missing'})
+  expect(sfSeed('sf-followup').followup).toBe('none')
+ })
+ it('reviews a forecast only once close day, negotiation and product are present, invalidates changed forecast',()=>{
+  const s=sfSeed('sf-forecast')
+  expect(sfApply(s,{type:'review-forecast'}).ok).toBe(false)
+  const dated=sfApply(s,{type:'close-date',day:25}).state
+  expect(sfApply(dated,{type:'review-forecast'}).ok).toBe(false)
+  const negotiation=sfApply(dated,{type:'stage',stage:'Negotiation/Review'}).state
+  const reviewed=sfApply(negotiation,{type:'review-forecast'}).state
+  expect(sfCriteria(reviewed,'sf-forecast')).toEqual([true,true,true])
+  expect(sfApply(reviewed,{type:'close-date',day:24}).state.forecastReviewed).toBe(false)
+  expect(sfApply(reviewed,{type:'products',quantity:11}).state.forecastReviewed).toBe(false)
+ })
+ it('requires all new and old criteria before final assessment can close',()=>{
+  let s=sfSeed('sf-final-assessment')
+  expect(sfCriteria(s,'sf-final-assessment')).toEqual(Array(9).fill(false))
+  const apply=(action:Parameters<typeof sfApply>[1])=>{const r=sfApply(s,action);expect(r.ok).toBe(true);s=r.state}
+  for(const a of [{type:'discover'},{type:'qualify'},{type:'convert',name:'Atlas chairs'},{type:'products',quantity:12},{type:'stage',stage:'Needs Analysis'},{type:'stage',stage:'Proposal/Price Quote'},{type:'role'},{type:'accept'},{type:'stage',stage:'Negotiation/Review'}] as const)apply(a)
+  expect(sfApply(s,{type:'stage',stage:'Closed Won'})).toMatchObject({ok:false,error:'extended'})
+  apply({type:'create-followup',day:15});apply({type:'complete-followup'});apply({type:'close-date',day:25});apply({type:'review-forecast'});apply({type:'stage',stage:'Closed Won'})
+  expect(sfCriteria(s,'sf-final-assessment')).toEqual(Array(9).fill(true))
+  expect(sfApply(s,{type:'close-date',day:26})).toMatchObject({ok:false,error:'closed'})
+ })
+ it('evaluates a numeric SOQL comparison without accepting a boundary error or arbitrary syntax',()=>{
+  const c=salesforceCoding[2]
+  expect(sfRunCode(c.id,c.starter)).toMatchObject({valid:true,passed:false,rows:[{Name:'Nord Workspace',Amount:4800}]})
+  expect(sfRunCode(c.id,c.solution)).toMatchObject({valid:true,passed:true,rows:[{Name:'Atlas — Office chairs',Amount:3000},{Name:'Nord Workspace',Amount:4800}]})
+  expect(sfRunCode(c.id,"SELECT Name, Amount FROM Opportunity WHERE Amount >= '3000'").valid).toBe(false)
  })
 })
