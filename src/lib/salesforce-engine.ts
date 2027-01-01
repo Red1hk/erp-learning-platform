@@ -1,13 +1,13 @@
 import type { SfMissionId,SfCodingId } from '../content/salesforce-learning'
 export const sfStages=['Qualification','Needs Analysis','Proposal/Price Quote','Negotiation/Review','Closed Won','Closed Lost'] as const
 export type SfStage=typeof sfStages[number]
-export type SfState={lead:'Open'|'Qualified'|'Converted';discovery:boolean;account:string;contact:string;opportunity:string;stage:SfStage;quantity:number;decisionMaker:boolean;accepted:boolean}
+export type SfState={lead:'Open'|'Qualified'|'Converted';discovery:boolean;account:string;contact:string;opportunity:string;stage:SfStage;quantity:number;decisionMaker:boolean;accepted:boolean;followup:'none'|'open'|'completed';followupDay:number;closeDay:number;forecastReviewed:boolean;extended:boolean}
 export const sfSeed=(id:SfMissionId):SfState=>{
- const converted=id!=='sf-lead-conversion'&&id!=='sf-integrated', proposal=id==='sf-close-won'
- return {lead:converted?'Converted':'Open',discovery:converted,account:converted?'Atlas Workspaces':'',contact:converted?'Nadia Amrani':'',opportunity:converted?'Atlas — Office chairs':'',stage:proposal?'Proposal/Price Quote':'Qualification',quantity:proposal?12:0,decisionMaker:false,accepted:false}
+ const converted=id!=='sf-lead-conversion'&&id!=='sf-integrated'&&id!=='sf-final-assessment', proposal=id==='sf-close-won'||id==='sf-followup'||id==='sf-forecast'
+ return {lead:converted?'Converted':'Open',discovery:converted,account:converted?'Atlas Workspaces':'',contact:converted?'Nadia Amrani':'',opportunity:converted?'Atlas — Office chairs':'',stage:proposal?'Proposal/Price Quote':'Qualification',quantity:proposal?12:0,decisionMaker:false,accepted:false,followup:'none',followupDay:0,closeDay:0,forecastReviewed:false,extended:id==='sf-final-assessment'}
 }
-export type SfAction={type:'discover'|'qualify'|'role'|'accept'}|{type:'convert';name:string}|{type:'products';quantity:number}|{type:'stage';stage:SfStage}
-export type SfError='converted'|'discovery'|'qualified'|'name'|'opportunity'|'quantity'|'stage'|'products'|'approval'|'closed'
+export type SfAction={type:'discover'|'qualify'|'role'|'accept'|'complete-followup'|'review-forecast'}|{type:'convert';name:string}|{type:'products';quantity:number}|{type:'stage';stage:SfStage}|{type:'create-followup'|'close-date';day:number}
+export type SfError='converted'|'discovery'|'qualified'|'name'|'opportunity'|'quantity'|'stage'|'products'|'approval'|'closed'|'task-exists'|'task-missing'|'day'|'forecast'|'extended'
 export type SfResult={ok:true;state:SfState}|{ok:false;state:SfState;error:SfError}
 export function sfApply(s:SfState,a:SfAction):SfResult {
  const fail=(error:SfError):SfResult=>({ok:false,state:s,error})
@@ -22,23 +22,39 @@ export function sfApply(s:SfState,a:SfAction):SfResult {
  }
  if(!s.opportunity)return fail('opportunity')
  if(s.stage==='Closed Won'||s.stage==='Closed Lost')return fail('closed')
- if(a.type==='products')return Number.isInteger(a.quantity)&&a.quantity>0&&a.quantity<=1000?good({quantity:a.quantity,accepted:s.quantity===a.quantity?s.accepted:false}):fail('quantity')
+ if(a.type==='create-followup'){
+   if(s.followup!=='none')return fail('task-exists')
+   if(!Number.isInteger(a.day)||a.day<1||a.day>30)return fail('day')
+   if(s.stage!=='Proposal/Price Quote'&&s.stage!=='Negotiation/Review')return fail('stage')
+   return good({followup:'open',followupDay:a.day})
+ }
+ if(a.type==='complete-followup')return s.followup!=='open'?fail('task-missing'):good({followup:'completed'})
+ if(a.type==='close-date')return Number.isInteger(a.day)&&a.day>=1&&a.day<=30?good({closeDay:a.day,forecastReviewed:s.closeDay===a.day?s.forecastReviewed:false}):fail('day')
+ if(a.type==='review-forecast')return s.stage==='Negotiation/Review'&&s.closeDay>0&&s.quantity>0?good({forecastReviewed:true}):fail('forecast')
+ if(a.type==='products')return Number.isInteger(a.quantity)&&a.quantity>0&&a.quantity<=1000?good({quantity:a.quantity,accepted:s.quantity===a.quantity?s.accepted:false,forecastReviewed:s.quantity===a.quantity?s.forecastReviewed:false}):fail('quantity')
  if(a.type==='role')return good({decisionMaker:true})
  if(a.type==='accept')return s.stage!=='Proposal/Price Quote'&&s.stage!=='Negotiation/Review'?fail('stage'):good({accepted:true})
  if(a.type==='stage'){
-   if(a.stage==='Closed Lost')return good({stage:a.stage})
+   if(a.stage==='Closed Lost')return good({stage:a.stage,forecastReviewed:false})
    if(sfStages.indexOf(a.stage)!==sfStages.indexOf(s.stage)+1)return fail('stage')
    if(a.stage==='Proposal/Price Quote'&&!s.quantity)return fail('products')
    if(a.stage==='Closed Won'&&(!s.quantity||!s.accepted||!s.decisionMaker))return fail('approval')
+   if(a.stage==='Closed Won'&&s.extended&&(s.followup!=='completed'||s.followupDay!==15||s.closeDay!==25||!s.forecastReviewed||s.quantity!==12))return fail('extended')
    return good({stage:a.stage})
  }
  return fail('stage')
+}
+export function sfForecastCategory(s:SfState):'Pipeline'|'Best Case'|'Commit'|'Closed'|'Omitted'{
+ return s.stage==='Closed Won'?'Closed':s.stage==='Closed Lost'?'Omitted':s.stage==='Negotiation/Review'?'Commit':s.stage==='Proposal/Price Quote'?'Best Case':'Pipeline'
 }
 export function sfCriteria(s:SfState,id:SfMissionId):boolean[]{
  switch(id){
  case 'sf-lead-conversion':return [s.discovery,s.lead==='Converted',!!s.account&&!!s.contact&&!!s.opportunity]
  case 'sf-opportunity-proposal':return [s.quantity===12,s.quantity*250===3000,s.stage==='Proposal/Price Quote']
  case 'sf-close-won':return [s.decisionMaker,s.accepted,s.stage==='Closed Won'&&s.quantity===12]
+ case 'sf-followup':return [s.followupDay===15,s.followup==='completed',s.stage==='Proposal/Price Quote']
+ case 'sf-forecast':return [s.closeDay===25,s.stage==='Negotiation/Review'&&s.quantity===12,s.forecastReviewed]
+ case 'sf-final-assessment':return [s.discovery,s.lead==='Converted'&&!!s.opportunity&&!!s.contact&&!!s.account,s.quantity===12,s.followupDay===15&&s.followup==='completed',s.closeDay===25,s.forecastReviewed,s.decisionMaker,s.accepted,s.stage==='Closed Won']
  case 'sf-integrated':return [s.discovery,s.lead==='Converted'&&!!s.opportunity&&!!s.contact&&!!s.account,s.quantity===12,s.decisionMaker,s.accepted,s.stage==='Closed Won']
  }
 }
@@ -53,6 +69,16 @@ export type SfCodeResult={valid:boolean;passed:boolean;rows:Record<string,string
 export function sfRunCode(id:SfCodingId,source:string):SfCodeResult{
  const invalid:SfCodeResult={valid:false,passed:false,rows:[],message:'syntax'}
  if(source.length>4000)return invalid
+ if(id==='sf-soql-high-value'){
+   const m=source.trim().match(/^SELECT\s+(Name|Amount)\s*,\s*(Name|Amount)\s+FROM\s+Opportunity\s+WHERE\s+Amount\s*(>=|<=|>|<|=|!=)\s*(\d+(?:\.\d+)?)\s*;?$/i)
+   if(!m||m[1].toLowerCase()===m[2].toLowerCase())return invalid
+   const n=Number(m[4]);if(!Number.isFinite(n))return invalid
+   const cmp=(v:number)=>m[3]==='>'?v>n:m[3]==='>='?v>=n:m[3]==='<'?v<n:m[3]==='<='?v<=n:m[3]==='='?v===n:v!==n
+   const f=[m[1],m[2]].map(x=>x.toLowerCase()==='name'?'Name':'Amount') as ('Name'|'Amount')[]
+   const result=rows.filter(r=>cmp(r.Amount)).map(r=>Object.fromEntries(f.map(k=>[k,r[k]])))
+   const passed=m[3]==='>='&&n===3000
+   return {valid:true,passed,rows:result,message:passed?'success':'mismatch'}
+ }
  if(id==='sf-soql-pipeline'){
    const parsed=source.trim().match(/^SELECT\s+(Name|Amount|StageName)(?:\s*,\s*(Name|Amount|StageName)){0,2}\s+FROM\s+Opportunity(?:\s+WHERE\s+StageName\s*=\s*'([^']*)')?\s*;?$/i)
    if(!parsed)return invalid
