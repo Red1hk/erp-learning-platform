@@ -18,3 +18,14 @@
 @media(max-width:650px){.premium-main{padding:20px 14px}.premium-top{padding:10px 12px;gap:7px;flex-wrap:wrap}.premium-brand{font-size:15px}.premium-top .premium-actions{gap:5px}.premium-top .premium-actions select,.premium-top button{min-height:36px}.premium-top .premium-secondary{font-size:12px;padding:6px 8px}.premium-intro,.premium-cards,.premium-practice-grid,.premium-walkthrough{grid-template-columns:1fr}.premium-intro{margin-bottom:26px}.premium-card-banner{min-height:58px}.premium-section-head{flex-wrap:wrap}.premium-filters label{flex:1;min-width:0}.premium-filters select{min-width:0;width:100%}.premium-step-nav{display:flex;overflow:auto;gap:4px;scrollbar-width:thin}.premium-step-nav h2{display:none}.premium-step-nav button{min-width:150px;width:auto;flex-shrink:0}.premium-scenario,.premium-practice,.premium-step,.premium-lesson-header{padding:16px}.premium-step h2{font-size:21px}.premium-lesson-header>a{margin-left:0;display:block;margin-top:8px}.premium-config-preview dl{margin:0}.premium-top .premium-brand small{font-size:8px}}
 
 .premium-config-ribbon{display:flex;gap:9px;align-items:center;padding:12px 15px;margin:-22px -22px 18px;border-radius:12px 12px 0 0;background:#184c6a;color:#fff;font-size:13px;font-weight:700}.premium-config-ribbon span{margin-left:auto;font-size:10px;font-weight:500;opacity:.92}.vendor-odoo .premium-config-ribbon{background:#67415f}.vendor-salesforce .premium-config-ribbon{background:#145b84}@media(max-width:650px){.premium-config-ribbon{margin:-16px -16px 14px;flex-wrap:wrap}.premium-config-ribbon span{margin-left:0}}
+@media(min-width:901px){
+ .premium-main{padding-top:27px}
+ .premium-intro{gap:28px;margin-bottom:27px}
+ .premium-intro .premium-account-panel{padding:17px 19px}
+ .premium-intro .premium-account-panel h2{font-size:19px;margin:7px 0}
+ .premium-intro .premium-account-panel p{margin:5px 0 11px}
+ .premium-intro .premium-contact{margin-top:10px}
+ .premium-card-banner{min-height:60px;padding:14px 15px}
+ .premium-card-body{padding:13px 15px}
+ .premium-filters{margin:10px 0 13px}
+}
