@@ -1,3 +1,4 @@
+import { guideGroups } from '../../src/content/portal-guide'
 import { revealMission } from './curriculum-helpers'
 import { expect, test, type Page } from '@playwright/test'
 import { mkdir, readFile } from 'node:fs/promises'
@@ -268,7 +269,7 @@ test('Polished learning shell: module filter and guide navigation work, and func
   expect(exportPosition).toBeLessThan(720)
   await capture(page,'production-progress-polished')
   await page.getByTestId('portal-nav-guide').click()
-  await expect(page.getByRole('progressbar',{name:'Guide position'})).toHaveAttribute('max','29')
+  await expect(page.getByRole('progressbar',{name:'Guide position'})).toHaveAttribute('max',String(guideGroups.flatMap(group=>group.bricks).length))
   for(const [id,control] of [['manufacturing','Check Availability'],['quality','Fail'],['maintenance','Mark Repaired'],['production-capstone','Assessment criteria']]){
     const target=page.getByTestId('guide-brick-'+id)
     await expect(target).toHaveCount(1)
