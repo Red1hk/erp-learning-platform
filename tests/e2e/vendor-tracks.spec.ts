@@ -1,8 +1,8 @@
 import { expect,test,type Page } from '@playwright/test'
 import { mkdir } from 'node:fs/promises'
 import { join } from 'node:path'
-import {sapTickets} from '../../src/content/sap-learning'
-import {salesforceCoding} from '../../src/content/salesforce-learning'
+import {sapTickets,sapFunctionalIds} from '../../src/content/sap-learning'
+import {salesforceCoding,salesforceFunctionalIds} from '../../src/content/salesforce-learning'
 
 const storageKey='erp-lab-vendor-progress-v1'
 const completed=(page:Page)=>page.evaluate(key=>JSON.parse(localStorage.getItem(key)||'{"completed":[]}').completed as string[],storageKey)
@@ -116,10 +116,10 @@ test('SAP full procure-to-invoice pipeline validates business guards and persist
  expect(await completed(page)).toEqual(['sap-integrated'])
  await capture(page,'sap-invoice-complete')
  await page.goto('./#/progress')
- await expect(page.getByTestId('portal-sap-progress')).toContainText('Functional · 1/4')
+ await expect(page.getByTestId('portal-sap-progress')).toContainText(`Functional · 1/${sapFunctionalIds.length}`)
  await expect(page.getByTestId('portal-salesforce-progress')).toContainText('Functional · 0/')
  await page.reload()
- await expect(page.getByTestId('portal-sap-progress')).toContainText('Functional · 1/4')
+ await expect(page.getByTestId('portal-sap-progress')).toContainText(`Functional · 1/${sapFunctionalIds.length}`)
  await expect(page.getByRole('progressbar',{name:'Overall progress'})).toHaveAttribute('value','0')
 })
 test('SAP ABAP valid threshold and reorder rules change local business preview, stale tests block Apply',async({page})=>{
@@ -145,8 +145,8 @@ test('SAP ABAP valid threshold and reorder rules change local business preview, 
   await page.getByRole('button',{name:'Development',exact:true}).click()
  }
  await page.goto('./#/progress')
- await expect(page.getByTestId('portal-sap-progress')).toContainText('Coding · 2/2')
- await expect(page.getByTestId('portal-sap-progress')).toContainText('Functional · 0/4')
+ await expect(page.getByTestId('portal-sap-progress')).toContainText(`Coding · ${sapTickets.length}/${sapTickets.length}`)
+ await expect(page.getByTestId('portal-sap-progress')).toContainText(`Functional · 0/${sapFunctionalIds.length}`)
 })
 test('Salesforce integrated customer journey creates related records, builds proposal and closes the deal',async({page})=>{
  await startPortal(page)
@@ -199,10 +199,10 @@ test('Salesforce integrated customer journey creates related records, builds pro
  expect(await completed(page)).toContain('sf-integrated')
  await capture(page,'salesforce-closed-won')
  await page.goto('./#/progress')
- await expect(page.getByTestId('portal-salesforce-progress')).toContainText('Functional · 1/4')
- await expect(page.getByTestId('portal-sap-progress')).toContainText('Functional · 0/4')
+ await expect(page.getByTestId('portal-salesforce-progress')).toContainText(`Functional · 1/${salesforceFunctionalIds.length}`)
+ await expect(page.getByTestId('portal-sap-progress')).toContainText(`Functional · 0/${sapFunctionalIds.length}`)
  await page.reload()
- await expect(page.getByTestId('portal-salesforce-progress')).toContainText('Functional · 1/4')
+ await expect(page.getByTestId('portal-salesforce-progress')).toContainText(`Functional · 1/${salesforceFunctionalIds.length}`)
 })
 test('Salesforce SOQL and Apex checks execute local data semantics with independent progression',async({page})=>{
  await page.goto('./#/salesforce')
@@ -217,16 +217,19 @@ test('Salesforce SOQL and Apex checks execute local data semantics with independ
   if(ticket.id==='sf-soql-pipeline'){
     await expect(page.getByText('Nord Workspace',{exact:true})).toBeVisible()
     await expect(page.getByText('Bay Labs — Desks',{exact:true})).toHaveCount(0)
-  }else{
+  }else if(ticket.id==='sf-apex-discount'){
     await expect(page.getByTestId('sf-apex-preview')).toContainText('Manager review required')
     await expect(page.getByTestId('sf-apex-preview')).toContainText('No additional review')
+  }else{
+    await expect(page.getByTestId('sf-code-rows')).toContainText('Atlas — Office chairs')
+    await expect(page.getByTestId('sf-code-rows')).toContainText('Nord Workspace')
   }
   await capture(page,ticket.id)
   await page.getByTestId('salesforce-coding-path').click()
  }
  await page.goto('./#/progress')
- await expect(page.getByTestId('portal-salesforce-progress')).toContainText('Coding · 2/2')
- await expect(page.getByTestId('portal-salesforce-progress')).toContainText('Functional · 0/4')
+ await expect(page.getByTestId('portal-salesforce-progress')).toContainText(`Coding · ${salesforceCoding.length}/${salesforceCoding.length}`)
+ await expect(page.getByTestId('portal-salesforce-progress')).toContainText(`Functional · 0/${salesforceFunctionalIds.length}`)
  await expect(page.getByRole('progressbar',{name:'Coding progress',exact:true})).toHaveAttribute('value','0')
 })
 test('French dark mobile selector, vendor guides, functional and coding screens fit and preserve preferences',async({page})=>{

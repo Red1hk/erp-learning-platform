@@ -285,6 +285,27 @@ export const guideGroups: GuideGroup[] = [
         scene:{layout:'vendor',vendor:'sap',area:t('SAP practice · Supplier invoice','Pratique SAP · Facture fournisseur'),target:t('Simulate','Simuler'),message:t('Compare the order, receipt and invoice. Resolve differences before posting.','Comparez commande, réception et facture. Corrigez les écarts avant comptabilisation.'),fields:[[t('Purchase order','Commande'),t('Linked','Liée')],[t('Goods receipt','Réception'),t('Posted','Comptabilisée')],[t('Invoice status','Statut facture'),t('Draft','Brouillon')]],actions:[t('Post invoice','Comptabiliser')]},destination:'sap'
       },
       {
+        id:'sap-delivery-exceptions',
+        title:t('Partial receipt and supplier return','Réception partielle et retour fournisseur'),
+        description:t('Distinguish the ordered quantity from the net accepted stock.','Distinguez la quantité commandée du stock net accepté.'),
+        steps:[t('Post only the quantities actually received.','Comptabilisez uniquement les quantités réellement reçues.'),t('Check the order history and remaining quantity.','Vérifiez l’historique de commande et le reliquat.'),t('Record a supplier return and follow the replacement receipt.','Enregistrez un retour fournisseur et suivez la réception de remplacement.')],
+        scene:{layout:'vendor',vendor:'sap',area:t('SAP practice · Goods receipt','Pratique SAP · Réception'),target:t('Goods receipt and return','Réception et retour'),message:t('A receipt adds to stock; a supplier return removes it. Reconcile the net received amount with the purchase order.','La réception ajoute au stock ; le retour fournisseur en retire. Rapprochez la quantité nette réceptionnée et la commande.'),fields:[[t('Ordered quantity','Quantité commandée'),t('40','40')],[t('Net received','Réception nette'),t('Check actual stock','Vérifier le stock réel')]],actions:[t('Stock overview','Aperçu du stock')]},destination:'sap'
+      },
+      {
+        id:'sap-discrepancy',
+        title:t('Invoice discrepancies','Écarts de facture'),
+        description:t('Prevent a mismatched supplier invoice from being posted.','Empêchez la comptabilisation d’une facture fournisseur non conforme.'),
+        steps:[t('Compare the order price, delivered quantity and invoice amount.','Comparez le prix de commande, la quantité livrée et le montant facturé.'),t('Simulate the invoice before posting.','Simulez la facture avant la comptabilisation.'),t('Resolve the discrepancy and simulate again; only a matching invoice can post in this training workflow.','Corrigez l’écart et simulez de nouveau ; seule une facture conforme peut être comptabilisée dans ce parcours.')],
+        scene:{layout:'vendor',vendor:'sap',area:t('SAP practice · Invoice verification','Pratique SAP · Contrôle de facture'),target:t('Simulate','Simuler'),message:t('A mismatch is a reason to stop and check the supplier documents, not to force a posting.','Un écart exige de vérifier les documents fournisseur, pas de forcer la comptabilisation.'),fields:[[t('Order and receipt','Commande et réception'),t('Compare net values','Comparer les valeurs nettes')],[t('Posting','Comptabilisation'),t('Check first','Vérifier avant')]],actions:[t('Post invoice','Comptabiliser')]},destination:'sap'
+      },
+      {
+        id:'sap-final',
+        title:t('Final procurement assessment','Évaluation finale des achats'),
+        description:t('Apply purchasing, deliveries, returns and invoice matching together.','Combinez achats, réceptions, retours et rapprochement de facture.'),
+        steps:[t('Open the final assessment and read the business objectives.','Ouvrez l’évaluation finale et lisez les objectifs métier.'),t('Use the linked apps to handle delivery exceptions and settle the invoice discrepancy.','Utilisez les applications liées pour traiter les exceptions de réception et l’écart de facture.'),t('Review all criteria; a correct invoice alone is not sufficient.','Vérifiez tous les critères ; une facture correcte ne suffit pas.')],
+        scene:{layout:'vendor',vendor:'sap',area:t('SAP practice · Final assessment','Pratique SAP · Évaluation finale'),target:t('Check results','Vérifier les résultats'),message:t('Follow the entire purchase-to-invoice process. Check the net stock, document history and matching supplier invoice.','Suivez tout le processus de la commande à la facture. Vérifiez le stock net, l’historique et la facture conforme.'),fields:[[t('Purchasing','Achats'),t('Order','Commande')],[t('Inventory','Stocks'),t('Net receipts','Réceptions nettes')],[t('Finance','Finance'),t('Matching invoice','Facture conforme')]]},destination:'sap'
+      },
+      {
         id:'sap-code',
         title:t('ABAP business rules','Règles métier ABAP'),
         description:t('Practise focused ABAP-style conditionals using a bounded local evaluator.','Pratiquez de petites conditions de style ABAP avec un évaluateur local limité.'),
@@ -311,6 +332,27 @@ export const guideGroups: GuideGroup[] = [
         description:t('Use opportunity stages, related products and next actions to complete a realistic sales case.','Utilisez les étapes, produits associés et prochaines actions pour mener une vente à terme.'),
         steps:[t('Open an opportunity from the mission.','Ouvrez une opportunité depuis la mission.'),t('Set the required fields and inspect the business stage.','Renseignez les champs demandés et vérifiez l’étape commerciale.'),t('Advance only when the business requirements are met.','Avancez uniquement lorsque les conditions métier sont remplies.')],
         scene:{layout:'vendor',vendor:'salesforce',area:t('Sales practice · Opportunities','Pratique commerciale · Opportunités'),target:t('Mark as current stage','Définir comme étape actuelle'),message:t('Check the amount, next action and related record before advancing the opportunity.','Vérifiez le montant, la prochaine action et les fiches liées avant de faire avancer l’opportunité.'),fields:[[t('Stage','Étape'),t('Proposal','Proposition')],[t('Next step','Prochaine étape'),t('Confirm customer decision','Confirmer la décision client')]],actions:[t('Details','Détails'),t('Related','Associés')]},destination:'salesforce'
+      },
+      {
+        id:'sf-follow-up',
+        title:t('Follow-up activities','Activités de suivi'),
+        description:t('Keep a sales action visible and distinguish open from completed work.','Rendez une action commerciale visible et distinguez tâche ouverte et terminée.'),
+        steps:[t('Open the opportunity Activity tab.','Ouvrez l’onglet Activité de l’opportunité.'),t('Create the follow-up task for the requested training day.','Créez la tâche de suivi au jour pédagogique demandé.'),t('Mark it complete after the fictional call; the proposal stays open.','Marquez-la terminée après l’appel fictif ; le devis reste ouvert.')],
+        scene:{layout:'vendor',vendor:'salesforce',area:t('Sales practice · Activity','Pratique commerciale · Activité'),target:t('Create task','Créer la tâche'),message:t('A completed follow-up proves a sales activity happened; it does not automatically win the deal.','Un suivi terminé prouve qu’une activité commerciale a eu lieu ; il ne gagne pas automatiquement l’affaire.'),fields:[[t('Task','Tâche'),t('Follow-up call','Appel de suivi')],[t('Due day','Échéance'),t('15','15')]],actions:[t('Mark complete','Marquer terminée')]},destination:'salesforce'
+      },
+      {
+        id:'sf-forecast-guide',
+        title:t('Review a sales forecast','Vérifier une prévision commerciale'),
+        description:t('Understand the expected closing day and forecast category; a forecast is not booked revenue.','Comprenez le jour prévu de clôture et la catégorie de prévision ; une prévision n’est pas un chiffre d’affaires comptabilisé.'),
+        steps:[t('Open Opportunity Details and enter the expected closing day.','Ouvrez les Détails de l’opportunité et saisissez le jour de clôture prévu.'),t('Advance to Negotiation/Review when the proposal is ready.','Passez en Négociation/Révision lorsque la proposition est prête.'),t('Review the category and amount, then confirm the forecast review.','Vérifiez la catégorie et le montant puis confirmez la vérification.')],
+        scene:{layout:'vendor',vendor:'salesforce',area:t('Sales practice · Forecast','Pratique commerciale · Prévision'),target:t('Confirm forecast review','Confirmer la vérification'),message:t('Verify the forecast against the current proposal amount and closing day; changes can invalidate the review.','Vérifiez la prévision par rapport au montant actuel du devis et au jour de clôture ; une modification peut invalider la vérification.'),fields:[[t('Close day','Jour de clôture'),t('25','25')],[t('Category (training)','Catégorie (simulation)'),t('Commit','Engagé')],[t('Amount','Montant'),t('€3,000','3 000 €')]]},destination:'salesforce'
+      },
+      {
+        id:'sf-final',
+        title:t('Final customer lifecycle assessment','Évaluation finale du cycle client'),
+        description:t('Manage a lead, quote, follow-up, forecast and acceptance in a single connected record flow.','Gérez piste, devis, suivi, prévision et accord dans un seul parcours de fiches liées.'),
+        steps:[t('Start the final assessment and read its requested business outcomes.','Lancez l’évaluation finale et lisez les résultats métier demandés.'),t('Link the customer records, manage the proposal and follow-up, review the forecast and capture acceptance.','Reliez les fiches client, gérez la proposition et le suivi, vérifiez la prévision et consignez l’accord.'),t('Close the opportunity only when the training criteria are satisfied.','Clôturez l’opportunité uniquement lorsque les critères pédagogiques sont satisfaits.')],
+        scene:{layout:'vendor',vendor:'salesforce',area:t('Sales practice · Final assessment','Pratique commerciale · Évaluation finale'),target:t('Check results','Vérifier les résultats'),message:t('Check all nine results, not just Closed Won. A proper deal includes linked records, activity, forecast and customer acceptance.','Vérifiez les neuf résultats, pas seulement Affaire gagnée : fiches liées, activité, prévision et accord client sont nécessaires.'),fields:[[t('Customer','Client'),t('Linked CRM records','Fiches CRM liées')],[t('Follow-up and forecast','Suivi et prévision'),t('Complete and reviewed','Terminés et vérifiés')]],actions:[t('Closed Won','Affaire gagnée')]},destination:'salesforce'
       },
       {
         id:'sf-code',

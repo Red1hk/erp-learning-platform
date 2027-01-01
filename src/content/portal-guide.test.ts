@@ -10,8 +10,8 @@ describe('learning guide registry', () => {
   })
   it('keeps prior topics and adds a visible coding walkthrough', () => {
     const topics=guideGroups.flatMap(group=>group.bricks)
-    expect(topics.length).toBe(29)
-    expect(topics.map(topic=>topic.id)).toEqual(expect.arrayContaining(['choose-platform','preferences','progress-data','request','workspace','evaluate','technical','crm','sales','purchase','inventory','accounting','contacts','project','capstone','manufacturing','quality','maintenance','production-capstone','code-reproduce','code-test','code-deploy','version-selection','sap-purchase-receipt','sap-invoice','sap-code','sf-convert','sf-opportunity','sf-code']))
+    expect(topics.length).toBe(35)
+    expect(topics.map(topic=>topic.id)).toEqual(expect.arrayContaining(['choose-platform','preferences','progress-data','request','workspace','evaluate','technical','crm','sales','purchase','inventory','accounting','contacts','project','capstone','manufacturing','quality','maintenance','production-capstone','code-reproduce','code-test','code-deploy','version-selection','sap-purchase-receipt','sap-invoice','sap-code','sf-convert','sf-opportunity','sf-code','sap-delivery-exceptions','sap-discrepancy','sap-final','sf-follow-up','sf-forecast-guide','sf-final']))
     expect(topics.filter(topic=>topic.scene.layout==='coding').length).toBe(3)
   })
   it('uses task-specific record data and exact focus controls', () => {

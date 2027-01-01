@@ -39,6 +39,6 @@ describe('contextual guided tour registry', () => {
     expect(functional[4]!.target).toBe(production[4]!.target)
   })
   it('does not replace or alter the existing illustrated guide topics', () => {
-    expect(guideGroups.flatMap(group=>group.bricks)).toHaveLength(29)
+    expect(guideGroups.flatMap(group=>group.bricks)).toHaveLength(35)
   })
 })
