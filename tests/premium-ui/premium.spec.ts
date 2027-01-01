@@ -1,4 +1,7 @@
 import {test,expect} from '@playwright/test'
+import {mkdir} from 'node:fs/promises'
+import {join} from 'node:path'
+async function capture(page:import('@playwright/test').Page,name:string){const dir=process.env.ERP_PREMIUM_SCREEN_DIR;if(dir){await mkdir(dir,{recursive:true});await page.screenshot({path:join(dir,name+'.png'),animations:'disabled'})}}
 test.beforeEach(async({context})=>{await context.addInitScript(()=>localStorage.setItem('erp-lab-tour-v1',JSON.stringify({version:1,auto:false,seen:[]})))})
 test('signed out, pending, active, revoked and signed-out states never render private content early',async({page})=>{
  await page.goto('/#/premium/odoo-advanced-studio-views')
@@ -16,6 +19,10 @@ test('signed out, pending, active, revoked and signed-out states never render pr
  await page.evaluate(()=>window.dispatchEvent(new Event('erp-fixture-revoke')))
  await expect(page.getByTestId('premium-private-steps')).toHaveCount(0)
  await expect(page.getByTestId('premium-config-lab')).toHaveCount(0)
+ await page.getByRole('button',{name:'Back to expert library'}).click()
+ await page.getByTestId('premium-open-odoo-advanced-studio-views').click()
+ await expect(page.getByTestId('premium-locked')).toBeVisible()
+ await expect(page.getByTestId('premium-private-steps')).toHaveCount(0)
  await page.getByRole('button',{name:'Sign out'}).click()
  await expect(page.getByRole('button',{name:'Continue with Google'})).toBeVisible()
 })
@@ -35,6 +42,7 @@ test('paid configuration practice requires applying edits and checks actual save
  await page.getByTestId('premium-check-config').click()
  await expect(lab.getByText('2/2 criteria satisfied')).toBeVisible()
  await expect(lab.getByText('Synthetic correct configuration outcome')).toBeVisible()
+ await lab.scrollIntoViewIfNeeded();await capture(page,'premium-config-mobile-synthetic')
  expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(390)
  await page.getByRole('combobox',{name:'Language'}).selectOption('fr')
  await expect(lab.getByText('2/2 critères satisfaits')).toBeVisible()
@@ -48,6 +56,7 @@ test('premium preview keeps one free home CTA and links current assessment witho
  await page.getByTestId('portal-nav-premium').click()
  await expect(page.getByTestId('premium-workspace')).toBeVisible()
  await expect(page.getByRole('button',{name:'Preview'})).toHaveCount(13)
+ await capture(page,'premium-catalog-desktop')
  await page.getByLabel('Platform',{exact:true}).selectOption('sap')
  await expect(page.getByRole('button',{name:'Preview'})).toHaveCount(4)
  await page.getByLabel('Type',{exact:true}).selectOption('solution')
