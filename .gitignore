@@ -12,3 +12,5 @@ test-results/
 !.env.example
 /private-premium/
 /firebase-admin*.json
+
+/dist-premium-ui-fixture/

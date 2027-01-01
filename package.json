@@ -12,7 +12,8 @@
     "test:e2e": "playwright test",
     "predev": "node scripts/copy-python-runtime.mjs",
     "prebuild": "node scripts/copy-python-runtime.mjs",
-    "test:premium-rules": "node scripts/check-premium-rules.mjs"
+    "test:premium-rules": "node scripts/check-premium-rules.mjs",
+    "test:premium-ui": "playwright test --config tests/premium-ui/playwright.config.ts"
   },
   "devDependencies": {
     "@firebase/rules-unit-testing": "6.0.0",
