@@ -35,13 +35,17 @@ describe('SAP exception practice',()=>{
   expect(invoiceSap(variance.state,40,1050,true).state).toEqual(variance.state)
   const final=invoiceSap(variance.state,40,1000,true).state
   expect(sapChecks(final,'sap-invoice-discrepancy')).toEqual([true,true])
-  expect(sapChecks(invoiceSap(s,40,1000,true).state,'sap-invoice-discrepancy')).toEqual([false,true])
+  expect(invoiceSap(s,40,1000,true,'sap-invoice-discrepancy')).toMatchObject({ok:false,state:s,message:'varianceNotReviewed'})
+  expect(invoiceSap(variance.state,40,1000,true,'sap-invoice-discrepancy').ok).toBe(true)
+  expect(invoiceSap(seedSap('sap-invoice'),40,1000,true,'sap-invoice').ok).toBe(true)
  })
  it('requires all exceptions in order in final capstone and disallows shortcuts',()=>{
   const s=seedSap('sap-final-assessment')
   const po=createSapPo(s,'Northline',40,25).state
-  const shortcut=invoiceSap(gr(po,40),40,1000,true).state
-  expect(sapChecks(shortcut,'sap-final-assessment')).toEqual([true,false,false,true,false,true])
+  const shortcut=gr(po,40)
+  expect(invoiceSap(shortcut,40,1000,true,'sap-final-assessment')).toMatchObject({ok:false,state:shortcut,message:'varianceNotReviewed'})
+  const badHistory=reviewSapInvoice(shortcut,40,1050).state
+  expect(invoiceSap(badHistory,40,1000,true,'sap-final-assessment')).toMatchObject({ok:false,state:badHistory,message:'assessmentPrerequisites'})
   const first=gr(po,25)
   expect(reviewSapInvoice(first,25,625).ok).toBe(false)
   const both=gr(first,15)
@@ -49,7 +53,7 @@ describe('SAP exception practice',()=>{
   expect(invoiceSap(returned,35,875,true).ok).toBe(false)
   const replace=gr(returned,5)
   const variance=reviewSapInvoice(replace,40,1050).state
-  const final=invoiceSap(variance,40,1000,true).state
+  const final=invoiceSap(variance,40,1000,true,'sap-final-assessment').state
   expect(sapChecks(final,'sap-final-assessment')).toEqual([true,true,true,true,true,true])
   expect(final.stock).toBe(52)
   expect(final.invoiceCents).toBe(100000)

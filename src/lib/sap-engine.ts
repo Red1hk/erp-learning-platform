@@ -1,7 +1,7 @@
 import type {SapMissionId,SapTicket} from '../content/sap-learning'
 export type SapMovement={type:101|122;quantity:number;reason?:string}
 export type SapState={po:boolean;supplier:string;quantity:number;priceCents:number;received:number;invoiceCents:number;invoiced:boolean;stock:number;movements:SapMovement[];varianceReviewed:boolean}
-export type SapMessage='badPurchase'|'existingPurchase'|'missingPurchase'|'badReceipt'|'wrongLocation'|'alreadyReceived'|'badInvoice'|'alreadyInvoiced'|'missingReceipt'|'badReturn'|'missingReturnReason'|'success'
+export type SapMessage='badPurchase'|'existingPurchase'|'missingPurchase'|'badReceipt'|'wrongLocation'|'alreadyReceived'|'badInvoice'|'alreadyInvoiced'|'missingReceipt'|'badReturn'|'missingReturnReason'|'varianceNotReviewed'|'assessmentPrerequisites'|'success'
 type Outcome={state:SapState;ok:boolean;message:SapMessage}
 export function seedSap(id:SapMissionId):SapState{
  const po=id==='sap-receipt'||id==='sap-invoice'||id==='sap-partial-receipt'||id==='sap-supplier-return'||id==='sap-invoice-discrepancy',receipt=id==='sap-invoice'||id==='sap-supplier-return'||id==='sap-invoice-discrepancy'?40:0
@@ -36,12 +36,16 @@ export function reviewSapInvoice(state:SapState,quantity:number,amount:number):O
   return {...outcome,state:{...state,varianceReviewed:true}}
  return outcome
 }
-export function invoiceSap(state:SapState,quantity:number,amount:number,post:boolean):Outcome{
+export function invoiceSap(state:SapState,quantity:number,amount:number,post:boolean,missionId?:SapMissionId):Outcome{
  if(!state.po)return bad(state,'missingPurchase')
  if(state.invoiced)return bad(state,'alreadyInvoiced')
  // Simplified exercise configured for GR-based verification and final full receipt.
  if(state.received!==state.quantity)return bad(state,'missingReceipt')
  if(!isWhole(quantity)||quantity!==state.received||cents(amount)!==state.priceCents*quantity)return bad(state,'badInvoice')
+ // The two exception missions assess investigation, not just the correct total.
+ // Stop the irreversible training posting before a missing objective becomes unreachable.
+ if(post&&(missionId==='sap-invoice-discrepancy'||missionId==='sap-final-assessment')&&!state.varianceReviewed)return bad(state,'varianceNotReviewed')
+ if(post&&missionId==='sap-final-assessment'&&!sapChecks(state,missionId).slice(0,-1).every(Boolean))return bad(state,'assessmentPrerequisites')
  return good(post?{...state,invoiced:true,invoiceCents:cents(amount)}:state)
 }
 export function sapChecks(state:SapState,id:SapMissionId):boolean[]{
