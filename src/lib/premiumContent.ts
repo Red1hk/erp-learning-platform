@@ -34,7 +34,7 @@ export function validPractice(v:unknown):v is PremiumPractice{
  })
 }
 export function parsePremiumLesson(v:unknown,entry:PremiumCatalogEntry):PremiumLesson|null{
- if(!obj(v)||v.id!==entry.id||v.vendor!==entry.vendor||v.kind!==entry.kind||!bilingual(v.title)||!bilingual(v.summary)||!bilingual(v.scenario)||typeof v.durationMinutes!=='number'||!Number.isInteger(v.durationMinutes)||v.durationMinutes<1||v.durationMinutes>180)return null
+ if(!obj(v)||!lessonId(v.id)||!['odoo','sap','salesforce'].includes(String(v.vendor))||!['solution','advanced'].includes(String(v.kind))||v.id!==entry.id||v.vendor!==entry.vendor||v.kind!==entry.kind||!bilingual(v.title)||!bilingual(v.summary)||!bilingual(v.scenario)||typeof v.durationMinutes!=='number'||!Number.isInteger(v.durationMinutes)||v.durationMinutes<1||v.durationMinutes>180)return null
  if(!validArray(v.prerequisites,1,12,bilingual)||!validArray(v.steps,2,20,s=>obj(s)&&bilingual(s.title)&&bilingual(s.action)&&bilingual(s.why)&&bilingual(s.expected)&&bilingual(s.check))||!validArray(v.troubleshooting,1,12,x=>obj(x)&&bilingual(x.question)&&bilingual(x.answer))||!validArray(v.sources,1,12,x=>obj(x)&&str(x.title,250)&&isHttps(x.url)&&bilingual(x.scope)))return null
  if(entry.kind==='advanced'&&!validPractice(v.practice))return null
  if(v.practice!==undefined&&!validPractice(v.practice))return null

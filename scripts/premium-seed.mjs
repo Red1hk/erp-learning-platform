@@ -4,7 +4,7 @@
 import {execFileSync} from 'node:child_process'
 import {readFileSync,readdirSync,statSync} from 'node:fs'
 import {join,resolve} from 'node:path'
-import {parsePremiumLesson} from '../src/lib/premiumContent.ts'
+import {parsePremiumLesson,lessonId} from '../src/lib/premiumContent.ts'
 const args=process.argv.slice(2)
 const value=(flag)=>args[args.indexOf(flag)+1]
 const project=args.includes('--project')?value('--project'):''
@@ -19,7 +19,7 @@ for(const vendor of ['odoo','sap','salesforce']){
 const docs=paths.map(path=>JSON.parse(readFileSync(path,'utf8')))
 if(!docs.length||docs.length>100||new Set(docs.map(d=>d.id)).size!==docs.length)throw Error('Invalid, empty or duplicate document list')
 for(const doc of docs){
- if(!parsePremiumLesson(doc,doc)||Buffer.byteLength(JSON.stringify(doc),'utf8')>800000)throw Error('Invalid lesson schema or size: '+String(doc.id))
+ if(!lessonId(doc.id)||!['odoo','sap','salesforce'].includes(doc.vendor)||!['solution','advanced'].includes(doc.kind)||!doc.id.startsWith((doc.vendor==='salesforce'?'sf':doc.vendor)+'-')||!parsePremiumLesson(doc,doc)||Buffer.byteLength(JSON.stringify(doc),'utf8')>800000)throw Error('Invalid lesson schema or size: '+String(doc.id))
 }
 console.log(`Validated ${docs.length} private documents for project ${project}.`)
 if(!apply){console.log('Dry run only. Add --apply to insert; existing IDs will not be overwritten. Deploy deny-by-default rules first.');process.exit(0)}
