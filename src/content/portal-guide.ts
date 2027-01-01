@@ -1,5 +1,5 @@
 export type PortalLanguage = 'en' | 'fr'
-export type PortalView = 'home' | 'platforms' | 'progress' | 'guide' | 'odoo' | 'sap' | 'salesforce'
+export type PortalView = 'home' | 'platforms' | 'progress' | 'guide' | 'odoo' | 'sap' | 'salesforce' | 'premium'
 export type Translation = { en: string; fr: string }
 export type GuideScene = {
   layout: 'home' | 'preferences' | 'progress' | 'tracks' | 'workspace' | 'record' | 'coding' | 'versions' | 'vendor'

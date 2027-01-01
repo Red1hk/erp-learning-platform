@@ -1,5 +1,5 @@
 <script lang="ts">
- import {onMount,untrack} from 'svelte'
+ import {onMount} from 'svelte'
  import Icon from './Icon.svelte'
  import PremiumPractice from './PremiumPractice.svelte'
  import {premiumCatalog} from '../content/premium-catalog'
@@ -24,6 +24,7 @@
  let filtered=$derived(premiumCatalog.filter(x=>(vendor==='all'||vendor===x.vendor)&&(kind==='all'||kind===x.kind)))
  let activeStep=$derived(lesson?.steps[step])
  let generation=0
+ let reloadRequest=$state(0)
  function invalidate(){generation++;lesson=null;loading=false;lessonError=false;step=0}
  onMount(()=>{
    const stop=observePremiumAccess(next=>{
@@ -34,6 +35,7 @@
  })
  $effect(()=>{
    const state=access.status,uid=access.user?.uid,current=entry
+   reloadRequest
    if(state!=='active'||!uid||!current){invalidate();return}
    const run=++generation
    lesson=null;loading=true;lessonError=false;step=0
@@ -46,7 +48,7 @@
  })
  async function signIn(){busy=true;authError=false;try{await signInPremium()}catch{authError=true}finally{busy=false}}
  async function signOut(){busy=true;authError=false;invalidate();access={status:'loading'};try{await signOutPremium()}catch{access={status:'error'};authError=true}finally{busy=false}}
- function reloadLesson(){if(entry&&access.status==='active'){const id=entry.id;onSelect('');queueMicrotask(()=>onSelect(id))}}
+ function reloadLesson(){reloadRequest++}
  function gotoStep(index:number){step=index;document.getElementById('premium-step-heading')?.focus({preventScroll:true})}
  function solutionLink(item:PremiumCatalogEntry){return item.vendor==='odoo'&&item.missionId?'#/lesson/'+encodeURIComponent(item.missionId)+'/challenge':item.vendor==='sap'?'#/sap':'#/salesforce'}
 </script>
@@ -87,7 +89,7 @@
     {:else}
      <section class="premium-scenario"><h2>{tr('Business scenario','Énoncé métier')}</h2><p>{lesson.scenario[language]}</p><details><summary>{tr('Prerequisites and scope','Prérequis et périmètre')}</summary><ul>{#each lesson.prerequisites as p}<li>{p[language]}</li>{/each}</ul></details></section>
      <section class="premium-walkthrough" data-testid="premium-private-steps">
-      <aside class="premium-step-nav" aria-label={tr('Solution steps','Étapes de solution')}><h2>{tr('Step by step','Étape par étape')}</h2>{#each lesson.steps as s,i}<button class:current={i===step} aria-current={i===step?'step':undefined} onclick={()=>gotoStep(i)}><span>{String(i+1).padStart(2,'0')}</span>{s.title[language]}</button>{/each}</aside>
+      <aside class="premium-step-nav" aria-label={tr('Solution steps','Étapes de solution')}><h2>{tr('Step by step','Étape par étape')}</h2>{#each lesson.steps as s,i}<button class={{current:i===step}} aria-current={i===step?'step':undefined} onclick={()=>gotoStep(i)}><span>{String(i+1).padStart(2,'0')}</span>{s.title[language]}</button>{/each}</aside>
       <div class="premium-step"><div class="premium-step-counter"><span>{tr('STEP','ÉTAPE')} {step+1}/{lesson.steps.length}</span><progress value={step+1} max={lesson.steps.length} aria-label={tr('Walkthrough position','Position dans la solution')}></progress></div>
        {#if activeStep}<h2 tabindex="-1" id="premium-step-heading">{activeStep.title[language]}</h2><h3>{tr('What to do','Action à effectuer')}</h3><p class="premium-action-text">{activeStep.action[language]}</p><h3>{tr('Why it matters','Pourquoi cette étape compte')}</h3><p>{activeStep.why[language]}</p><div class="premium-expected"><h3>{tr('Expected result','Résultat attendu')}</h3><p>{activeStep.expected[language]}</p><h3>{tr('Verify before continuing','À vérifier avant de continuer')}</h3><p>{activeStep.check[language]}</p></div>{/if}
        <div class="premium-step-controls"><button class="premium-secondary" disabled={step===0} onclick={()=>gotoStep(step-1)}>← {tr('Previous','Précédent')}</button><button class="premium-primary" disabled={step===lesson.steps.length-1} onclick={()=>gotoStep(step+1)}>{tr('Next step','Étape suivante')} →</button></div>

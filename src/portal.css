@@ -553,3 +553,6 @@
 }
 
 .guide-return-banner{display:flex;align-items:center;flex-wrap:wrap;gap:.6rem 1rem;margin-bottom:1rem}.guide-return-banner span{font-size:.85rem;color:inherit}
+
+.premium-nav-link{font-weight:750!important}.premium-nav-link::before{content:'◆';font-size:10px;margin-right:5px;color:var(--portal-accent,#0f748a)}
+.premium-solution-link{display:inline-flex;margin:8px 0;padding:7px 10px;color:inherit;border:1px solid currentColor;border-radius:6px;font-size:12px;font-weight:650;text-decoration:none;align-self:flex-start}.premium-solution-link:hover{text-decoration:underline}

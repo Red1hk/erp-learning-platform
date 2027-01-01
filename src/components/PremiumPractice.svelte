@@ -1,10 +1,11 @@
 <script lang="ts">
  import Icon from './Icon.svelte'
+ import {untrack} from 'svelte'
  import {gradePractice,initialPractice,type PremiumPractice,type PracticeValue,type PracticeField} from '../lib/premiumContent'
  let {practice,language}:{practice:PremiumPractice;language:'en'|'fr'}=$props()
  const tr=(en:string,fr:string)=>language==='fr'?fr:en
- let draft=$state<Record<string,PracticeValue>>(initialPractice(practice))
- let saved=$state<Record<string,PracticeValue>>(initialPractice(practice))
+ let draft=$state<Record<string,PracticeValue>>(untrack(()=>initialPractice(practice)))
+ let saved=$state<Record<string,PracticeValue>>(untrack(()=>initialPractice(practice)))
  let results=$state<ReturnType<typeof gradePractice>|null>(null)
  let dirty=$derived(practice.fields.some(f=>draft[f.id]!==saved[f.id]))
  let passed=$derived(results?.every(r=>r.passed)??false)

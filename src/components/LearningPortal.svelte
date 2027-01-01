@@ -26,6 +26,7 @@
     salesforceProgress?: VendorProgress
     vendorStorageError?: boolean
     guideReturn?: 'sap' | 'salesforce' | null
+    premiumEnabled?: boolean
     onCoding?: () => void
     progressDetails?: Snippet
     transferDetails?: Snippet
@@ -33,7 +34,7 @@
     loaded?: boolean
   }
 
-  let { view, language, theme, onNavigate, onLanguageChange, onThemeChange, onReplayTour, progress, onResume, codingProgress, versionProgress, sapProgress, salesforceProgress, vendorStorageError=false, guideReturn=null, onCoding, progressDetails, transferDetails, storageError, loaded = true }: Props = $props()
+  let { view, language, theme, onNavigate, onLanguageChange, onThemeChange, onReplayTour, progress, onResume, codingProgress, versionProgress, sapProgress, salesforceProgress, vendorStorageError=false, guideReturn=null, premiumEnabled=false, onCoding, progressDetails, transferDetails, storageError, loaded = true }: Props = $props()
   const tr = (en: string, fr: string) => language === 'fr' ? fr : en
   const pick = (value: Translation) => value[language]
   const t = (en: string, fr: string): Translation => ({ en, fr })
@@ -100,6 +101,7 @@
         <button data-testid="portal-nav-platforms" class={view==='platforms'?'active':''} aria-current={view==='platforms'?'page':undefined} onclick={() => onNavigate('platforms')}>{tr('Platforms','Plateformes')}</button>
         <button data-testid="portal-nav-progress" class={view === 'progress' ? 'active' : ''} aria-current={view === 'progress' ? 'page' : undefined} onclick={() => onNavigate('progress')}>{tr('My progress', 'Ma progression')}</button>
         <button data-testid="portal-nav-guide" class={view === 'guide' ? 'active' : ''} aria-current={view === 'guide' ? 'page' : undefined} onclick={() => onNavigate('guide')}>{tr('Guide', 'Guide')}</button>
+        {#if premiumEnabled}<button data-testid="portal-nav-premium" class="premium-nav-link" onclick={()=>onNavigate('premium')}>{tr('Premium','Premium')}</button>{/if}
       </nav>
       <div class="portal-preferences">
         <label class="portal-language">

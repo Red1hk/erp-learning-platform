@@ -8,6 +8,10 @@
   import TechnicalLab from './components/TechnicalLab.svelte'
   import OdooWorkspace from './components/OdooWorkspace.svelte'
   import LearningPortal from './components/LearningPortal.svelte'
+  import PremiumWorkspace from './components/PremiumWorkspace.svelte'
+  import {premiumEnabled} from './lib/premiumAuth'
+  import {lessonId as validPremiumId} from './lib/premiumContent'
+  import {premiumCatalog} from './content/premium-catalog'
   import SapLab from './components/SapLab.svelte'
   import SalesforceLab from './components/SalesforceLab.svelte'
   import {sapExerciseIds,sapFunctionalIds,sapCodingIds} from './content/sap-learning'
@@ -32,7 +36,7 @@
   import type { Action, Lesson, Mode, Role, ProgressData, ProgressRecord, BusinessState, CheckResult } from './lib/contracts'
 
   type Theme='light'|'dark'
-  type Page='home'|'platforms'|'sap'|'salesforce'|'odoo'|'catalog'|'coding'|'coding-ticket'|'progress'|'guide'|'lesson'
+  type Page='home'|'platforms'|'sap'|'salesforce'|'odoo'|'catalog'|'coding'|'coding-ticket'|'progress'|'guide'|'lesson'|'premium'
   let language=$state<Language>('en')
   let theme=$state<Theme>('light')
   let odooVersion=$state<OdooVersion>('20')
@@ -122,6 +126,7 @@
   let lessonId = $state('')
   let mode = $state<Mode>('guided')
   let page = $state<Page>('home')
+  let premiumLessonId=$state('')
   // Keep an unfinished vendor attempt alive while its full guide is open.
   // Other navigation still starts a fresh workspace; no extra persisted personal state.
   type VendorPage='sap'|'salesforce'
@@ -182,7 +187,7 @@
   let lesson = $derived(lessons.find(x=>x.id===lessonId))
   let record = $derived(progress.records.find(r=>r.lessonId===lessonId && r.mode===mode && r.revision===lesson?.revision))
   let business = $derived(record?.state)
-  let area=$derived(tourAreaFor(page,page==='lesson'?(mode==='technical'?'technical':business?(business.mrpProduct!==undefined?'production':'functional'):null):null))
+  let area=$derived(page==='premium'?null:tourAreaFor(page,page==='lesson'?(mode==='technical'?'technical':business?(business.mrpProduct!==undefined?'production':'functional'):null):null))
   let steps=$derived(area?tourSteps[area]:[])
   let checks = $derived(lesson && business ? evaluate(business,lesson.criteria) : [])
   let passed = $derived(checks.filter(c=>c.passed).length)
@@ -210,6 +215,14 @@
   let latest=$derived([...progress.records].filter(r=>lessons.some(l=>l.id===r.lessonId&&l.revision===r.revision)).sort((a,b)=>b.updatedAt-a.updatedAt)[0])
   let portalProgress=$derived({completed:completeCount,total:lessons.length,modules:groups.map(g=>({id:g.id,label:g.title,completed:g.missions.filter(isComplete).length,total:g.missions.length}))})
   function portalNavigate(to:PortalView){navigate(to)}
+  function selectPremium(id=''){
+    if(!premiumEnabled){navigate('platforms');return}
+    const selected=validPremiumId(id)&&premiumCatalog.some(item=>item.id===id)?id:''
+    premiumLessonId=selected;changePage('premium');navOpen=false;confirmReset=false
+    const hash='#/premium'+(selected?'/'+encodeURIComponent(selected):'')
+    if(location.hash!==hash)location.hash=hash
+    window.scrollTo({top:0,behavior:'instant'})
+  }
   function isComplete(l:Lesson){ return progress.records.some(r=>r.lessonId===l.id&&r.revision===l.revision&&r.mode!=='technical'&&r.completed) }
   function displayTitle(l:Lesson){return l.title.replace(/^\d+\s*·\s*/, '')}
   function verificationLabel(l:Lesson){return l.verification==='real-tested'?tr("Verified in real environment","Vérifié en environnement réel"):l.verification==='documentation-checked'?tr("Documentation-checked","Vérifié par la documentation"):tr("Unverified simulation","Simulation non vérifiée")}
@@ -288,6 +301,7 @@
     window.scrollTo({top:0,behavior:'instant'})
   }
   function navigate(to:Exclude<Page,'lesson'|'coding-ticket'>){
+    if(to==='premium'){selectPremium();return}
     changePage(to);navOpen=false;confirmReset=false; if(to==='catalog'){search='';moduleFilter='all';closedMatches=[]}
     const hash=to==='coding'?'#/odoo/coding':'#/'+to
     if(location.hash!==hash)location.hash=hash
@@ -295,7 +309,11 @@
   }
   function applyHash(){
     const [seg,id,m]=location.hash.replace(/^#\/?/,'').split('/')
-    if(seg==='lesson'&&id){try{const lid=decodeURIComponent(id), mm:Mode=m==='challenge'||m==='technical'?m:'guided';if(page!=='lesson'||lessonId!==lid||mode!==mm||!record)selectLesson(lid,mm)}catch{navigate('catalog')}}
+    if(seg==='premium'){
+      if(!premiumEnabled){navigate('platforms');return}
+      try{selectPremium(id?decodeURIComponent(id):'')}catch{selectPremium()}
+    }
+    else if(seg==='lesson'&&id){try{const lid=decodeURIComponent(id), mm:Mode=m==='challenge'||m==='technical'?m:'guided';if(page!=='lesson'||lessonId!==lid||mode!==mm||!record)selectLesson(lid,mm)}catch{navigate('catalog')}}
     else if(seg==='odoo'){
       if(id==='coding'&&m){try{const ticket=decodeURIComponent(m);if(page!=='coding-ticket'||ticketId!==ticket)selectCoding(ticket)}catch{navigate('coding')}}
       else if(id==='coding')changePage('coding')
@@ -420,8 +438,10 @@
     <SalesforceLab {language} {theme} onHome={()=>navigate('platforms')} onGuide={()=>navigate('guide')} onLanguageChange={setLanguage} onThemeChange={setTheme} completed={vendorCompleted.filter(id=>(salesforceExerciseIds as readonly string[]).includes(id))} onComplete={id=>completeVendor(id,salesforceExerciseIds)} onReplayTour={replayTour}/>
   </div>
 {/if}
-{#if loaded&&(page==='home'||page==='platforms'||page==='progress'||page==='guide')}
-  <LearningPortal view={page} {language} {theme} onReplayTour={replayTour} codingProgress={{completed:codingCompleteCount,total:codingTickets.length}} onCoding={()=>navigate('coding')} onNavigate={portalNavigate} onLanguageChange={setLanguage} onThemeChange={setTheme} progress={portalProgress} {progressDetails} {transferDetails} storageError={storageError} onResume={()=>nextLesson?selectLesson(nextLesson.id):navigate('catalog')} versionProgress={{completed:versionCompleted.length,total:versionExerciseIds.length}} {sapProgress} {salesforceProgress} {vendorStorageError} {guideReturn}/>
+{#if loaded&&page==='premium'&&premiumEnabled}
+  <PremiumWorkspace {language} {theme} selectedId={premiumLessonId} onNavigate={()=>navigate('platforms')} onSelect={selectPremium} onLanguageChange={setLanguage} onThemeChange={setTheme}/>
+{:else if loaded&&(page==='home'||page==='platforms'||page==='progress'||page==='guide')}
+  <LearningPortal view={page} {language} {theme} onReplayTour={replayTour} codingProgress={{completed:codingCompleteCount,total:codingTickets.length}} onCoding={()=>navigate('coding')} onNavigate={portalNavigate} onLanguageChange={setLanguage} onThemeChange={setTheme} progress={portalProgress} {progressDetails} {transferDetails} storageError={storageError} onResume={()=>nextLesson?selectLesson(nextLesson.id):navigate('catalog')} versionProgress={{completed:versionCompleted.length,total:versionExerciseIds.length}} {sapProgress} {salesforceProgress} {vendorStorageError} {guideReturn} {premiumEnabled}/>
 {:else if page!=='sap'&&page!=='salesforce'}
 <a class="skip" href="#main" onclick={(e)=>{e.preventDefault();document.getElementById('main')?.focus()}}>{tr("Skip to main content","Aller au contenu principal")}</a>
 <div class={['app-shell','learning-path-shell', {'odoo-shell': page==='lesson'&&mode!=='technical'}]} data-learning-view={page}>
@@ -651,6 +671,7 @@
                     <div class="coach-heading">
                       <div class="row spread"><span class="coach-eyebrow">{moduleOf(lesson)?.title?.toUpperCase()} · {tr('MISSION','MISSION')} {lessons.indexOf(lesson)+1}/{lessons.length}</span><button class="icon-btn" aria-label={tr("Hide coach","Masquer le guide")} onclick={()=>coachOpen=false}><Icon name="x" size={18}/></button></div>
                       <h1>{lesson.title}</h1>
+                      {#if premiumEnabled&&isFinalAssessment(lesson)}<a class="premium-solution-link" href={'#/premium/odoo-solution-'+lesson.id} target="_blank" rel="noopener noreferrer">{tr('Detailed solution · Premium','Solution détaillée · Premium')} ↗</a>{/if}
                       <div class="coach-modes" aria-label={tr("Learning mode","Mode d’apprentissage")}>{#each modeChoices(lesson) as m}<button aria-pressed={mode===m.id} class={{active:mode===m.id}} onclick={()=>selectLesson(lessonId,m.id)}>{m.name}</button>{/each}</div>
                     </div>
                     <section class="task-card mission-statement" id="mission-statement" data-testid="mission-statement" tabindex="-1">
