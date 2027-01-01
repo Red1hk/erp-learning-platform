@@ -1,0 +1,45 @@
+name: Validate configured Premium build
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    if: github.ref == 'refs/heads/dev' || github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment: premium-production
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci
+      - run: npm run check
+      - run: npm test
+      - name: Build with environment configuration
+        env:
+          VITE_PREMIUM_ENABLED: 'true'
+          VITE_FIREBASE_API_KEY: ${{ secrets.FIREBASE_WEB_API_KEY }}
+          VITE_FIREBASE_AUTH_DOMAIN: ${{ vars.FIREBASE_AUTH_DOMAIN }}
+          VITE_FIREBASE_PROJECT_ID: ${{ vars.FIREBASE_PROJECT_ID }}
+          VITE_FIREBASE_APP_ID: ${{ vars.FIREBASE_APP_ID }}
+          VITE_FIREBASE_MESSAGING_SENDER_ID: ${{ vars.FIREBASE_MESSAGING_SENDER_ID }}
+          VITE_PREMIUM_CONTACT_EMAIL: ${{ vars.PREMIUM_CONTACT_EMAIL }}
+        run: |
+          node --input-type=module -e '
+            const {VITE_FIREBASE_API_KEY:key,VITE_FIREBASE_AUTH_DOMAIN:domain,VITE_FIREBASE_PROJECT_ID:project,VITE_FIREBASE_APP_ID:app,VITE_PREMIUM_CONTACT_EMAIL:email}=process.env;
+            if(!key||!/^AIz[a-zA-Z0-9_-]{20,90}$/.test(key)||!project||!(/^[a-z][a-z0-9-]{4,29}$/).test(project)||domain!==project+".firebaseapp.com"||!app||!/^1:\d+:web:[a-zA-Z0-9]+$/.test(app)||!email||!/^\S+@\S+\.\S+$/.test(email)) {
+              console.error("Missing or invalid premium-production configuration. Set the environment secret and variables.");
+              process.exit(1);
+            }
+          '
+          npm run build
+      # An enabled web bundle contains public Firebase client configuration.
+      # Never publish it via GitHub Pages or bundle private lessons/admin credentials.
+      - name: Verify enabled build exists
+        run: test -s dist/index.html
