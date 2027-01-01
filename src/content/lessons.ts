@@ -1,5 +1,7 @@
 import type { Action, BusinessState, Criterion, HistoryEvent, Lesson, Platform } from '../lib/contracts'
 import { createMrpSeed } from '../lib/simulation'
+import { sapFunctionalIds } from './sap-learning'
+import { salesforceFunctionalIds } from './salesforce-learning'
 
 const odooDocs = 'https://www.odoo.com/documentation/20.0'
 const source = (title: string, path: string, note: string) => ({
@@ -941,22 +943,22 @@ export const tracks: Track[] = [
   {
     id: 'sap',
     title: 'SAP S/4HANA',
-    description: 'Planned guided orientation to order-to-cash, customer/material master data, fulfillment and billing. No SAP instance or executable exercise is provided yet.',
-    status: 'planned',
-    productVersion: 'Release and deployment edition to be specified during validation',
-    lessonIds: [],
+    description: 'Independent Fiori-inspired procurement, inventory and supplier-invoice practice, with separate ABAP exercises. No live SAP instance.',
+    status: 'available',
+    productVersion: 'S/4HANA-inspired local educational simulation',
+    lessonIds: [...sapFunctionalIds],
     officialResource: {
-      title: 'SAP Learning — Discovering SAP S/4HANA Sales',
-      url: 'https://learning.sap.com/courses/exploring-sap-s-4hana-sales-essentials/discovering-sap-s-4hana-sales_d8691bd9-64b1-495a-ac6c-85b7a50a0366',
+      title: 'SAP Learning — Navigating the SAP Fiori Launchpad',
+      url: 'https://learning.sap.com/courses/implementing-sap-s-4hana-cloud-public-edition/navigating-the-sap-fiori-launchpad_a3ea5351-a1d2-4c44-a5da-c5af15e2af77',
     },
   },
   {
     id: 'salesforce',
     title: 'Salesforce Sales Cloud (CRM)',
-    description: 'Planned guided orientation to leads, accounts, contacts and opportunities. CRM pipeline is not an ERP inventory or accounting workflow.',
-    status: 'planned',
-    productVersion: 'Release to be specified during validation',
-    lessonIds: [],
+    description: 'Independent Lightning-inspired leads, accounts, contacts and opportunity practice, with separate Apex and SOQL exercises. CRM is not ERP inventory or accounting.',
+    status: 'available',
+    productVersion: 'Sales Cloud-inspired local educational simulation',
+    lessonIds: [...salesforceFunctionalIds],
     officialResource: {
       title: 'Trailhead — Track Potential Customers with Leads',
       url: 'https://trailhead.salesforce.com/content/learn/modules/leads_opportunities_lightning_experience/create-and-convert-leads-lightning',

@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { lessons, referenceActions, tracks } from '../src/content/lessons';
+import { sapFunctionalIds } from '../src/content/sap-learning';
+import { salesforceFunctionalIds } from '../src/content/salesforce-learning';
 import { dispatch, evaluate, seedState } from '../src/lib/simulation';
 import type { Action, BusinessState } from '../src/lib/contracts';
 
@@ -48,12 +50,13 @@ describe('Odoo module curriculum release gate', () => {
     }
   });
 
-  it('does not imply unreleased SAP and Salesforce tracks are executable', () => {
+  it('maps available vendor tracks to their independent functional curricula', () => {
     expect(tracks.find(track=>track.id==='odoo')?.lessonIds).toEqual(lessons.map(l=>l.id));
     for (const id of ['sap','salesforce']) {
       const track=tracks.find(t=>t.id===id);
-      expect(track?.status).toBe('planned');
-      expect(track?.lessonIds).toEqual([]);
+      expect(track?.status).toBe('available');
+      expect(track?.lessonIds).toEqual(id==='sap'?[...sapFunctionalIds]:[...salesforceFunctionalIds]);
+      expect(track?.productVersion).toContain('local educational simulation');
       expect(new URL(track!.officialResource.url).protocol).toBe('https:');
     }
   });

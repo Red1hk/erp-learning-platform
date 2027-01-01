@@ -391,8 +391,8 @@ export function localizedTracks(language: Language): Track[] {
   if (language !== 'fr') return tracks
   const descriptions: Record<Track['id'], Pick<Track,'description'|'productVersion'>> = {
     odoo:{ description:'Seize missions interactives dans dix modules inspirés d’Odoo, dont Production, Qualité et Maintenance. Pratiquez deux évaluations distinctes : commande-encaissement et production.', productVersion:'20.0 · simulation pédagogique' },
-    sap:{ description:'Parcours prévu : commande à encaissement, données clients et articles, exécution et facturation. Aucune instance SAP ni exercice exécutable pour le moment.', productVersion:'Version et mode de déploiement à préciser après validation' },
-    salesforce:{ description:'Parcours prévu : pistes, comptes, contacts et opportunités. Le pipeline CRM ne couvre pas les stocks ni la comptabilité d’un ERP.', productVersion:'Version à préciser après validation' },
+    sap:{ description:'Pratique indépendante inspirée de Fiori : achats, stocks, factures fournisseur et exercices ABAP séparés. Aucune instance SAP réelle.', productVersion:'Simulation pédagogique locale inspirée de S/4HANA' },
+    salesforce:{ description:'Pratique indépendante inspirée de Lightning : pistes, comptes, contacts, opportunités et exercices Apex/SOQL séparés. Le CRM ne couvre pas les stocks ni la comptabilité d’un ERP.', productVersion:'Simulation pédagogique locale inspirée de Sales Cloud' },
   }
   return tracks.map(track => ({ ...track, ...descriptions[track.id] }))
 }
