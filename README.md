@@ -4,13 +4,13 @@ An independent, no-account ERP learning simulator. Practice with a fictional fur
 
 **Educational simulation, not Odoo, SAP or Salesforce software.** No affiliation, endorsement, real company data, or certification. All records are fictional. The current track offers Odoo 17.0, 18.0, 19.0 and 20.0 learning contexts. The shared process simulation follows selected Odoo 20.0 interface conventions; version-specific exercises use the documented behavior of the selected release. Simplified rules and references are disclosed in each mission. Salesforce is a CRM track. SAP S/4HANA and Salesforce Sales Cloud each offer a separate simplified functional and coding workspace, inspired by Fiori and Lightning respectively, without a vendor runtime.
 
-## Learning preview (0.10.0)
+## Learning preview (0.11.0)
 
 [Changelog](CHANGELOG.md) · [Architecture](docs/architecture.md) · [Acceptance checklist](docs/acceptance.md) · [Design research](docs/design-reference.md) · [Student UX research and vote](docs/student-ux-decision.md) · [Curriculum and sources](docs/CURRICULUM.md)
 
 ## Learning portal
 
-The minimal home has a manual-first editorial welcome carousel and three dimensional, platform-specific Odoo/SAP/Salesforce card surfaces with one Start learning action. Original visual motifs suggest each product’s domain; upcoming tracks remain clearly marked. The product simulator, progress desk and visual annotated guide have their own destinations. Start learning opens the platform selector. Each of Odoo, SAP and Salesforce offers a separate Functional or Coding path. The new SAP and Salesforce code exercises use restricted local evaluators, not actual vendor runtimes. English/French and light/dark preferences are local, independent of learning progress. The guide is maintained as a bilingual registry; each new learning feature should add or revise the relevant guide entry before release. A separate first-visit, learner-controlled onboarding tour highlights real controls on the current page. Returning learners can replay it; it does not perform business actions or change their progress.
+The minimal home has a manual-first editorial welcome carousel and three dimensional, platform-specific Odoo/SAP/Salesforce card surfaces with one Start learning action. Original visual motifs suggest each product’s domain; all three tracks are available. The product simulator, progress desk and visual annotated guide have their own destinations. Start learning opens the platform selector. Each of Odoo, SAP and Salesforce offers a separate Functional or Coding path. The SAP and Salesforce code exercises use restricted local evaluators, not actual vendor runtimes. English/French and light/dark preferences are local, independent of learning progress. The guide is maintained as a bilingual registry; each new learning feature should add or revise the relevant guide entry before release. A separate first-visit, learner-controlled onboarding tour highlights real controls on the current page. Returning learners can replay it; it does not perform business actions or change their progress.
 
 - `#/home` (or the bare URL): learning portal.
 - `#/platforms`: choose Odoo, SAP or Salesforce.
@@ -23,6 +23,10 @@ The minimal home has a manual-first editorial welcome carousel and three dimensi
 - `#/lesson/<id>/<mode>`: existing Odoo-style workspace links.
 - `#/progress`: learner progress and backup/restore.
 - `#/guide` (legacy `#/about` alias): growing help library.
+
+## SAP and Salesforce practice
+
+SAP offers eight functional missions and three restricted ABAP tickets; its final assessment combines partial receipts, damaged-goods return, replacement, and strict training invoice matching. Salesforce offers seven functional missions and three restricted Apex/SOQL tickets; its final assessment combines lead conversion, proposal, follow-up, forecast review and customer acceptance through Closed Won. Each final assessment has optional guidance and checks linked business outcomes, not just a final status. The illustrated Guide can be opened from either vendor workspace without losing the current attempt, then exited via the return button. The attempt is held in memory for this guide visit only, not across full refresh or unrelated navigation; completion IDs remain local.
 
 ## Odoo versions
 
@@ -55,7 +59,7 @@ Use Node.js 24. Install locked dependencies with `npm ci`, then run `npm run dev
 - `tests/`: contract, browser and regression validation
 - `docs/`: product design references, acceptance checklist and implementation limits
 
-Progress lives in your browser, not on GitHub. Export a backup to move across devices or before clearing browser data. Imported progress is untrusted and validated; it is not an official credential.
+Progress lives in your browser, not on GitHub. Export an Odoo functional backup to move that progress across devices or before clearing browser data. Coding, version and vendor completions are separate and are not included in that backup. Imported progress is untrusted and validated; it is not an official credential.
 
 ## Git workflow
 
@@ -63,4 +67,4 @@ Progress lives in your browser, not on GitHub. Export a backup to move across de
 
 ## Scope gate
 
-The functional checkpoint includes the original five-module opportunity-to-cash course with procurement and the independent integrated assessment, plus standalone Contacts and Project practice. A separate production assessment connects the Manufacturing, Quality, Maintenance and Inventory perspectives within a fictional production order. Guided practice, an optional existing Python discount exercise, progressive hints, local progress and source disclosure remain available. A separate beginner Coding path uses restricted Python business-rule exercises with before/after records, test outputs and simulated deployment. It does not execute actual Odoo ORM code; real server setup is outside scope. Real vendor system verification, independent learner studies, additional platforms, organization administration and cross-device sync are not claimed by this release.
+The functional checkpoint includes the original five-module opportunity-to-cash course with procurement and the independent integrated assessment, plus standalone Contacts and Project practice. A separate production assessment connects the Manufacturing, Quality, Maintenance and Inventory perspectives within a fictional production order. Guided practice, an optional existing Python discount exercise, progressive hints, local progress and source disclosure remain available. A separate beginner Coding path uses restricted Python business-rule exercises with before/after records, test outputs and simulated deployment. It does not execute actual Odoo ORM code; real server setup is outside scope. Real vendor system verification, independent learner studies, additional live vendor integrations, organization administration and cross-device sync are not claimed by this release.

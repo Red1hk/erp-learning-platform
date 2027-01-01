@@ -66,12 +66,21 @@ Official documentation excerpts were checked against the indicated Odoo 20.0 pag
 | [Invoicing policies](https://www.odoo.com/documentation/20.0/applications/sales/sales/invoicing/invoicing_policy.html) | Ordered vs delivered quantity invoices | One invoice, post after complete delivery. Real delivered-quantity policy allows partial invoicing |
 | [Customer invoices](https://www.odoo.com/documentation/20.0/applications/finance/accounting/customer_invoices.html) | Draft/post and accounting settlement concepts | Tax, currency conversion, journal entry details and bank reconciliation excluded; Paid means amount settled inside this model |
 
-## Later tracks, intentionally not active
+## SAP S/4HANA and Salesforce Sales Cloud (v0.11.0)
 
-- **SAP S/4HANA:** guided order-to-cash orientation after validating actual S/4HANA edition, release, deployment and terminology. SAP's [official free Learning course](https://learning.sap.com/courses/exploring-sap-s-4hana-sales-essentials/discovering-sap-s-4hana-sales_d8691bd9-64b1-495a-ac6c-85b7a50a0366) covers the integrated sales process. No SAP GUI/Fiori screen simulation is asserted in this build.
-- **Salesforce Sales Cloud:** CRM orientation on leads, accounts, contacts and opportunity closure. The [official Trailhead lead module](https://trailhead.salesforce.com/content/learn/modules/leads_opportunities_lightning_experience/create-and-convert-leads-lightning) supports these learning concepts; no equivalence to ERP stock or finance is implied.
+Separate original vendor-inspired learning environments are available alongside Odoo. They reproduce only relevant controls and fictional records, with local-only grading. The new final assessments combine the functional scenarios; procedural guidance is optional, and the final result must satisfy the outcome checks. Previous mission IDs and completion records remain valid.
 
-The relative comparison should emphasize shared business intent rather than the same UI/objects: SAP can support a connected sales/fulfillment/billing process; Salesforce Sales Cloud focuses on customer relationships and sales pipeline. Different products and editions must be validated individually. Source links are optional learner references; the deployed lessons do not fetch or depend on these resources to execute.
+| Track | Guided missions and assessments | Small coding workshops |
+|---|---|---|
+| SAP S/4HANA | Purchase order; goods receipt; supplier invoice; introductory procurement assessment; partial receipt; damaged-goods return and replacement; invoice discrepancy; comprehensive procurement exceptions assessment (6 criteria) | ABAP approval threshold, reorder point and availability check |
+| Salesforce Sales Cloud (CRM) | Lead qualification/conversion, proposal, Closed Won, introductory lifecycle assessment, customer follow-up, forecast review, comprehensive customer lifecycle assessment (9 criteria) | SOQL pipeline filter, Apex discount review and SOQL amount filter |
+
+- SAP final: 40 bearings × €25, receipts of 25 and 15, return 5 defective pieces, receive 5 replacements, stock 52; investigate the €1,050 discrepancy and post the corrected €1,000 invoice. See [SAP expansion sources and limits](SAP_EXPANSION.md).
+- Salesforce final: linked lead/account/contact/opportunity, 12 chairs × €250, completed follow-up for day 15, expected close day 25 and reviewed Commit forecast, documented decision maker and buyer acceptance, then Closed Won. Days and stage-to-category mapping are fictional training fixtures; a forecast is not booked revenue. See [Trailhead activities](https://trailhead.salesforce.com/content/learn/modules/sales_admin_maximize_productivity/sales_admin_maximize_productivity_unit_1), [forecasting](https://trailhead.salesforce.com/content/learn/modules/sales-forecasting/view-and-set-sales-forecasts), and [SOQL](https://trailhead.salesforce.com/content/learn/modules/apex_database/apex_database_soql).
+
+Cross-platform comparison: Odoo internal discount approval, SAP purchase/receipt/invoice matching, and Salesforce recorded customer acceptance represent different evidence and authorization before a business step. They should not be described as equivalent objects or identical processes. The [illustrated guide](https://red1hk.github.io/erp-learning-platform/#/guide) contains the independent workspace walkthroughs. The full guide preserves the current SAP or Salesforce exercise while it is open; completion history remains browser-local, and a reload starts a new unfinished attempt.
+
+Official sources are optional learner references; the deployed lessons do not fetch them to execute. No actual vendor system, licensed runtime, accounting posting, or production transaction is involved.
 
 ## Remaining human validation
 

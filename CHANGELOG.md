@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.11.0 — Deepen SAP and Salesforce training
+
+- SAP: partial goods receipt, defective return and replacement, invoice discrepancy, and final procurement assessment; add an ABAP availability rule.
+- Salesforce: customer follow-up and forecast review, comprehensive lifecycle assessment, and SOQL amount-boundary practice.
+- Final assessments preserve existing progress and expose procedural guidance only on request.
+- Fix vendor attempt loss across Guide navigation, stale curriculum metadata, and transaction/forecast validation. Keep all workspaces independent and entirely local.
+- Expand the bilingual visual guide and regression suite. The approved homepage and Odoo curriculum are unchanged.
+
 ## 0.10.0 — Three distinct learning platforms
 
 - Preserve the minimal landing page and add a dedicated platform chooser. Activate SAP S/4HANA and Salesforce Sales Cloud alongside the existing Odoo track.
