@@ -95,7 +95,7 @@
        <div class="premium-step-controls"><button class="premium-secondary" disabled={step===0} onclick={()=>gotoStep(step-1)}>← {tr('Previous','Précédent')}</button><button class="premium-primary" disabled={step===lesson.steps.length-1} onclick={()=>gotoStep(step+1)}>{tr('Next step','Étape suivante')} →</button></div>
       </div>
      </section>
-     {#if lesson.practice}{#key lesson.id}<PremiumPractice practice={lesson.practice} {language}/>{/key}{/if}
+     {#if lesson.practice}{#key lesson.id}<PremiumPractice practice={lesson.practice} vendor={lesson.vendor} {language}/>{/key}{/if}
      <section class="premium-scenario"><h2>{tr('Troubleshooting','Dépannage')}</h2>{#each lesson.troubleshooting as item}<details><summary>{item.question[language]}</summary><p>{item.answer[language]}</p></details>{/each}</section>
      <section class="premium-scenario"><h2>{tr('Official references and limits','Références officielles et limites')}</h2>{#each lesson.sources as source}<div class="premium-source"><a href={source.url} target="_blank" rel="noopener noreferrer">{source.title} ↗</a><p>{source.scope[language]}</p></div>{/each}</section>
     {/if}

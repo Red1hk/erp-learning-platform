@@ -1,8 +1,8 @@
 <script lang="ts">
  import Icon from './Icon.svelte'
  import {untrack} from 'svelte'
- import {gradePractice,initialPractice,type PremiumPractice,type PracticeValue,type PracticeField} from '../lib/premiumContent'
- let {practice,language}:{practice:PremiumPractice;language:'en'|'fr'}=$props()
+ import {gradePractice,initialPractice,type PremiumPractice,type PracticeValue,type PracticeField,type Vendor} from '../lib/premiumContent'
+ let {practice,language,vendor}:{practice:PremiumPractice;language:'en'|'fr';vendor:Vendor}=$props()
  const tr=(en:string,fr:string)=>language==='fr'?fr:en
  let draft=$state<Record<string,PracticeValue>>(untrack(()=>initialPractice(practice)))
  let saved=$state<Record<string,PracticeValue>>(untrack(()=>initialPractice(practice)))
@@ -14,7 +14,8 @@
  function labelValue(f:PracticeField,value:PracticeValue){return f.type==='toggle'?(value?tr('Enabled','Activé'):tr('Disabled','Désactivé')):f.options?.find(o=>o.value===value)?.label[language]??String(value)}
  function change(id:string,value:PracticeValue){draft={...draft,[id]:value};results=null}
 </script>
-<section class="premium-practice" data-testid="premium-config-lab">
+<section class={'premium-practice vendor-'+vendor} data-testid="premium-config-lab">
+ <div class="premium-config-ribbon"><Icon name="layers" size={17}/> {vendor==='odoo'?tr('Studio-inspired training editor','Éditeur pédagogique inspiré de Studio'):vendor==='sap'?tr('SAP configuration practice','Pratique de configuration SAP'):tr('Salesforce Setup practice','Pratique Salesforce Setup')}<span>{tr('Local simulation','Simulation locale')}</span></div>
  <div class="premium-section-head"><div><span class="premium-eyebrow">{tr('INTERACTIVE CONFIGURATION LAB','ATELIER DE CONFIGURATION INTERACTIF')}</span><h2>{practice.title[language]}</h2><p>{practice.description[language]}</p></div><button class="premium-secondary" onclick={reset}>{tr('Reset','Réinitialiser')}</button></div>
  <div class="premium-practice-grid">
   <section class="premium-config-editor"><h3><Icon name="layers" size={20}/> {tr('Configuration','Configuration')}</h3>
