@@ -1,0 +1,33 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function verifiedGoogle() {
+      return request.auth != null
+        && request.auth.token.email_verified == true
+        && request.auth.token.email is string
+        && request.auth.token.firebase.sign_in_provider == 'google.com';
+    }
+    function activeGrant(grant) {
+      return grant.data.active == true
+        && grant.data.email == request.auth.token.email
+        && (!('expiresAt' in grant.data) || grant.data.expiresAt == null
+            || (grant.data.expiresAt is timestamp && request.time < grant.data.expiresAt));
+    }
+    function entitled() {
+      return verifiedGoogle()
+        && exists(/databases/$(database)/documents/entitlements/$(request.auth.uid))
+        && activeGrant(get(/databases/$(database)/documents/entitlements/$(request.auth.uid)));
+    }
+    match /entitlements/{uid} {
+      allow get: if verifiedGoogle() && request.auth.uid == uid;
+      allow list, create, update, delete: if false;
+    }
+    match /premiumLessons/{lessonId} {
+      allow get: if entitled();
+      allow list, create, update, delete: if false;
+    }
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

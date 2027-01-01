@@ -5,3 +5,10 @@ test-results/
 .vite/
 .DS_Store
 /public/python/
+
+# Environment secrets and private course material (never bundle or commit)
+.env
+.env.*
+!.env.example
+/private-premium/
+/firebase-admin*.json
